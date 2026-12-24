@@ -1,0 +1,236 @@
+import * as T from 'three'
+import { createNoise3D } from 'simplex-noise'
+import { randomSequence } from './genome.ts'
+
+const noise = createNoise3D(randomSequence(1901))
+const { sin, cos, abs, max, pow } = Math
+const { smoothstep } = T.MathUtils
+const V = T.Vector3
+const up = new V(0, 1, 0)
+export const mossForms = ['Carpet', 'Cushions', 'Tufts'] as const
+export type MossForm = typeof mossForms[number]
+export const defaultMoss: MossForm = 'Tufts'
+
+export function ground(x: number, z: number) {
+  return -1.11 - z * 0.075 + 0.16 * noise(x * 0.54, z * 0.61, 1)
+    + 0.08 * noise(x * 1.6, z * 1.5, 6) + 0.027 * noise(x * 5, z * 5, 7)
+    + 0.27 * Math.exp(-4.3 * ((x - 0.74) ** 2 + (z - 1.29) ** 2))
+    + 0.19 * Math.exp(-6 * ((x + 1.48) ** 2 + (z - 1.31) ** 2))
+    + 0.3 * smoothstep(abs(x), 1.18, 3.2) - 0.85 * max(0, z - 2.3) - 0.71 * max(0, -z - 2.8)
+}
+
+const earth = new T.Color(0x362a21), granite = new T.Color(0x62615c)
+const bark = new T.Color(0x604735), shade = new T.Color(0x122417), sun = new T.Color(0x679035)
+const grain = (p: T.Vector3, f: number) => noise(p.x * f, p.y * f, p.z * f)
+
+// Use object coordinates to keep grain locked to uneven surfaces on inspection.
+function substrate(wood: boolean) {
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  mat.customProgramCacheKey = () => wood ? 'bark' : 'mineral'
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 location3; varying vec2 grainUV;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nlocation3=position;grainUV=uv;')
+    shader.fragmentShader = `
+      varying vec3 location3;
+      varying vec2 grainUV;
+      float hash(vec2 p) {
+        vec3 q = fract(vec3(p.xyx)*.1031);
+        q += dot(q,q.yzx+33.33);
+        return fract((q.x+q.y)*q.z);
+      }
+      float grain(vec2 p) {
+        vec2 i=floor(p), s=fract(p);
+        s=s*s*(3.-2.*s);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),s.x),
+          mix(hash(i+vec2(0,1)),hash(i+1.),s.x),s.y);
+      }
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        vec2 uv0=vec2(location3.x+location3.z*.4,location3.y-location3.z*.79);
+        float dust=grain(uv0*157.);
+        float grit=grain(uv0*66.+dust*.9);
+        float coarse=grain(uv0*18.+grit*1.1);
+        float flecks=smoothstep(.74,.97,dust*.64+grit*.36);
+        float v=.21+.61*grit+.4*coarse+.35*dust;
+        ${wood ? `
+          vec2 b=vec2(grainUV.x*14.,grainUV.y*63.);
+          b.y+=1.67*grain(b*.26)+.5*coarse;
+          float split=grain(b*vec2(.73,1.8))*.52+grain(b*vec2(1.7,4.2))*.48;
+          v*=.18+1.23*smoothstep(.22,.74,split);
+        ` : `
+          v*=.48+.85*grain(uv0*33.+coarse*2.);
+        `}
+        diffuseColor.rgb *= max(.04,v*v);
+        diffuseColor.rgb += flecks*vec3(.027,.024,.016)*smoothstep(.0,.08,diffuseColor.g);
+      `)
+  }
+  return mat
+}
+
+function stone(x: number, y: number, z: number, w: number, h: number, d: number, detail: number) {
+  const geo = new T.SphereGeometry(1, detail, detail / 2)
+  const { position } = geo.attributes
+  const p = new V()
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i)
+    const r = 1 + 0.14 * noise(p.x * 1.1 + x, p.y, p.z + z)
+      + 0.045 * grain(p, 3) + 0.015 * grain(p, 9)
+    const top = Math.sign(p.y) * pow(abs(p.y), 0.76)
+    position.setXYZ(i, x + w * p.x * r, y + h * (top * r - p.x * 0.16), z + d * p.z * r)
+  }
+  return geo
+}
+
+function root(points: number[][], width: number) {
+  const path = new T.CatmullRomCurve3(points.map(([x, y, z]) => new V(x, y, z)))
+  const geo = new T.TubeGeometry(path, 168, width, 52)
+  const { position, normal, uv } = geo.attributes
+  const p = new V(), n = new V()
+  const colour = []
+  for (let i = 0; i < position.count; i++) {
+    const t = uv.getX(i), a = uv.getY(i) * 2 * Math.PI
+    const twist = a + t * 1.4 + 0.06 * sin(21 * t + 3 * a)
+    const rib = sin(9 * twist + sin(3 * a)) + 0.44 * sin(21 * twist + 4 * t)
+    const r = pow(1 - t, 0.72) * (1 + 0.086 * rib + 0.16 * sin(13 * t) + 0.09 * sin(a * 3 + t * 7))
+    p.fromBufferAttribute(position, i).addScaledVector(n.fromBufferAttribute(normal, i), width * (r - 1))
+    position.setXYZ(i, p.x, p.y, p.z)
+    const c = bark.clone().multiplyScalar(0.7 + 0.25 * rib + 0.22 * grain(p, 9))
+    colour.push(c.r, c.g, c.b)
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(colour, 3))
+  return geo
+}
+
+// Small clusters have dark, overlapping bases and lighter pointed tips.
+function shoots() {
+  const rand = randomSequence(504)
+  const positions = [], colours = []
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4, r = 0.28 + 0.56 * rand(), h = 1.48 - r + 0.36 * rand()
+    const offset = 0.21 * rand()
+    for (const [radius, y, side, tint] of [[offset, -0.28, 0, 0.27], [r * 0.64, h * 0.68, -0.16, 0.82],
+      [r, h, 0, 1.3], [offset, -0.28, 0, 0.27], [r, h, 0, 1.3], [r * 0.64, h * 0.68, 0.16, 0.75]]) {
+      positions.push(radius * cos(a) - side * sin(a), y, radius * sin(a) + side * cos(a))
+      colours.push(tint, tint, tint * 0.9)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
+  geo.computeVertexNormals()
+  return geo
+}
+
+// Moss follows the displaced stone, wood and soil. Keep the samples and
+// their neighbours fixed when comparing different habits in the laboratory.
+export function forestFloor() {
+  const group = new T.Group()
+  const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  const wood = substrate(true), mineral = substrate(false)
+  const patches: ((form: MossForm) => void)[] = []
+  const carpet = new T.InstancedMesh(shoots(), material, 7800)
+  carpet.name = 'Velvetmoss'
+  const tuft = new T.Object3D()
+  let used = 0
+  function patch(geo: T.BufferGeometry, kind: 'soil' | 'rock' | 'root', density: number) {
+    const { position } = geo.attributes
+    geo.computeVertexNormals()
+    const normals = geo.attributes.normal.clone()
+    const p = new V(), n = new V()
+    const base = position.clone()
+    const colour = new T.Float32BufferAttribute(new Float32Array(position.count * 3), 3)
+    const habitat = new Float32Array(position.count)
+    const clusters = new Float32Array(position.count)
+    const barkColour = geo.attributes.color
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(base, i)
+      n.fromBufferAttribute(normals, i)
+      const fine = grain(p, 29), mottling = grain(p, 6)
+      const c = kind === 'root' ? new T.Color().fromBufferAttribute(barkColour, i)
+        : (kind === 'soil' ? earth : granite).clone()
+      const light = 0.66 + 0.26 * mottling + 0.21 * fine + 0.21 * grain(p, 2.6)
+      if (kind === 'rock') {
+        c.lerp(new T.Color(0x969980), smoothstep(mottling + 0.58 * fine, 0.31, 1))
+        const seam = abs(sin(10 * p.y + p.x * 3 + grain(p, 2.8) * 1.3))
+        c.multiplyScalar(0.57 + 0.43 * smoothstep(seam, 0, 0.17))
+      }
+      const distance = Math.hypot(p.x * 0.72, p.z - 0.66)
+      const falloff = (1 - 0.95 * smoothstep(distance, 1.47, 3.64)) * (1 - 0.89 * smoothstep(p.y, 0, 3))
+      c.multiplyScalar(max(0.09, light) * falloff * (0.54 + 0.46 * max(0, n.y)))
+      colour.setXYZ(i, c.r, c.g, c.b)
+      const damp = 0.49 * grain(p, 1.73) + 0.18 * mottling + 0.09 * fine
+      habitat[i] = damp + n.y * 0.48 + (kind === 'soil' ? -0.46 : kind === 'root' ? -0.31 : -0.03)
+        - 0.72 * smoothstep(distance, 1.5, 3.5) - 0.8 * smoothstep(p.y, -0.2, 1.5)
+      clusters[i] = grain(p, 3.6) * 0.69 + grain(p, 12) * 0.25 + 0.1 * fine
+    }
+    geo.setAttribute('color', colour.clone())
+    const mesh = new T.Mesh(geo, kind === 'root' ? wood : mineral)
+    mesh.name = kind
+    group.add(mesh)
+    const seed = patches.length * 671 + 115
+    patches.push(form => {
+      const rand = randomSequence(seed)
+      const rgb = geo.attributes.color
+      const c = new T.Color(), green = new T.Color()
+      for (let i = 0; i < position.count; i++) {
+        const cluster = clusters[i]
+        const cover = form === 'Carpet' ? smoothstep(habitat[i], -0.08, 0.19)
+          : form === 'Cushions' ? smoothstep(habitat[i] + cluster * 0.58, 0.035, 0.65)
+          : smoothstep(habitat[i] + cluster * 0.88, 0.45, 0.88)
+        const height = cover * (form === 'Cushions' ? 0.093 : form === 'Tufts' ? 0.037 : 0.016)
+          * (kind === 'rock' ? 1 : 0.39)
+        n.fromBufferAttribute(normals, i)
+        p.fromBufferAttribute(base, i).addScaledVector(n, height)
+        position.setXYZ(i, p.x, p.y, p.z)
+        const distance = Math.hypot(p.x * 0.72, p.z - 0.66)
+        const value = (0.69 + 0.23 * cluster + 0.33 * rand()) * (1 - 0.92 * smoothstep(distance, 1.74, 4))
+        green.copy(shade).lerp(sun, 0.12 + 0.35 * cover + 0.18 * cluster).multiplyScalar(value)
+        c.fromBufferAttribute(colour, i).lerp(green, smoothstep(cover, 0, 0.82))
+        rgb.setXYZ(i, c.r, c.g, c.b)
+        const chance = rand(), turn = rand(), length = rand()
+        if (chance > density * cover || distance > 2.65 || used >= carpet.instanceMatrix.count) continue
+        const size = (0.028 + length * 0.033) * (form === 'Carpet' ? 0.72 : form === 'Tufts' ? 1.43 : 1)
+        tuft.position.copy(p)
+        tuft.quaternion.setFromUnitVectors(up, n)
+        tuft.rotateY(turn * 6.28)
+        tuft.scale.setScalar(size)
+        tuft.updateMatrix()
+        carpet.setMatrixAt(used, tuft.matrix)
+        carpet.setColorAt(used++, green.multiplyScalar(1.5 + length * 0.78))
+      }
+      position.needsUpdate = rgb.needsUpdate = true
+      geo.computeVertexNormals()
+      geo.boundingSphere = null
+    })
+  }
+  patch(stone(-0.49, -1.04, 1, 0.97, 0.61, 0.68, 128), 'rock', 0.78)
+  patch(root([[2.32, 6, -2.1], [2.4, 2.5, -1.51], [2.02, 0.27, -0.8], [1.52, -0.85, 0.86],
+    [1.06, -1.1, 1.77], [0.19, -1.15, 1.98], [-1.46, -1.17, 2.48], [-2.21, -2.29, 3.13]], 0.58), 'root', 0.55)
+  patch(root([[1.58, -0.81, 0.62], [1.38, -1.01, 1.69], [1.26, -1.14, 2.38],
+    [0.44, -1.61, 2.58]], 0.21), 'root', 0.34)
+  patch(root([[-5.4, 5.2, -2.3], [-3.88, 1.33, -1.9], [-2.2, -0.53, -0.2], [-1.6, -0.94, 1.04],
+    [-1.1, -1.12, 1.77], [0.2, -1.19, 2.35]], 0.49), 'root', 0.4)
+  const rand = randomSequence(971)
+  for (let i = 0; i < 23; i++) {
+    const x = (rand() - 0.5) * 7, z = (rand() - 0.5) * 5.2
+    const r = 0.09 + 0.35 * rand() ** 2
+    if (Math.hypot(x - 0.74, z - 1.29) > r + 0.43)
+      patch(stone(x, ground(x, z) - 0.03, z, r, r * 0.71, r * 0.91, 16), 'rock', 0.25)
+  }
+  const bed = new T.PlaneGeometry(18, 11, 176, 120)
+  bed.rotateX(-Math.PI / 2)
+  const { position } = bed.attributes
+  for (let i = 0; i < position.count; i++) position.setY(i, ground(position.getX(i), position.getZ(i)))
+  patch(bed, 'soil', 0.86)
+  group.add(carpet)
+  function setMoss(form: MossForm) {
+    used = 0
+    patches.forEach(update => update(form))
+    carpet.count = used
+    carpet.instanceMatrix.needsUpdate = true
+    if (carpet.instanceColor) carpet.instanceColor.needsUpdate = true
+    carpet.boundingSphere = null
+  }
+  setMoss(defaultMoss)
+  return { group, setMoss }
+}

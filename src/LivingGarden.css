@@ -1,0 +1,37 @@
+.clearing .living-link { width: auto; padding: 0 19px; color: var(--gold); background: #102f26f2 }
+.living-header button:not(:last-child) { width: auto; padding: 0 14px; background: #0c2821d4 }
+.living-header button:first-child { margin-right: auto }
+.living-header button:first-child svg { width: 17px; color: var(--gold) }
+.living-footer .glass { max-width: calc(100vw - 24px); background: #071d19e8 }
+.living-footer p { padding: 12px 20px; font-size: 13px; text-align: center }
+.today-bar, .time-spans, .time-track { display: flex; align-items: center }
+.today-bar { gap: 25px; padding: 7px 7px 7px 24px }
+.today-bar small { display: block; font-size: 12px; color: #c8dcd1 }
+.today-bar span, .time-track span { font: 21px/1.1 Georgia, serif }
+.living-footer .gold { background: var(--gold); color: #14281e }
+.living-footer .gold:hover { background: #ffeabc }
+.today-bar .gold { width: auto; padding: 0 17px }
+.today-bar svg { width: 15px }
+.forecast { width: 376px; padding: 6px 9px 10px }
+.time-spans { justify-content: center; gap: 6px; margin-bottom: 6px }
+.time-spans button { width: auto; height: auto; min-height: 34px; padding: 0 14px; font-size: 13px; color: #c8dcd1 }
+.time-spans [aria-pressed=true] { color: var(--gold); background: #fff3cc15 }
+.time-track { gap: 12px }
+.time-track label { flex: 1; min-width: 0; margin: 0; align-items: center; gap: 4px }
+.time-track small { color: #c8dcd1; font-variant-numeric: tabular-nums }
+.time-track button:last-child svg { transform: rotate(-90deg) }
+.time-track input { margin: 0; min-width: 0 }
+.field-notes { line-height: 1.55 }
+main dialog:has(.field-notes) { max-height: 76dvh }
+.field-notes h3 { margin: 14px 0 6px; color: var(--gold); font: 20px Georgia, serif }
+.field-row { display: flex; justify-content: space-between; padding: 6px 0; border-top: var(--line); text-align: right }
+.field-row span { color: #b7cfc2 }
+@media (max-width: 400px) {
+  .living-header { left: 10px; right: 10px; gap: 6px }
+  .living-header button:not(:last-child) { font-size: 13px; padding: 0 11px }
+  .time-track { gap: 5px }
+  .time-track span { font-size: 17px }
+  .time-track small { font-size: 10px }
+  .time-spans button { padding: 0 11px }
+  .today-bar { gap: 14px; padding-left: 18px }
+}

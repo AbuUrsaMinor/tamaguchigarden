@@ -1,0 +1,81 @@
+# Speculative botany
+
+**Design decision, 23 December 2026.** A visitor should be able to follow a stem, recognise where a leaf joins it and feel the weight of a bloom, even when the species could only exist in this garden. Let surprise come from development, ancestry and the places where plants meet. Keep convincing materials, gravity, light and scale. A rare oddity should still make sense up close.
+
+## What survives a generation
+
+Keep three records separate.
+
+* **Genotype** records inherited instructions. How often does a shoot make a node? Which buds can branch? When is the plant ready to flower?
+* **Phenotype** describes what these instructions produce under local light, water, nutrients and crowding. Identical seedlings under a fern and in a clearing should grow differently.
+* **History** records individual identity, parents, birth, the shape of established growth, lost organs, damage, fruit set and environmental exposure. New growth can reach towards a gap. An old trunk keeps its bend.
+
+The current laboratory groups numeric traits during a cross. Its seed makes small variations repeatable and its generation number tracks depth. It does not yet retain a full pedigree. Keep old saves readable. Treat Silverfrond’s opening percentage as a legacy portrait setting when simulating growth. A descendant can inherit the speed of opening independently of its parent's present age.
+
+| Proposed inherited traits | Examples |
+| --- | --- |
+| Architecture | Growth points, symmetry, branching angles, internode spacing, runners, climbing and attachment |
+| Stem and support | Thickness, taper, bend, ridges, stiffness and weight tolerance |
+| Foliage | Leaf arrangement, division, veins, serration, folds and twist |
+| Reproductive organs | Number, geometry, symmetry, opening time, fruit shape and spore structures |
+| Pigment and surface | Gradients, stripes, spots, hairs, wax, roughness and transmission of light |
+| Metabolism and behaviour | Growth rate, water storage, shade tolerance, response to neighbours and gravity |
+| Life history | Longevity, dormancy, flowering interval, reproductive compatibility, fertility and dispersal |
+
+## Growing one organ at a time
+
+Keep age and condition per organ. A single Moonveil can carry buds, an open flower, a fading one and a swelling capsule. A Silverfrond can lose an old frond while its crown produces a tightly wound fiddlehead. Ages overlap. Preserve each attachment, vein pattern and individual asymmetry as the organ changes.
+
+| Growth habit | How to build it | What a visitor might spot |
+| --- | --- | --- |
+| Moonveil | Raise a shoot, expand leaves in node order, extend side shoots, swell the buds and open outer petals first. Age each head independently. | A dash of pigment between green sepals before the flower opens. After successful fertilisation, the petals fall and a capsule ripens. |
+| Silverfrond | Add fronds from a crown at intervals. Release each coiled tip, spread leaflets from base to tip, arch outwards and retire old fronds. | A fresh curl pushing up between bronze fronds. |
+| Velvetmoss | Spread across connected damp surface patches. Grow short shoots into cushions where water persists. | Separate islands meet along a crack and retreat on an exposed ridge. |
+| Whispergrass | Add blades at the base, bend them under their weight and send new shoots out beside the clump. | Green blades emerge through old straw. |
+| Dewcap | Track a hidden fungal colony feeding on litter. Trigger a flush of fruiting bodies when moisture permits. Elongate stems and open caps. | A cluster appears overnight and collapses while the colony survives. |
+| Tree or climber | Extend selected buds towards light or a reachable support. Retain the old framework and add thickness or wrapping growth. | A vine follows a branch, then finds a gap after pruning. |
+
+## Wilting, ageing and return
+
+| Cause | Visual response | What can recover |
+| --- | --- | --- |
+| Water shortage | Soft leaf stalks sag, tips curl, flower heads nod | Restore posture with water before permanent injury |
+| Poor nutrition | Pale foliage and slower expansion | New growth responds to better conditions |
+| Age | Lower leaves yellow first, then develop dry edges, wrinkles and brittle folds | Spent tissue stays spent |
+| Flower senescence | Pigment fades, edges buckle and petals fall individually | Other buds may still open |
+| Dormancy | Above-ground growth dies back into a bulb, root or rhizome | Stored reserves support a later flush |
+| Death and decay | Stems collapse, fragments darken, fungi colonise litter and nutrients return to the soil | A light gap opens for neighbours or a dormant seed |
+
+Make decline worth looking at. Leave a few fallen petals where the bloom was. Avoid synchronised death, instant disappearance and any penalty for absence. A garden should sustain its own moisture cycle and recover without tending.
+
+## Inheritance and compatibility
+
+**Today** the laboratory permits crosses within the same family. It copies linked groups such as floral structure, pigment or foliage. Lab mutation deliberately explores large differences. The [living garden](unattended.md) uses overlapping Moonveil flowers, distance, stored pollen and a seed and spore bank. The following ideas describe the longer-term genetics.
+
+1. Check reproductive strategy first. Flowering lineages exchange pollen. Ferns and mosses have their own spore-based cycles. Fungal reproduction belongs to the fungal colony. Ordinary pollination cannot create a fern–flower hybrid.
+2. Among plausible partners, consider overlapping flowering windows, pollen transport and distance. Estimate compatibility from shared developmental structure and reproductive traits. A close Moonveil relative should be easier to cross than a flowering climber. A distant succulent might rarely succeed. Track viable seeds and offspring fertility separately from pollen arrival.
+3. Give heritable traits paired variants. Pass a copy from each parent, keeping related instructions together where necessary. Allow dominance, recessive expression and interactions. Two purple flowers carrying a hidden white variant can produce a white descendant. Keep the parent identities so this discovery can be traced.
+4. Recombine viable modules. A blue night-blooming bell crossed with a golden creeping plant might give rise to a creeping vine with spiral leaves and blue bells that open after dark. Test whether the resulting stems can carry the flowers and whether the plant can reproduce.
+5. Most wild offspring should be recognisable relatives. Expect frequent small variations, occasional changes in leaf arrangement, rare double flowers or striking patterns and very rare viable changes of growth habit. Tune frequencies over simulated generations. Let competition determine which lineages persist.
+
+There are two kinds of memory. A hidden variant can reappear in a descendant. A dormant seed can bring back an older lineage when a clearing opens. Keep these records separate. Dry ground, deep shade and successful climbers should gradually favour different populations without a predetermined goal.
+
+## From a laboratory clock to a garden
+
+The first experiment uses a reversible age slider with illustrative day counts. Use the same plant and fixed viewpoint to compare stages. Drying the specimen tests posture at that age. The preview assumes a successful seed set for the capsule. It cannot change a saved specimen, simulate competition or produce actual seeds.
+
+### Implemented growth rules
+
+The [development functions](../src/botany/growth.ts) sample days 0–72, starting with a sprout or an established crown. Each event has a start and end day. Clamp the fraction of that interval elapsed to 0–1, then use the smooth curve `u²(3 − 2u)` to ease into and out of growth. The renderer can seek directly to any day without replaying intermediate frames. Days are provisional and have no real-world time conversion.
+
+* **Moonveil.** Start with two small rounded seed leaves. Add pairs of true leaves with progressively longer stalks and larger blades. These leaves count towards the inherited total. An odd count leaves a single final blade. The seed leaves fade as the flowering stem extends above the rosette from day 17. Grow the stem from its tip, leaving earlier joints in place. Delay each lateral flower by four days and let the number of petal rings affect opening time. Blend closed, open, curled and fallen petal shapes. The last flowers catch up during ripening so that no falling petals freeze in midair at the end of playback.
+* **Silverfrond.** The central frond starts fully wound and unrolls over days 0–48. Alternate new fronds from the outer edges of the fan towards the centre. Each side frond emerges as a coil over two days, then spends sixteen days unrolling. After 45 days of individual growth an outer frond begins to bronze, leaving younger neighbours green.
+
+  The [unfurling algorithm](../src/botany/unfurl.ts) winds the entire mature blade onto a spiral. Each vertex has a distance along the rib, a position across the blade and a height above its surface. The whole wound section rotates and translates together. At the point where the outer layer peels away, the spiral meets the tangent of the exposed stalk. The blade relaxes into its final shape over a short distance. A leaflet can have its base exposed while its tip is still wound inside. This is a geometric approximation without contact forces between layers.
+* **Water response.** Add a temporary bend proportional to thirst and the fraction of living tissue. Restore the pose as moisture returns. The age-dependent pigment and permanent bend persist. This tests the visual distinction between drought and senescence in isolation.
+
+For another family, start with the organ that makes its growth distinctive, choose where new organs originate and derive their timing from the specimen and conditions. Check the first, overlapping and last stages using the same viewpoint. Add a test that seeking backwards reproduces the earlier pose. For a history-dependent garden, use stored development and exposure in place of the lab's assumed schedule.
+
+The [persistent garden](unattended.md) advances on local dates independently of rendering. It stores the population, development, soil, pollen, dormant seeds and spores locally. A single month away agrees with thirty daily visits in automated tests. Stored reserves for individual organs and testing on a physical phone remain open.
+
+**Review together.** Does the bud seem to contain the flower that follows? Can we recognise the same fern through its changes? Does a thirsty plant look different from a dying one? Is the last day still beautiful?
