@@ -49,6 +49,7 @@ type Props = {
 export default function LivingGarden({ onWorld, close, startInForecast }: Props) {
   const [today, setToday] = useState<World>()
   const [temporary, setTemporary] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const [offset, setOffset] = useState(startInForecast ? 0 : -1)
   const [span, setSpan] = useState(100)
   const [playing, setPlaying] = useState(false)
@@ -64,7 +65,7 @@ export default function LivingGarden({ onWorld, close, startInForecast }: Props)
     async function refresh() {
       if (document.hidden) return
       try {
-        const saved = await visitGarden()
+        const saved = await visitGarden(() => { if (active) setBlocked(true) })
         if (!active) return
         setToday(previous => previous?.day === saved.day && previous.seed === saved.seed ? previous : saved)
         setTemporary(false)
@@ -73,6 +74,7 @@ export default function LivingGarden({ onWorld, close, startInForecast }: Props)
         setToday(previous => previous ?? startWorld(331))
         setTemporary(true)
       }
+      setBlocked(false)
       const midnight = new Date()
       midnight.setHours(24, 0, 0, 0)
       clearTimeout(timer)
@@ -134,7 +136,9 @@ export default function LivingGarden({ onWorld, close, startInForecast }: Props)
     </header>
     {!hidden && <footer className="clearing living-footer">
       {temporary && <p role="status" className="glass">Storage unavailable. Changes won’t be saved.</p>}
-      {!world ? <p className="glass">Opening the clearing…</p> : exploring ?
+      {!world ? <p role="status" className="glass">{blocked
+        ? 'Close other tabs running the old garden to finish the upgrade.'
+        : 'Opening the clearing…'}</p> : exploring ?
         <div className="glass forecast">
           <div className="time-spans" aria-label="Forecast length">
             {[[100, '100 days'], [365, '1 year'], [1095, '3 years']].map(([n,label]) =>
