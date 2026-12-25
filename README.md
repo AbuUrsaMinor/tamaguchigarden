@@ -1,8 +1,10 @@
 # Tamaguchi Garden
 
-Explore [Moonveil and Silverfrond together](docs/founders.png) in a pocket botanical laboratory built with React, TypeScript, Vite and Three.js with WebGL 2.
+Grow a private garden on your phone or explore [Moonveil and Silverfrond together](docs/founders.png) in a pocket botanical laboratory built with React, TypeScript, Vite and Three.js with WebGL 2.
 
-The [project plan](docs/plan.md) tracks the path from the botanical laboratory to a living garden.
+[Open the living garden](https://abuursaminor.github.io/tamaguchigarden/?living) · [Visit the laboratory](https://abuursaminor.github.io/tamaguchigarden/)
+
+**Continuing development?** Start with the [session handoff](docs/handoff.md) for the latest decisions, visual references and open questions. See the [project plan](docs/plan.md) for milestones and the [engineering guide](docs/engineering.md) for testing, storage and publishing.
 
 ## Open your living garden
 
@@ -38,7 +40,7 @@ The **Gallery** grid shows 16 siblings from the selected family's founder. Use t
 
 Select one specimen and tap **Grow**. Watch 72 illustrative days in about 24 seconds, pause, drag the age slider or jump to a named stage. **Dry out** and **Water** change posture even while paused. Watering cannot undo ageing. Close the study to return to the original specimen. The preview has no effect on saved plants and time does not advance between visits.
 
-Try **Traits → Flowers → 4** on Moonveil and compare days 43 and 63. Watch how the lateral buds lag behind the top flower. Then follow Silverfrond from **Curl** to **Bronze**. The first fronds to grow are the first to age. The [design notes](docs/speculative-botany.md) separate today's lab behaviour from the future garden's reproduction, decay and inheritance.
+Try **Traits → Flowers → 4** on Moonveil and compare days 43 and 63. Watch how the lateral buds lag behind the top flower. Then follow Silverfrond from **Curl** to **Bronze**. The first fronds to grow are the first to age. The [design notes](docs/speculative-botany.md) explain how these poses relate to reproduction, decay and inheritance in the living garden.
 
 ## Silverfrond
 
@@ -68,4 +70,4 @@ npm run build
 npm run deploy
 ```
 
-The Vite base path is configured for the GitHub Pages project site at `/tamaguchigarden/`.
+The Vite base path is configured for the GitHub Pages project site at `/tamaguchigarden/`. Pushing to `main` updates the source and documentation. [Publishing the app](docs/engineering.md#publish-and-verify) updates `gh-pages`. The deploy command runs the build automatically.

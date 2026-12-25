@@ -1,3 +1,5 @@
+> **Historical migration notes.** This project already uses Tailwind v4 via [Vite](../vite.config.ts). For a fresh checkout follow [the development instructions](../README.md#development).
+
 If your Vite project is using Tailwind CSS v3 with the PostCSS setup and you'd like to migrate to the official Tailwind CSS v4 approach using the `@tailwindcss/vite` plugin, here's how to clean up the old configuration and set up the new one properly.([Tailwind CSS][1])
 
 ---

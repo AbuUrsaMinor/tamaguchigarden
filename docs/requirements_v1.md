@@ -1,6 +1,6 @@
 # Tamaguchi Garden – Requirements v1
 
-> **Historical prototype.** The [current project plan](plan.md) supersedes this document. The laboratory renders procedural 3D plants with WebGL 2. Future garden growth will follow elapsed time regardless of Focus mode.
+> **Historical prototype.** The [current project plan](plan.md) supersedes this document. The laboratory renders procedural 3D plants with WebGL 2. The living garden advances by local calendar date regardless of Focus mode.
 
 ## 1. Overview
 Tamaguchi Garden is a mobile-first Progressive Web App (PWA) that simulates a virtual garden. Plants in the garden grow only while the user's phone is in Focus or Do-Not-Disturb mode. Each plant is procedurally generated from a 32-bit seed, allowing the entire garden to be stored efficiently in a few kilobytes using IndexedDB.

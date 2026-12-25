@@ -38,4 +38,4 @@ Moonveil usually occupies more ground. The sunniest site strongly favours flower
 
 ## Checks
 
-The [world tests](../tests/world.test.mjs) compare daily visits with one long absence, scrub forecasts, check ancestry, simulate dry empty beds with and without a reserve and revisit earlier geometry. Desktop Chrome with software WebGL played all 100 days, returned to the original world and opened the saved garden offline after a simulated month away. Reloading again on the same date preserved the exact state. Physical Android performance and future save migrations remain untested.
+The [world tests](../tests/world.test.mjs) compare daily visits with one long absence, scrub forecasts, check ancestry, simulate dry empty beds with and without a reserve and revisit earlier geometry. Desktop Chrome with software WebGL played all 100 days, returned to the original world and opened the saved garden offline after a simulated month away. Reloading again on the same date preserved the exact state. Both earlier IndexedDB layouts have been checked in desktop Chrome. [Phone testing and future world format migrations](engineering.md#protect-existing-gardens) remain open.

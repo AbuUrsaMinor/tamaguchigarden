@@ -1,6 +1,8 @@
 # Tamaguchi Garden project plan
 
-Updated 23 December 2026 · Current stage — A living garden
+Updated 25 December 2026 · A living garden published for phone testing
+
+See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
 **The moment we are designing for** — You open the garden after six months. You recognise the bend in an old root and the clearing beneath a fern. A flower you have never seen before has opened there.
 
@@ -50,7 +52,9 @@ We brought part of stage 4 forward to test development before adding more famili
 
 **Silverfrond follow-up** — The first spiral held tiny leaflets that grew as they came free. That still looked like growth. The [revised animation](silverfrond-unrolling.webp) winds the whole blade into the roll. Choose **Grow → Follow curl** to follow the same leaflets around the spiral and see the outer layer peel away. **Whole fern** restores the surrounding fronds at the same age. The manual opening control and the clock use the same deformation. Check that points in the wound section maintain their spacing as they turn and that fully released leaflets stay in place.
 
-**Verified** — Checked the built PWA in desktop Chrome with software WebGL at a 390 × 844 viewport. Tested playback, pause, scrubbing, replay, drought, watering, the four-flower form, all three fern forms, offline reload and preservation of the current genome. Age and water adjustments are temporary. Actual fertilisation, reproduction, environmental competition and time away remain open.
+**Verified** — Checked the built PWA in desktop Chrome with software WebGL at a 390 × 844 viewport. Tested playback, pause, scrubbing, replay, drought, watering, the four-flower form, all three fern forms, offline reload and preservation of the current genome. Age and water adjustments are temporary. The [living garden](unattended.md) now handles pollination, reproduction, competition and time away separately.
+
+The earlier fern study has stills at days [14](silverfrond-day14.png), [23](silverfrond-day23.png), [34](silverfrond-day34.png), [44](silverfrond-day44.png) and [53](silverfrond-day53.png). Use the [revised animation](silverfrond-unrolling.webp) as the motion reference.
 
 ## First habitat · in review
 
@@ -64,6 +68,8 @@ Open **Garden** or load the app with `?garden`. Inspect the rock, grass and mush
 
 **Rendering check before adding the meadow** — The full clearing at 390 × 844 drew 391,288 triangles with Tufts, 412,092 with Cushions and 454,204 with Carpet. In a desktop Chrome development run, building the scene took about 424 ms before the first frame. Across 12 small zoom changes per form, the median interval between animation callbacks was about 17 ms with cached shadows. One interval reached 384 ms. This measures browser scheduling and excludes a physical phone's display and thermal limits.
 
+For the composition before the meadow was added, compare the [early clearing with a bud](forest-floor-bud.png) and [the open flower](forest-floor.png) against the daylight study below.
+
 ## Colour and light · winter garden study
 
 The four reference photos suggest a garden that feels like stepping into summer on a dark winter morning. Keep the greens varied and make the strongest colours local. Leave enough shade for sunlit edges to stand out.
@@ -73,19 +79,19 @@ The four reference photos suggest a garden that feels like stepping into summer 
 - Repeat purple globes at different heights. Build each from six-pointed florets along radial stalks. Scatter smaller honey, cream, rose and cornflower blue flowers in drifts around the edges.
 - Keep the centre clear for Moonveil to open. Compare [Daylight](daylight.png), [Forest](meadow-forest.png) and the [wide view](daylight-wide.png). Leave the camera still while the grass moves.
 
-The [meadow](../src/botany/meadow.ts) is a repeatable 3D planting study. The small flowers and globe heads still need their own genetics and growth. The more distant plants are painted into the background. Garden starts in Daylight and the laboratory starts in Forest. Both views keep independent lighting for the session.
+The [meadow](../src/botany/meadow.ts) is a repeatable 3D planting study. In the living garden the globe heads now cycle through flowering, while the small flowers remain scenery. Neither has a heritable genome yet. The more distant plants are painted into the background. Garden starts in Daylight and the laboratory starts in Forest. Both views keep independent lighting for the session.
 
 At 390 × 844 in desktop Chrome with software WebGL, the meadow adds six instanced meshes. The clearing now draws 527,728 triangles with Tufts and 590,644 with Carpet. Revisit detail levels after measuring real Android hardware.
 
-## Fourteen mornings · in review
+## Fourteen mornings · visual review complete
 
 Choose **Garden → 14 mornings** or open `?mornings`. Look for a change before opening each hint. The [first morning](first-morning.png) is the baseline. Compare the [whole sequence](mornings.png) after the first pass.
 
-The [timing model](../src/botany/mornings.ts) samples a fixed starting population by elapsed day. [The preview](../src/botany/fortnight.ts) reuses the laboratory poses, stages two mushroom flushes and opens the globe heads at different times. The second Moonveil is an existing seed generated by the mutation algorithm. The [sapling](../src/botany/sapling.ts) grows from fixed nodes and blossoms towards the end. Its schedule is a first timing study. Environmental feedback, reproduction in the garden and a persistent clock are still ahead.
+The [timing model](../src/botany/mornings.ts) samples a fixed starting population by elapsed day. [The preview](../src/botany/fortnight.ts) reuses the laboratory poses, stages two mushroom flushes and opens the globe heads at different times. The second Moonveil is an existing seed generated by the mutation algorithm. The [sapling](../src/botany/sapling.ts) grows from fixed nodes and blossoms towards the end. This preview stays repeatable. The [daily simulation](../src/botany/world.ts) handles environmental feedback and reproduction in the saved garden.
 
 **Daily discovery.** Each morning the player should be able to spot at least one interesting change from the usual phone view. Even a tree should reach its full garden size within about two real weeks. It can then stay familiar for months as it branches, flowers and changes the shade beneath it.
 
-Try these timings in the first simulation. All durations here are measured in the player's time. The laboratory's 72 illustrative days remain a way to describe development.
+These were the first timing targets in the player's time. Conditions can alter development in the living garden. The laboratory's 72 illustrative days remain a way to describe development.
 
 | What the player sees | First timing to try |
 | --- | --- |
@@ -97,14 +103,17 @@ Try these timings in the first simulation. All durations here are measured in th
 Start with several ages already present. Stagger changes across the clearing so an opening flower, spreading frond or new cluster is easy to see while other plants rest. Keep the clock running between visits. Reopening the app should never cause an event or reroll the garden.
 
 - [x] Preview fourteen consecutive mornings at phone size. Keep the light, grass and camera fixed between steps. Test stepping, jumping, replay, hidden controls, hints, returning to the laboratory and offline reload in desktop Chrome. Check backward seeking against the same morning reached in sequence.
-- [ ] Review the rhythm with the player. If a day feels empty, check both timing and whether the change is hidden behind another plant.
+- [x] The customer liked the appearance of the fourteen mornings and wanted to move on to the persistent garden.
+- [ ] Review the rhythm in the living garden. If a day feels empty, check both timing and whether the change is hidden behind another plant.
 
 ## Returning to the clearing
 
 - [x] Save the clearing and local date in IndexedDB independently of laboratory specimens.
 - [x] Let Moonveil and Silverfrond age while the app is closed. Verify one month away and a month of daily visits produce the same result.
 - [x] Verify offline return, a second reload on the same day and forecast isolation. Keep incompatible saves untouched and display a temporary garden when storage fails.
-- [ ] Before changing the world save format, add migration from the current version and test it on a physical Android device.
+- [x] Publish the [phone build](https://abuursaminor.github.io/tamaguchigarden/?living). Upgrade IndexedDB to schema 2 while preserving both earlier layouts. Verify fresh storage, legacy plants and existing gardens in desktop Chrome.
+- [ ] Complete the [Firefox for Android checks](engineering.md#phone-check) on a physical device.
+- [ ] Before changing the version 1 world payload, add and test a migration. The database upgrade left that payload unchanged.
 - [ ] Review the quieter days, recovery after drought and overlapping flowers before expanding the number of planting sites.
 
 ## Completed milestone — Silverfrond and gallery
