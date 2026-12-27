@@ -44,9 +44,11 @@ type Props = {
   onWorld: (world: World) => void
   close: () => void
   startInForecast: boolean
+  galleryOpen: boolean
+  openGallery: () => void
 }
 
-export default function LivingGarden({ onWorld, close, startInForecast }: Props) {
+export default function LivingGarden({ onWorld, close, startInForecast, galleryOpen, openGallery }: Props) {
   const [today, setToday] = useState<World>()
   const [temporary, setTemporary] = useState(false)
   const [blocked, setBlocked] = useState(false)
@@ -106,7 +108,7 @@ export default function LivingGarden({ onWorld, close, startInForecast }: Props)
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (notes || e.altKey || e.ctrlKey || e.metaKey) return
+      if (galleryOpen || notes || e.altKey || e.ctrlKey || e.metaKey) return
       if (e.key === 'Escape') {
         if (hidden) setHidden(false)
         else if (exploring) seek(-1)
@@ -121,7 +123,7 @@ export default function LivingGarden({ onWorld, close, startInForecast }: Props)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [offset, span, exploring, notes, hidden, close])
+  }, [offset, span, exploring, notes, hidden, close, galleryOpen])
 
   return <>
     <header className="living-header">
@@ -129,6 +131,8 @@ export default function LivingGarden({ onWorld, close, startInForecast }: Props)
         <button className="glass" onClick={() => exploring ? seek(-1) : close()}>
           <Icon name="back"/>{exploring ? 'Today' : 'Garden'}
         </button>
+        <button className="glass" aria-label="Gallery" title="Gallery"
+          onClick={() => { setPlaying(false); openGallery() }}><Icon name="gallery"/></button>
         <button className="glass" disabled={!world} onClick={() => { setPlaying(false); setNotes(true) }}>Field notes</button>
       </>}
       <button title={hidden ? 'Show controls' : 'Hide controls'} className={hidden ? 'restore' : 'glass'}

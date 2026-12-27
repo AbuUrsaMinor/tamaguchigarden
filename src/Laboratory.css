@@ -1,0 +1,40 @@
+main.laboratory {
+  overflow: auto;
+  background: radial-gradient(ellipse at 42% 0%, #193c30, transparent 62%), #051514;
+  display: grid;
+  padding: max(14px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+.catalogue {
+  margin: auto;
+  width: min(100%, 73dvh, 640px);
+  display: grid;
+  gap: clamp(12px, 2.6dvh, 26px);
+  justify-items: center;
+}
+.lab-name { display: flex; align-items: center; gap: 10px }
+.lab-name svg { width: 35px; height: 35px; color: var(--gold); stroke-width: 1.2 }
+.lab-name h1 { font: clamp(26px, 6vw, 36px) Georgia, serif; margin: 0 }
+.catalogue .plants { width: 100% }
+.catalogue .plants button { background: #0c2524; border-color: #daffe01f }
+.catalogue .plants img { width: min(100%, 18dvh); object-fit: contain }
+.catalogue .plants span { font-size: clamp(14px, 4vw, 19px) }
+.catalogue .modes { width: min(100%, 315px) }
+.catalogue .modes button { flex: 1; font-size: 15px; min-height: 40px }
+.catalogue .edit-link { width: auto; padding: 0 16px; color: #c1d5ca; font-size: 13px }
+.edit-link svg { width: 18px }
+.modes { pointer-events: auto }
+.modes button:disabled { opacity: 1 }
+.plant-view .modes, .plant-view .paging { background-color: #0a211dc9 }
+.timeline .speed { color: var(--gold); font-variant-numeric: tabular-nums }
+@media (max-width: 370px) {
+  .plant-view header { left: 8px; right: 8px; gap: 4px }
+  .plant-view .modes button { padding: 0 7px; font-size: 12px }
+  .plant-view .paging button { width: 32px; min-width: 32px }
+}
+@media (max-height: 700px) {
+  .catalogue { gap: 10px }
+  .catalogue .plants img { width: min(100%, 17dvh) }
+}
+@media (max-height: 515px) {
+  .catalogue { width: min(96vw, 560px) }
+}

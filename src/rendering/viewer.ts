@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { randomSequence, moonveil, silverfrond, type Genome } from '../botany/genome'
+import { exhibit, type PlantName } from '../botany/catalogue'
 import { specimen } from '../botany/specimen'
 import type { Study } from '../botany/growth'
 import { soil } from './soil'
 import { defaultMoss, forestFloor, ground, type MossForm } from '../botany/forestFloor'
 import { dewcaps, whispergrass } from '../botany/undergrowth'
 import { meadow } from '../botany/meadow'
+import { planting } from '../botany/gardenStudy'
 import { fortnight } from '../botany/fortnight'
 import { disposeMeshes, livingScene } from './living'
 import type { World } from '../botany/world'
@@ -65,6 +67,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let plant: T.Group | undefined
   let study: Study | undefined
   let garden: ReturnType<typeof forestFloor> | undefined
+  let season: { growMoss: (age: number) => void } | undefined
   let grasses: ReturnType<typeof whispergrass> | undefined
   let flower: Study | undefined
   let preview: ReturnType<typeof fortnight> | undefined
@@ -76,9 +79,12 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let studyOffset = 0
   let follow: T.Object3D | undefined
   const target = new T.Vector3()
+  let comparison: PlantName | undefined
   let isFern = false
   let mode: Light = 'Forest'
   let angle = 0, tilt = 0, zoom = 1, height = 5, aspect = 1
+  let paused = false
+  let settle = 0
   let frame = 0, previous = -100, dirty = true
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   const pointers = new Map<number, T.Vector2>()
@@ -90,8 +96,11 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     aspect = w / h
     height = Math.max(5.3, 3.95 / aspect)
     if (garden) height = Math.max(preview || living ? 6.85 : 5.85, 3.46 / aspect)
+    // Leave room above the flowering crown on short portrait screens.
+    if (season) height = Math.max(height, 6.23 / (1 - Math.min(0.28, 144 / h)))
     if (study) {
-      height = Math.max(4.93 / Math.max(0.46, 1 - 247 / h), 4.35 / aspect)
+      const span = (!isFern && !comparison) || comparison === 'Moonveil' ? 6.05 : 4.93
+      height = Math.max(span / Math.max(0.46, 1 - 247 / h), 4.35 / aspect)
       studyOffset = -height * Math.min(0.1, 49 / h)
     }
     const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt(2000000 / (w * h)))
@@ -118,7 +127,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   }
   function render(time: number) {
     if (!plant) return
-    const t = reduce.matches || preview ? 0 : time * 0.001
+    const t = reduce.matches || preview || comparison ? 0 : time * 0.001
     const radius = viewHeight() / (2 * zoom)
     // Keep the garden anchored, including when entering from a moving lab view.
     if (garden) camera.rotation.set(0, 0, 0)
@@ -129,7 +138,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     camera.left = -camera.right
     camera.updateProjectionMatrix()
     if (plant.rotation.x !== tilt || plant.rotation.y !== angle) {
-      plant.rotation.set(tilt, angle, 0, 'YXZ')
+      plant.rotation.set(tilt, angle, 0, comparison === 'Moonveil' ? 'XYZ' : 'YXZ')
       shadow.needsUpdate = true
     }
     if (garden) {
@@ -149,8 +158,16 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   }
   function loop(now: number) {
     frame = requestAnimationFrame(loop)
-    if (document.hidden || (!dirty && (preview || reduce.matches || now - previous < 32))) return
+    const still = !!comparison || !!preview || reduce.matches
+    if (paused || document.hidden || (!dirty && (still ? !settle : now - previous < 32))) return
     previous = now
+    // A material swap on software WebGL can leave a partial frame after
+    // the first redraw. Refresh the shadow map on the final still pass.
+    if (dirty) settle = comparison ? 2 : still ? 1 : 0
+    else if (settle) {
+      settle--
+      if (comparison) shadow.needsUpdate = true
+    }
     dirty = false
     render(now)
   }
@@ -197,7 +214,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (pointers.size === 1) {
       angle += (next.x - last.x) * 0.009
       if (garden) angle = T.MathUtils.clamp(angle, -0.51, 0.51)
-      tilt = T.MathUtils.clamp(tilt + (next.y - last.y) * 0.008, garden ? -0.12 : -1.2, garden ? 0.79 : 1.2)
+      tilt = T.MathUtils.clamp(tilt + (next.y - last.y) * 0.008, garden ? -0.12 : -1.2, garden ? 0.79 : comparison === 'Moonveil' ? Math.PI / 2 : 1.2)
     } else {
       const other = Array.from(pointers.values()).find(p => p !== last)!
       setZoom(zoom * next.distanceTo(other) / Math.max(1, last.distanceTo(other)),
@@ -212,12 +229,46 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   canvas.addEventListener('lostpointercapture', up)
   canvas.addEventListener('dblclick', reset)
   function clearPlant() {
+    comparison = undefined
+    season = undefined
     if (!plant) return
     scene.remove(plant)
     disposeMeshes(plant)
   }
+  function display(plant: T.Group) {
+    plant.traverse(obj => {
+      if (obj instanceof T.Mesh) obj.castShadow = obj.receiveShadow = true
+    })
+    grasses?.grass.traverse(obj => { obj.castShadow = false })
+    shadow.needsUpdate = true
+    scene.add(plant)
+    dirty = true
+  }
+  function trackCurl(enabled: boolean) {
+    follow = enabled ? plant?.getObjectByName('Unrolling edge') : undefined
+    const outer = plant?.getObjectByName('Outer fronds')
+    if (outer) outer.visible = !follow
+  }
   return {
     reset,
+    pause(value: boolean) { paused = value },
+    showPlant(name: PlantName, variant: number, day: number, thirst: number) {
+      const keepCamera = name === comparison
+      const keepFollowing = keepCamera && !!follow
+      clearPlant()
+      follow = undefined
+      study = { seek: () => {} }
+      if (['Leaf study', 'Moonveil', 'Silverfrond', 'Daisies', 'Purple globe'].includes(name)) comparison = name
+      isFern = name === 'Silverfrond'
+      if (!keepCamera) reset()
+      resize()
+      plant = new T.Group()
+      plant.add(exhibit(name, variant, veins, intensity, study))
+      if (name !== 'Leaf study' && name !== 'Velvetmoss') plant.add(soil())
+      study.seek(day, thirst)
+      if (keepFollowing) trackCurl(true)
+      display(plant)
+    },
     update(g: Genome, pair = false, growing = false, habitat = false, mornings = false, live = false) {
       clearPlant()
       follow = undefined
@@ -231,12 +282,12 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       flower = undefined
       preview = mornings ? fortnight(veins, intensity) : undefined
       living = live ? livingScene(veins, intensity) : undefined
+      isFern = g.family === 'Silverfrond'
       study = growing ? { seek: () => {} } : undefined
       if (changed) {
         reset()
         resize()
       }
-      isFern = g.family === 'Silverfrond'
       // Rotate around the entire display, including both founders in the study.
       plant = new T.Group()
       const habitatStudy = preview ?? living
@@ -268,13 +319,36 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
           study.seek(0, 0)
         }
       }
-      plant.traverse(obj => {
-        if (obj instanceof T.Mesh) obj.castShadow = obj.receiveShadow = true
-      })
-      grasses?.grass.traverse(obj => { obj.castShadow = false })
-      shadow.needsUpdate = true
-      scene.add(plant)
-      dirty = true
+      display(plant)
+    },
+    showSeason(seed: number) {
+      // Numbered plantings share the same ground, camera and meadow light.
+      if (preview && plant) {
+        plant.remove(preview.group)
+        disposeMeshes(preview.group)
+      } else {
+        clearPlant()
+        study = follow = living = undefined
+        gardenDetail = ''
+        garden = forestFloor()
+        season = { growMoss: garden.growMoss() }
+        grasses = whispergrass()
+        plant = new T.Group()
+        plant.add(garden.group, grasses.grass)
+        gardenTarget.set(0, -0.02, 0)
+        reset()
+      }
+      preview = fortnight(veins, intensity, planting(seed))
+      plant.add(preview.group)
+      resize()
+      display(plant)
+    },
+    seekSeason(day: number) {
+      if (!preview || !grasses) return
+      preview.seek(day)
+      grasses.seek(day / 42)
+      season?.growMoss(0.18 + 0.82*T.MathUtils.smoothstep(day, 0, 65))
+      shadow.needsUpdate = dirty = true
     },
     showWorld(world: World) {
       living?.seek(world)
@@ -290,7 +364,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       if (mossForm !== form) garden.setMoss(form)
       mossForm = form
       if (preview) preview.seek(morning)
-      if (flowering !== open) flower?.seek(open ? 43 : 29, 0)
+      if (flowering !== open) flower?.seek(open ? 43 : 32, 0)
       flowering = open
       if (gardenDetail !== detail) {
         gardenDetail = detail
@@ -303,9 +377,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       shadow.needsUpdate = dirty = true
     },
     followCurl(enabled: boolean) {
-      follow = enabled ? plant?.getObjectByName('Unrolling edge') : undefined
-      const outer = plant?.getObjectByName('Outer fronds')
-      if (outer) outer.visible = !follow
+      trackCurl(enabled)
       reset()
       shadow.needsUpdate = true
     },

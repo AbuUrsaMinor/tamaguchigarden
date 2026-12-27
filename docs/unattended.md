@@ -10,7 +10,7 @@ The [daily model](../src/botany/world.ts) derives weather and chance events from
 
 Moonveil and Silverfrond compete for four fixed planting sites. Each has an identity, birthday, genome, development history and direct parent IDs. Overlapping Moonveils can exchange pollen, with nearby neighbours more likely to cross. A lone Moonveil can set fewer seeds by itself. A fern releases spores. Dormant seeds and spores mature, compete for vacant sites and eventually expire. The model stores direct ancestry on surviving individuals and seeds. It does not keep a permanent archive of every dead plant.
 
-The tree reaches full size in two weeks and can flower again after rain. Damp soil can bring up more Dewcaps. Purple globe heads open at different times, dry moss changes colour and leaf fragments break down. These neighbours use simpler rules. Only the two founding families have inherited genomes. The meadow's smaller flowers and grass remain scenery. Weather is generated locally and has no connection to real forecasts.
+The tree reaches full size in two weeks and can flower again after rain. Damp soil can bring up more Dewcaps. Purple globe heads open at different times, dry moss changes colour and leaf fragments break down. These neighbours use simpler rules. Only the two founding families have inherited genomes. In the [local revision](meadow-days.webp), the smaller flowers cycle with the garden day. They do not compete for sites. Grass remains scenery. Weather is generated locally and has no connection to real forecasts.
 
 ## One clearing
 

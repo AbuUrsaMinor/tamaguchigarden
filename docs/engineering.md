@@ -19,14 +19,23 @@ npm run preview -- --host 127.0.0.1 --port 4183 --strictPort
 
 Open [the local production preview](http://127.0.0.1:4183/tamaguchigarden/?living) while preview is running. Use a disposable browser profile for migration, clock and cache experiments. Let the service worker activate online before testing an offline reload.
 
-The December baseline is 31 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
+The local laboratory build has 55 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
 
 ## Entry points and clocks
 
 | URL at the project base | State and time |
 | --- | --- |
-| [No query](https://abuursaminor.github.io/tamaguchigarden/) | Laboratory, also the current PWA start. **Grow** samples ages 0–72 in roughly 24 seconds. Its water and age changes are temporary. |
-| [?garden](https://abuursaminor.github.io/tamaguchigarden/?garden) | Repeatable clearing with the founders. Toggle the bud and bloom, inspect the forest floor or compare lights. |
+| No query or `?gallery` | [Plants](lab-plants.png) is the local PWA start. Choose a portrait for an individual study or switch to Garden. |
+| `?garden` | [Garden](lab-bloom.png) runs 120 illustrative days. [Planting and timing](../src/botany/gardenStudy.ts) use a zero-based seed displayed as No. 1 onward. Playback uses absolute age independently of the date. |
+| `?edit` | Plant editor. **Grow** samples ages 0–72 in roughly 36 seconds for Moonveil or 24 for Silverfrond. Edits are temporary. |
+| `?gallery=…` | The [catalogue](../src/botany/catalogue.ts) defines the forms and age ranges. The [portraits](../public/plants/) are 240 px WebP captures from the detached viewer using `showPlant(name, 0, profile(name).portrait, 0)` and `thumbnail()`. |
+| `?gallery=moonveil` (local) | [Seedling](../src/botany/seedling.ts) hands off to the main stem at day 4. [Foliage](../src/botany/foliage.ts) sets the quarter turns and curved flower stalk for both still and moving [specimens](../src/botany/specimen.ts). |
+| `?gallery=silverfrond` (local) | [Fern](../src/botany/fern.ts) uses the [tight spiral](../src/botany/unfurl.ts) in all views. The rib keeps its length as the frond unrolls. |
+| `?gallery=daisies` and `?gallery=globe` (local) | [Meadow study](../src/botany/meadowStudy.ts) builds the close-ups and lightweight field versions. [Meadow](../src/botany/meadow.ts) batches the flexible leaves and stalks and instances repeated flower parts across the clearing. |
+| `?gallery=sapling` and `?gallery=rosette` | [Sapling](../src/botany/sapling.ts) and [meadow](../src/botany/meadow.ts) share [unfolding poses](../src/botany/unfoldLeaf.ts) through instanced morph targets. Check the texture weights as well as the instance matrices on rewind. |
+| `?gallery=dewcap`, `?gallery=whispergrass` and `?gallery=velvetmoss` | [Undergrowth](../src/botany/undergrowth.ts) handles bell opening and grass development. [Forest floor](../src/botany/forestFloor.ts) prepares a growth function for the main rock after selecting a moss habit. |
+| `?gallery=leaf` (local) | Opens the [leaf comparison](leaf-study.webp). Both blades use the same Moonveil geometry. The [study](../src/botany/leafStudy.ts) samples a single illustrative clock. Both studies use [the same blade deformation](../src/botany/unfoldLeaf.ts) from mature positions on each seek. |
+| `?clearing` (local) | Repeatable clearing with the founders. Toggle the bud and bloom, inspect the forest floor or compare lights. |
 | [?mornings](https://abuursaminor.github.io/tamaguchigarden/?mornings) | Fourteen authored mornings with a fixed population. Starts over on entry. The second Moonveil comes from mutation seed `699604986`. |
 | [?living](https://abuursaminor.github.io/tamaguchigarden/?living) | Persistent day 1 onward. **Field notes** shows the current state. One step per new local date, including missed dates. |
 | [?simulate](https://abuursaminor.github.io/tamaguchigarden/?simulate) | Opens or resumes today's actual garden first. **Fast-forward** then explores a copy. **Today** returns without committing forecast days. |
@@ -39,10 +48,10 @@ The forecast includes today at offset zero. Playback advances the display by 1, 
 
 | Concern | Files and responsibilities |
 | --- | --- |
-| App and controls | [App](../src/App.tsx) selects views, holds the collection and current specimens. [Gallery](../src/Gallery.tsx), [Growth](../src/Growth.tsx) and [LivingGarden](../src/LivingGarden.tsx) handle the studies, field notes, clock refresh and playback. |
+| App and controls | [App](../src/App.tsx) keeps the editor and older garden modes. [Laboratory](../src/Laboratory.tsx) switches between individual plants and a numbered garden. [Plant gallery](../src/PlantGallery.tsx), [Siblings](../src/Gallery.tsx), [Growth](../src/Growth.tsx) and [LivingGarden](../src/LivingGarden.tsx) handle the studies, field notes, clock refresh and playback. |
 | Inheritance and development | [genome](../src/botany/genome.ts) defines families, traits, seeded variation and crosses. [growth](../src/botany/growth.ts) samples organ poses. [unfurl](../src/botany/unfurl.ts) winds fern geometry. See [the design notes](speculative-botany.md). |
 | Plant geometry | [specimen](../src/botany/specimen.ts), [fern](../src/botany/fern.ts), [foliage](../src/botany/foliage.ts) and [surfaces](../src/botany/surfaces.ts) build stems, blades and flowers. |
-| Habitat and preview | [forestFloor](../src/botany/forestFloor.ts), [undergrowth](../src/botany/undergrowth.ts), [meadow](../src/botany/meadow.ts) and [sapling](../src/botany/sapling.ts) build the setting. [mornings](../src/botany/mornings.ts) supplies study timing and [fortnight](../src/botany/fortnight.ts) applies it. |
+| Habitat and preview | [forestFloor](../src/botany/forestFloor.ts), [undergrowth](../src/botany/undergrowth.ts), [meadow](../src/botany/meadow.ts) and [sapling](../src/botany/sapling.ts) build the setting. [mornings](../src/botany/mornings.ts) supplies study timing and [fortnight](../src/botany/fortnight.ts) applies either the fourteen mornings or the lab season to a shared scene. |
 | Daily life | [world](../src/botany/world.ts) owns the population, weather, competition, reproduction, decay, validation and mapping from development to lab poses. [calendar](../src/botany/calendar.ts) resumes and forecasts. Both run without WebGL. [gardenStore](../src/gardenStore.ts) handles IndexedDB. |
 | Rendering | [viewer](../src/rendering/viewer.ts) manages cameras, input, lighting and rendering. [living](../src/rendering/living.ts) updates the scene from a world and disposes meshes. [tissue](../src/rendering/tissue.ts), [soil](../src/rendering/soil.ts) and [atmosphere](../src/rendering/atmosphere.ts) handle appearance. |
 | Offline app | [main](../src/main.tsx) registers the production worker. [Vite config](../vite.config.ts) sets the base, manifest, Workbox precache and navigation fallback. |
@@ -53,7 +62,7 @@ Saves belong to a browser profile and origin. Changing protocol, host or port ch
 
 | Storage | Contract |
 | --- | --- |
-| Laboratory localStorage | `tamaguchi:current:1`, `tamaguchi:current:1:Moonveil`, `tamaguchi:current:1:Silverfrond` and `tamaguchi:specimens:1`. Undo lasts for the session. Genome format 1 accepts legacy untagged Moonveils via `readGenome`. [founders.json](founders.json) preserves the chosen references independently. |
+| Laboratory localStorage | Read-only legacy keys include `tamaguchi:current:1`, `tamaguchi:current:1:Moonveil`, `tamaguchi:current:1:Silverfrond` and `tamaguchi:specimens:1`. Edits and undo are in memory. The family menu can open older specimens. Genome format 1 accepts legacy untagged Moonveils via `readGenome`. [founders.json](founders.json) preserves the chosen references independently. |
 | Living IndexedDB | Database `tamaguchi-garden`, schema **2**, store `gardens`, key `home`, value `{ date, world }`. The world payload still has **version 1**. One read/write transaction reads, catches up and conditionally writes so concurrent tabs cannot seed separate worlds. |
 
 **Why schema 2 matters.** Two old builds used database version 1. One had a `plants` store and the first living build had `gardens`. Opening the former with version 1 skipped the upgrade callback, so the app could draw a temporary garden even after a successful page load. The fix adds `gardens` only if missing and preserves both layouts. Legacy `plants` records stay intact without becoming living plants.

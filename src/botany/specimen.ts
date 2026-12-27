@@ -164,6 +164,8 @@ export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>,
         bloom.position.copy(base)
         bloom.visible = bud > 0
         bloom.scale.setScalar(size * bud * (0.49 + 0.51 * open))
+        // The narrow green tip elongates before the closed sepals fill out.
+        if (bud < 1) bloom.scale.z *= 1 + 0.84 * (1 - bud)
         bloom.rotation.x = T.MathUtils.lerp(T.MathUtils.lerp(-1.22, pitch, open) + droop, -1.08, fruit)
         colour.uniforms.decay.value = dry * 0.84
         husk.uniforms.decay.value = dry * 0.84

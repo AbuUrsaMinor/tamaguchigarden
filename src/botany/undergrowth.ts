@@ -1,30 +1,33 @@
 import * as T from 'three'
 import { randomSequence } from './genome.ts'
 import { ground } from './forestFloor.ts'
+import { poses } from './surfaces.ts'
 import type { Morning } from './mornings.ts'
 
 const V = T.Vector3
 const { sin, cos, pow, PI } = Math
 const tau = PI * 2
+const { smoothstep, clamp, lerp } = T.MathUtils
 
 // One indexed mesh per clump. The centre vein and both edges follow the same
 // bending blade, with the old outer blades carrying more weight.
-export function whispergrass() {
+export function whispergrass(single = false) {
   const rand = randomSequence(430)
   const grass = new T.Group()
+  const steps: ((age: number) => void)[] = []
   grass.name = 'Whispergrass'
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
   const spring = new T.Color(0x91a849), shadow = new T.Color(0x102619)
   const straw = new T.Color(0xb59048)
   function clump(x: number, z: number, height: number, blades: number) {
-    const positions = [], colours = [], indices = []
+    const positions: number[] = [], colours = [], indices = []
     const offset = rand() * tau
     const lightLevel = 1 - 0.85 * T.MathUtils.smoothstep(Math.hypot(x * 0.71, z - 0.45), 1.2, 3)
     for (let i = 0; i < blades; i++) {
       const a = i * 2.4 + rand() * 0.3
       const r = Math.sqrt(rand()), sweep = r * 0.92 + 0.12
       const length = height * (0.53 + rand() * 0.61)
-      const width = (0.008 + 0.016 * rand()) * (1.34 - r * 0.6)
+      const width = (single ? 1.28 : 1) * (0.008 + 0.016 * rand()) * (1.34 - r * 0.6)
       const twist = (rand() - 0.5) * 2.07
       const tone = (r > 0.82 && rand() < 0.29 ? straw : spring).clone().multiplyScalar(lightLevel * (0.32 + rand() * 0.46))
       for (let j = 0; j <= 9; j++) {
@@ -53,17 +56,51 @@ export function whispergrass() {
     bunch.position.set(x, ground(x, z) - 0.06, z)
     bunch.userData.phase = offset
     grass.add(bunch)
+    const pos = geo.attributes.position
+    const spine = new V(), point = new V()
+    let last = -1
+    steps.push(age => {
+      const time = clamp(age - (single ? 0 : offset*0.026), 0, 0.86)
+      if (time === last) return
+      last = time
+      bunch.visible = time > 0
+      // Extend each blade along its own curve. The new tip stays narrow
+      // until the folded edges part behind it. The rooted row never moves.
+      for (let i = 0; i < blades; ++i) {
+        const birth = (i*0.618034 % 1)*0.39
+        const reach = 9*smoothstep(time, birth, birth+0.38)
+        const unfurl = reach + 2*smoothstep(time, birth+0.38, birth+0.46)
+        for (let row = 1; row <= 9; ++row) {
+          const t = Math.min(row, reach)
+          const ring = Math.floor(t)
+          const from = (i*10 + ring)*3 + 1
+          const to = (i*10 + row)*3 + 1
+          spine.fromArray(positions, from*3)
+          if (t > ring) spine.lerp(point.fromArray(positions, (from+3)*3), t-ring)
+          const release = smoothstep(unfurl-row, 0, 1.5)
+          for (const side of [-1, 0, 1]) {
+            point.fromArray(positions, (to+side)*3).lerp(spine, 1-release)
+            pos.setXYZ(to+side, point.x, point.y, point.z)
+          }
+        }
+      }
+      pos.needsUpdate = true
+      geo.computeVertexNormals()
+      geo.boundingSphere = null
+    })
   }
   clump(1.28, 0.43, 1.54, 57)
-  clump(0.88, 0.57, 0.69, 32)
-  clump(-1.36, 0.78, 0.86, 34)
-  clump(0.07, 0.53, 0.72, 23)
-  clump(-1.31, 1.82, 0.65, 24)
-  clump(1.53, 2.14, 0.8, 41)
-  for (let i = 0; i < 53; i++) {
-    const x = (rand() - 0.5) * 9, z = (rand() - 0.5) * 5.2
-    if (Math.abs(x) < 1.65 && z > -1.3 && z < 2.22) continue
-    clump(x, z, (z > 2.1 ? 0.25 : 0.44) + rand() * (z > 2.1 ? 0.42 : 1.14), 19)
+  if (!single) {
+    clump(0.88, 0.57, 0.69, 32)
+    clump(-1.36, 0.78, 0.86, 34)
+    clump(0.07, 0.53, 0.72, 23)
+    clump(-1.31, 1.82, 0.65, 24)
+    clump(1.53, 2.14, 0.8, 41)
+    for (let i = 0; i < 53; i++) {
+      const x = (rand() - 0.5) * 9, z = (rand() - 0.5) * 5.2
+      if (Math.abs(x) < 1.65 && z > -1.3 && z < 2.22) continue
+      clump(x, z, (z > 2.1 ? 0.25 : 0.44) + rand() * (z > 2.1 ? 0.42 : 1.14), 19)
+    }
   }
   // Fine seed stalks arch clear of the blades, each carrying a loose spray.
   const strawMaterial = new T.MeshLambertMaterial({ color: 0x929354 })
@@ -74,38 +111,60 @@ export function whispergrass() {
     bunch.userData.phase = rand() * tau
     const spine = new T.CubicBezierCurve3(new V(), new V(-bend * 0.2, height * 0.55, 0.08),
       new V(bend * 0.35, height * 1.02, 0.16), new V(bend, height, 0.15))
-    bunch.add(new T.Mesh(new T.TubeGeometry(spine, 25, 0.0045, 5), strawMaterial))
+    const tube = new T.TubeGeometry(spine, 36, 0.0045, 5)
+    bunch.add(new T.Mesh(tube, strawMaterial))
     const heads = new T.InstancedMesh(new T.SphereGeometry(1, 6, 4), husk, 26)
     const seed = new T.Object3D()
+    const grains: { node: T.Vector3, dir: T.Vector3, l: number }[] = []
     const axis = new V(0, 1, 0)
     for (let i = 0; i < heads.count; i++) {
       const t = 0.77 + 0.23 * i / (heads.count - 1)
       const a = i * 2.4
-      const dir = spine.getTangent(t).add(new V(cos(a), 0.22, sin(a)).multiplyScalar(0.65)).normalize()
+      const dir = spine.getTangentAt(t).add(new V(cos(a), 0.22, sin(a)).multiplyScalar(0.65)).normalize()
       const l = 0.021 * (0.62 + rand() * 0.51)
-      seed.position.copy(spine.getPoint(t)).addScaledVector(dir, l)
-      seed.quaternion.setFromUnitVectors(axis, dir)
-      seed.scale.set(0.006, l, 0.006)
-      seed.updateMatrix()
-      heads.setMatrixAt(i, seed.matrix)
+      const node = spine.getPointAt(t)
+      grains.push({ node, dir, l })
     }
+    const born = bend < 0 ? 0.54 : 0.45
+    let last = -1
+    function develop(age: number) {
+      const time = clamp((age-born)/(1-born), 0, 1)
+      if (time === last) return
+      last = time
+      bunch.visible = time > 0
+      const rings = Math.floor(36*smoothstep(time, 0, 0.78))
+      tube.setDrawRange(0, rings*5*6)
+      grains.forEach(({ node, dir, l }, i) => {
+        const start = 0.64 + 0.16*i/(grains.length-1)
+        const open = smoothstep(time, start, start+0.2)
+        seed.position.copy(node).addScaledVector(dir, l*open)
+        seed.quaternion.setFromUnitVectors(axis, dir)
+        seed.scale.set(0.006*open, l*open, 0.006*open)
+        seed.updateMatrix()
+        heads.setMatrixAt(i, seed.matrix)
+      })
+      heads.instanceMatrix.needsUpdate = true
+      heads.boundingSphere = null
+    }
+    develop(1)
+    steps.push(develop)
     bunch.add(heads)
     grass.add(bunch)
   }
   ear(1.34, 0.47, 1.46, 0.35)
   ear(1.25, 0.53, 1.16, -0.29)
-  ear(-1.38, 0.89, 1.1, -0.44)
-  for (let i = 0; i < 25; i++) clump(rand() * 8 - 4, -2.54 + rand() * 0.45, 0.31 + rand() * 0.67, 13)
+  if (!single) ear(-1.38, 0.89, 1.1, -0.44)
+  if (!single) for (let i = 0; i < 25; i++) clump(rand() * 8 - 4, -2.54 + rand() * 0.45, 0.31 + rand() * 0.67, 13)
   function breeze(time: number) {
     for (const bunch of grass.children) {
       const a = bunch.userData.phase
       bunch.rotation.z = 0.04 * sin(time * 1.55 + a) + 0.026 * sin(time * 0.74 - bunch.position.x)
     }
   }
-  return { grass, breeze }
+  return { grass, breeze, seek: (age: number) => steps.forEach(step => step(age)) }
 }
 
-export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[]) {
+export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], single = false) {
   const cluster = new T.Group()
   cluster.name = 'Dewcap'
   const rand = randomSequence(850)
@@ -113,7 +172,7 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[]) {
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: T.DoubleSide })
   const rim = new T.Color(0xffdeaa)
   function cap(x: number, z: number, height: number, radius: number, dome: number, lean: number) {
-    const origin = new V(x, ground(x, z) - 0.065, z)
+    const origin = new V(x, single ? 0 : ground(x, z) - 0.065, z)
     const neck = new V(x + lean, origin.y + height, z + rand() * 0.094)
     const stem = new T.CubicBezierCurve3(origin, origin.clone().add(new V(lean, height * 0.46, 0)),
       neck.clone().add(new V(-0.06, -height * 0.32, 0)), neck)
@@ -137,15 +196,6 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[]) {
     hood.rotation.set(-0.38 - rand() * 0.19, rand() * 0.48, -lean * 1.5)
     cluster.add(hood)
     const pitch = hood.rotation.x
-    steps?.push(({ height, width, fade }) => {
-      stalkMesh.visible = hood.visible = height > 0
-      // The stalk geometry is in garden coordinates. Scale about its foot.
-      stalkMesh.scale.setScalar(height)
-      stalkMesh.position.copy(origin).multiplyScalar(1 - height)
-      hood.position.lerpVectors(origin, neck, height)
-      hood.scale.set(width, height * (1.25 - 0.25*width), width)
-      hood.rotation.x = pitch + 0.32*(1-width) + fade*0.88
-    })
     const phase = rand() * tau
     const capColour = new T.Color(0x733738).lerp(new T.Color(0xd57036), rand() * 0.77)
     const gills = 36
@@ -154,6 +204,7 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[]) {
     const segments = gills * 4
     const geo = new T.PlaneGeometry(1, 1, segments, 28)
     const coords = geo.attributes.position
+    const button = geo.clone(), spent = geo.clone()
     const colours = []
     for (let row = 0; row <= 28; row++) {
       const under = row > 17
@@ -166,8 +217,16 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[]) {
         const r = (under ? sin(PI * 0.53) * (1 - 0.89 * t) : sin(theta)) * (1 + wave * 0.54)
         const y = under ? -0.094 * dome + t * 0.28 - (0.048 + ridge * 0.14) * sin(t * PI)
           : dome * (cos(theta) - 0.28 * sin(theta) ** 2 * cos(theta))
-        coords.setXYZ(row * (segments + 1) + k, cos(a) * radius * r,
-          radius * (y + r * r * wave), sin(a) * radius * r)
+        const index = row * (segments + 1) + k
+        const x = cos(a) * radius * r, z = sin(a) * radius * r
+        coords.setXYZ(index, x, radius * (y + r*r*wave), z)
+        // The rim starts curled in against the stem. The gills travel
+        // with it as the bell flares, then the thin margin turns up.
+        const edge = under ? 1-t : t
+        const narrow = under ? lerp(0.24, 0.11, t)/(1-0.89*t)
+          : lerp(0.69, 0.24, smoothstep(edge, 0.42, 1))
+        button.attributes.position.setXYZ(index, x*narrow, radius*(y - 0.76*edge**2), z*narrow)
+        spent.attributes.position.setXYZ(index, x, radius*(y*0.52 + edge**3*(0.39+wave*3)), z)
         const c = under ? new T.Color(0xffd49f).multiplyScalar((0.89 + ridge * 1.23) * (1 - 0.84 * t))
           : capColour.clone().lerp(rim, t ** 8).multiplyScalar(0.54 + 0.39 * ridge * t + 0.24 * rand() + 0.059 * sin(13 * a))
         colours.push(c.r, c.g, c.b)
@@ -175,13 +234,28 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[]) {
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
     geo.computeVertexNormals()
-    hood.add(new T.Mesh(geo, skin))
+    button.computeVertexNormals()
+    spent.computeVertexNormals()
+    const bell = new T.Mesh(poses(geo, button, spent), skin)
+    hood.add(bell)
+    steps?.push(({ height, width, fade }) => {
+      stalkMesh.visible = hood.visible = height > 0
+      const spread = smoothstep(width, 0.49, 1)
+      const girth = Math.sqrt(height)
+      stalkMesh.scale.set(girth, height, girth)
+      stalkMesh.position.copy(origin).multiply(stalkMesh.scale).negate().add(origin)
+      hood.position.copy(neck).multiply(stalkMesh.scale).add(stalkMesh.position)
+      hood.scale.setScalar(Math.sqrt(width) * (1 - 0.21*fade))
+      hood.rotation.x = pitch*spread + fade*0.66
+      bell.morphTargetInfluences![0] = (1-spread) * (1-fade)
+      bell.morphTargetInfluences![1] = fade
+    })
   }
   cap(0.68, 1.15, 0.83, 0.217, 1.08, -0.018)
   cap(0.94, 1.29, 0.61, 0.173, 1.16, 0.058)
   cap(0.64, 1.47, 0.51, 0.132, 0.91, -0.14)
   cap(0.83, 1.53, 0.29, 0.101, 1.21, 0.005)
-  cap(-1.39, 1.38, 0.47, 0.137, 0.98, -0.03)
-  cap(-1.61, 1.22, 0.28, 0.093, 1.05, 0.025)
+  if (!single) cap(-1.39, 1.38, 0.47, 0.137, 0.98, -0.03)
+  if (!single) cap(-1.61, 1.22, 0.28, 0.093, 1.05, 0.025)
   return cluster
 }

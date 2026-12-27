@@ -35,26 +35,22 @@ test('Moonveil grows lower leaves first, then side branches and overlapping flow
   assert.ok(moonveilAt(g, lastDay).blooms.every(b => b.shed === 1 && b.fruit === 1))
 })
 
-test('paired leaves precede stem extension and never precede their attachment point', () => {
+test('paired leaves form at the crown before their internodes lengthen', () => {
   for (let leaves = 4; leaves <= 10; leaves++) {
     const g = { ...moonveil, leaves }
     const nodes = moonveilNodes(g)
-    const visible = day => moonveilAt(g, day).leaves.filter(l => l.size > 0).length
-    assert.equal(visible(3), 2)
-    assert.equal(visible(9), 4)
-    assert.equal(visible(43), leaves)
-    assert.ok(moonveilAt(g, 17).height < 0.25)
-    assert.equal(moonveilAt(g, 32).height, 1)
-    for (let i = 1; i < nodes.length; i++) {
-      assert.ok(nodes[i].length > nodes[i - 1].length)
-      assert.ok(nodes[i].stalk > nodes[i - 1].stalk)
-    }
-    for (let day = 0; day < 33; day += 0.25) {
-      const state = moonveilAt(g, day)
-      state.leaves.forEach(({ size }, i) => {
-        if (size > 0) assert.ok(state.height >= nodes[Math.floor(i / 2)].node)
-        if (i % 2) assert.equal(size, state.leaves[i - 1].size)
-      })
+    assert.equal(moonveilAt(g, 3).leaves.filter(l => l.size > 0).length, 2)
+    assert.equal(moonveilAt(g, 34).height, 1)
+    for (const [i, node] of nodes.entries()) {
+      if (!i) continue
+      assert.ok(node.length > nodes[i - 1].length)
+      assert.ok(node.stalk >= nodes[i - 1].stalk)
+      const emerging = moonveilAt(g, node.born + 0.3)
+      assert.ok(emerging.height < node.node)
+      assert.ok(emerging.leaves[i * 2].size > 0)
+      const sibling = emerging.leaves[i * 2 + 1]
+      if (sibling) assert.equal(sibling.size, 0)
+      assert.ok(moonveilAt(g, node.born + 5.3).height >= node.node - 1e-6)
     }
   }
 })
@@ -148,30 +144,38 @@ test('released fern leaflets stay put while the remaining tip opens and on repla
   }
 })
 
-test('attached petals stay above the leaves as heads open, nod and wilt', () => {
+test('attached petals clear the leaves in depth as heads open, nod and wilt', () => {
   const point = new Vector3()
   for (const g of [moonveil, { ...moonveil, blooms: 4 },
     { ...moonveil, leaves: 10, bladeWidth: 100, rise: 55, nod: 65, cup: 125, curl: -45 }]) {
     const study = {}
     const plant = specimen(g, new Texture(), { value: 1 }, study)
-    for (const day of [26, 35, 43, 55, 59]) {
+    for (const day of [32, 35, 43, 55, 59]) {
       for (const thirst of [0, 1]) {
         study.seek(day, thirst)
         plant.updateMatrixWorld(true)
-        let high = -Infinity, low = Infinity
-        plant.traverseVisible(mesh => {
-          if (!mesh.isMesh) return
-          const isLeaf = mesh.parent.name === 'Leaf'
-          const attached = mesh.parent.name === 'Flower' && mesh.renderOrder > 0 &&
-            mesh.morphTargetInfluences[2] === 0
-          if (!isLeaf && !attached) return
+        // The bent neck carries the flower forward. Where the petals
+        // overlap a leaf in the portrait, check their depths in 0.02-unit cells.
+        const depths = new Map()
+        const cell = () => Math.floor(point.y * 50) * 1024 + Math.floor(point.x * 50)
+        function sample(mesh, visit) {
           for (let j = 0; j < mesh.geometry.attributes.position.count; j++) {
-            const { y } = mesh.getVertexPosition(j, point).applyMatrix4(mesh.matrixWorld)
-            if (isLeaf) high = Math.max(high, y)
-            else low = Math.min(low, y)
+            mesh.getVertexPosition(j, point).applyMatrix4(mesh.matrixWorld)
+            visit(cell(), point.z)
+          }
+        }
+        plant.traverseVisible(mesh => {
+          if (mesh.isMesh && (mesh.parent.name === 'Leaf' || mesh.name === 'Bract')) {
+            sample(mesh, (key, z) => depths.set(key, Math.max(depths.get(key) ?? -Infinity, z)))
           }
         })
-        assert.ok(Number.isFinite(low - high) && low > high, `Day ${day}, gap ${low - high}`)
+        let petals = 0
+        plant.traverseVisible(mesh => {
+          if (mesh.parent?.name !== 'Flower' || !mesh.renderOrder || mesh.morphTargetInfluences[2]) return
+          petals++
+          sample(mesh, (key, z) => assert.ok(z > (depths.get(key) ?? -Infinity), 'day ' + day))
+        })
+        assert.ok(petals > 0 && depths.size > 0)
       }
     }
   }
@@ -200,4 +204,408 @@ test('development stays finite and bounded across sibling structures', () => {
       }
     }
   }
+})
+
+test('the terminal bud travels with the rising shoot as bracts open below it', () => {
+  for (const blooms of [1, 4]) {
+    const g = { ...moonveil, blooms }
+    const study = {}
+    const plant = specimen(g, new Texture(), { value: 1 }, study)
+    const head = plant.getObjectByName('Flower')
+    const bracts = plant.children.filter(o => o.name === 'Bract')
+    const stalk = plant.children[0].geometry.parameters.path
+    for (let day = 17; day <= 34; day++) {
+      study.seek(day, 0)
+      const pose = moonveilAt(g, day)
+      assert.equal(head.visible, day > 28)
+      assert.ok(head.position.distanceTo(stalk.getPointAt(pose.height)) < 1e-6)
+      assert.equal(bracts.length, 2 * pose.bracts.length)
+      bracts.forEach((blade, index) => {
+        const { node, size } = pose.bracts[Math.floor(index / 2)]
+        assert.ok(blade.position.distanceTo(stalk.getPointAt(Math.min(node, pose.height))) < 1e-6)
+        assert.equal(blade.visible, size > 0)
+        assert.equal(blade.scale.x, 1)
+      })
+    }
+    assert.ok(bracts.every(blade => blade.scale.x === 1))
+  }
+})
+
+test('every gallery form changes with age and reconstructs its portrait after seeking', async () => {
+  const { plantNames, profile, exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  const { existsSync } = await import('node:fs')
+  for (const name of plantNames) {
+    const { variants, stages, portrait, end } = profile(name)
+    assert.ok(existsSync(new URL('../public/plants/' + name.toLowerCase().replace(' ', '-') + '.webp', import.meta.url)))
+    assert.equal(stages[0][0], 0)
+    assert.ok(stages.every(([t], i) => t <= end && (!i || stages[i-1][0] < t)))
+    for (let i = 0; i < Math.max(1, variants.length); i++) {
+      const clock = {}
+      const plant = exhibit(name, i, new Texture(), { value: 1 }, clock)
+      function sample(age) {
+        clock.seek(age, 0)
+        plant.updateMatrixWorld(true)
+        const state = []
+        plant.traverseVisible(obj => {
+          if (!obj.isMesh) return
+          state.push(obj.matrixWorld.toArray(), obj.morphTargetInfluences?.slice())
+          if (obj.isInstancedMesh) {
+            assert.ok(obj.count <= obj.instanceMatrix.count)
+            state.push(obj.instanceMatrix.array.slice(0, obj.count*16))
+          } else state.push(obj.geometry.attributes.position.array.slice())
+        })
+        for (const values of state) if (values) assert.ok(values.every(Number.isFinite), name)
+        return state
+      }
+      const mature = sample(portrait)
+      assert.notDeepEqual(sample(0), mature, name)
+      sample(end)
+      assert.deepEqual(sample(portrait), mature, name)
+      disposeMeshes(plant)
+    }
+  }
+})
+
+test('the leaf study opens along the midrib, stays attached and matches the mature reference', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const clock = {}
+  const study = exhibit('Leaf study', 0, new Texture(), { value: 1 }, clock)
+  const current = study.getObjectByName('Current')
+  const proposed = study.getObjectByName('Unfolding')
+  const [stalk, blade] = proposed.children
+  const { widthSegments: across, heightSegments: along } = blade.geometry.parameters
+  const pos = blade.geometry.attributes.position
+  const vertex = (row, column) => new Vector3().fromBufferAttribute(pos, (along - row) * (across + 1) + column)
+  const span = row => vertex(row, 0).distanceTo(vertex(row, across))
+  const widths = () => [span(along / 4), span(3 * along / 4)]
+  clock.seek(1, 0)
+  assert.deepEqual(current.scale, proposed.scale)
+  for (const [i, mesh] of proposed.children.entries()) {
+    assert.deepEqual(mesh.geometry.attributes.position.array, current.children[i].geometry.attributes.position.array)
+  }
+  const [base, tip] = widths()
+  clock.seek(0.55, 0)
+  const midway = pos.array.slice()
+  const [opening, folded] = widths()
+  assert.ok(opening / base > 0.7 && folded / tip < 0.25)
+  const ring = stalk.geometry.attributes.position
+  const sides = stalk.geometry.parameters.radialSegments
+  for (const age of [1, 0.74, 0.4, 0.2, 0]) {
+    clock.seek(age, 0)
+    const joint = vertex(0, across / 2).applyQuaternion(stalk.quaternion.clone().invert())
+    // The stalk continues under the blade. Its last full rings surround the joint.
+    let attached = false
+    for (let j = 0; j < ring.count; j += sides + 1) {
+      const rim = new Vector3().fromBufferAttribute(ring, j)
+      const centre = new Vector3().fromBufferAttribute(ring, j + sides / 2).lerp(rim, 0.5)
+      if (centre.distanceTo(joint) < centre.distanceTo(rim)) attached = true
+    }
+    assert.ok(attached)
+    assert.ok(pos.array.every(Number.isFinite))
+  }
+  clock.seek(0.55, 0)
+  assert.deepEqual(pos.array, midway)
+})
+
+test('Moonveil finishes its foliage before showing a bud and lifts the bud before opening', () => {
+  for (let leaves = 4; leaves <= 10; leaves++) {
+    const g = { ...moonveil, leaves }
+    for (let day = 0; day <= 43; day += 0.25) {
+      const pose = moonveilAt(g, day, 0)
+      if (pose.blooms[0].bud > 0) {
+        if (pose.blooms[0].open > 0) assert.equal(pose.height, 1)
+        assert.ok(pose.leaves.slice(2).every(l => l.size === 1))
+        assert.ok(pose.bracts.every(b => b.size === 1))
+      }
+      if (pose.blooms[0].open > 0) assert.equal(pose.blooms[0].bud, 1)
+    }
+    assert.equal(moonveilAt(g, 28, 0).blooms[0].bud, 0)
+    assert.ok(moonveilAt(g, 32, 0).blooms[0].bud > 0.5)
+    const mature = moonveilAt(g, 43, 0)
+    assert.equal(mature.bracts.length, 4)
+  }
+})
+
+test('both gallery Moonveils share the lab portrait geometry when mature', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  const { secondMoonveil } = await import('../src/botany/mornings.ts')
+  for (const [variant, g] of [moonveil, secondMoonveil].entries()) {
+    const clock = {}
+    const plant = exhibit('Moonveil', variant, new Texture(), { value: 1 }, clock)
+    const portrait = specimen(g, new Texture(), { value: 1 })
+    const organs = root => root.children.filter(o => o.name === 'Leaf' || o.name === 'Bract')
+    const blades = organs(plant).slice(2)
+    const rest = organs(portrait)
+    const surface = o => (o.isMesh ? o : o.children[1]).geometry.attributes.position.array
+    clock.seek(22, 0)
+    const partial = blades.map(o => surface(o).slice())
+    clock.seek(43, 0)
+    assert.deepEqual(plant.getObjectByName('Flower').position, portrait.getObjectByName('Flower').position)
+    for (const [i, organ] of blades.entries()) {
+      assert.deepEqual(organ.position, rest[i].position)
+      assert.deepEqual(surface(organ), surface(rest[i]))
+    }
+    clock.seek(7, 1)
+    clock.seek(22, 0)
+    for (const [i, organ] of blades.entries()) {
+      if (organ.visible) assert.deepEqual(surface(organ), partial[i])
+    }
+    disposeMeshes(plant)
+    disposeMeshes(portrait)
+  }
+})
+
+test('the seedling straightens into paired leaves and carries a leafy tip until the bud takes over', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  for (const variant of [0, 1]) {
+    const clock = {}
+    const plant = exhibit('Moonveil', variant, new Texture(), { value: 1 }, clock)
+    const hook = plant.getObjectByName('Seedling')
+    const head = plant.getObjectByName('Flower')
+    const leaves = plant.children.filter(o => o.name === 'Leaf' || o.name === 'Bract')
+    const hookPos = hook.geometry.attributes.position
+    clock.seek(1, 0)
+    assert.ok(hook.visible)
+    const bent = hookPos.array.slice()
+    assert.ok(leaves[0].position.distanceTo(leaves[1].position) < 1e-6)
+    assert.ok(hookPos.getY(Math.floor(hookPos.count / 2)) > leaves[0].position.y)
+    clock.seek(3.999, 0)
+    const joint = leaves[0].position.clone()
+    for (let day = 4; day <= 30; day += 0.25) {
+      clock.seek(day, 0)
+      assert.ok(!hook.visible)
+      assert.equal(head.visible, day > 28)
+      const crown = leaves.filter(o => o.visible && o.position.distanceTo(head.position) < 1e-6)
+      assert.ok(crown.length, 'no leaves at the tip on day ' + day)
+      if (day <= 18) assert.ok(leaves[0].position.distanceTo(joint) < 1e-5)
+      if (day >= 22) assert.ok(leaves[0].position.y < joint.y - 0.25)
+    }
+    const budHeight = head.position.y
+    clock.seek(32, 0)
+    assert.ok(head.position.y > budHeight)
+    clock.seek(1, 0)
+    assert.deepEqual(hookPos.array, bent)
+    disposeMeshes(plant)
+  }
+})
+
+test('the emerging hook gains length as it straightens', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  const clock = {}
+  const plant = exhibit('Moonveil', 0, new Texture(), { value: 1 }, clock)
+  const tube = plant.getObjectByName('Seedling').geometry
+  const { tubularSegments, radialSegments } = tube.parameters
+  const position = tube.attributes.position
+  const point = new Vector3(), opposite = new Vector3(), previous = new Vector3()
+  let last = 0
+  for (let frame = 0; frame < 40; frame++) {
+    clock.seek(frame / 10, 0)
+    let length = 0
+    for (let i = 0; i <= tubularSegments; i++) {
+      const j = i * (radialSegments + 1)
+      point.fromBufferAttribute(position, j).lerp(opposite.fromBufferAttribute(position, j + radialSegments / 2), 0.5)
+      if (i) length += previous.distanceTo(point)
+      previous.copy(point)
+    }
+    assert.ok(length >= last - 1e-6)
+    last = length
+  }
+  disposeMeshes(plant)
+})
+
+test('successive mature pairs have longer midribs and wider blades on both gallery Moonveils', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  const { secondMoonveil } = await import('../src/botany/mornings.ts')
+  for (const [variant, g] of [moonveil, secondMoonveil].entries()) {
+    const clock = {}
+    const plant = exhibit('Moonveil', variant, new Texture(), { value: 1 }, clock)
+    const leaves = plant.children.filter(o => o.name === 'Leaf' || o.name === 'Bract')
+    const previous = new Map()
+    clock.seek(34, 0)
+    for (const [i, leaf] of leaves.entries()) {
+      // The second bloom has an unpaired true leaf. Restart the left/right
+      // count for the upper leaves at their first paired attachment.
+      const side = (leaf.name === 'Leaf' ? i : i - g.leaves - 2) % 2
+      const blade = leaf.isMesh ? leaf : leaf.children[1]
+      const { widthSegments: across, heightSegments: along } = blade.geometry.parameters
+      const pos = blade.geometry.attributes.position
+      const a = new Vector3(), b = new Vector3(), mid = new Vector3()
+      let length = 0, width = 0
+      for (let row = 0; row <= along; row++) {
+        const j = row * (across + 1)
+        width = Math.max(width, a.fromBufferAttribute(pos, j).distanceTo(b.fromBufferAttribute(pos, j + across)))
+        a.fromBufferAttribute(pos, j + across / 2)
+        if (row) length += mid.distanceTo(a)
+        mid.copy(a)
+      }
+      const below = previous.get(side)
+      if (below) assert.ok(length >= below.length && width >= below.width, 'leaf ' + i)
+      previous.set(side, { length, width })
+    }
+    for (const day of [8, 18, 22, 28, 34, 43]) {
+      clock.seek(day, 0)
+      for (const leaf of leaves) assert.deepEqual(leaf.scale, new Vector3(1, 1, 1))
+    }
+    disposeMeshes(plant)
+  }
+})
+
+test('gallery Moonveil turns each successive pair a quarter turn', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  const { secondMoonveil } = await import('../src/botany/mornings.ts')
+  for (const [variant, g] of [moonveil, secondMoonveil].entries()) {
+    const clock = {}
+    const plant = exhibit('Moonveil', variant, new Texture(), { value: 1 }, clock)
+    clock.seek(34, 0)
+    plant.updateMatrixWorld(true)
+    // Skip the seed leaves. Compare each tip to its own attachment on the curved stem.
+    const leaves = plant.children.filter(o => o.name === 'Leaf' || o.name === 'Bract').slice(2)
+    assert.equal(leaves.length, g.leaves + 8)
+    let previous
+    for (const leaf of leaves) {
+      const blade = leaf.isMesh ? leaf : leaf.children[1]
+      const tip = new Vector3().fromBufferAttribute(blade.geometry.attributes.position, blade.geometry.parameters.widthSegments / 2)
+      const heading = tip.applyMatrix4(blade.matrixWorld).sub(leaf.position).setY(0).normalize()
+      if (previous) {
+        const dot = previous.heading.dot(heading)
+        if (previous.node.equals(leaf.position)) assert.ok(dot < -0.999, 'opposite at one node')
+        else assert.ok(Math.abs(dot) < 0.001, 'perpendicular at successive nodes')
+      }
+      previous = { node: leaf.position, heading }
+    }
+    disposeMeshes(plant)
+  }
+})
+
+test('the tight gallery curl contains more turns of the same rib and releases it from the base', () => {
+  const path = new CatmullRomCurve3([new Vector3(), new Vector3(0, 1, 0), new Vector3(0, 3, 0)])
+  const tube = new TubeGeometry(path, 512, 0.02, 8)
+  const fold = foldingFrond(path, 1, 0.11)
+  fold.shaft(tube)
+  const { position } = tube.attributes
+  const centre = i => new Vector3().fromBufferAttribute(position, i * 9)
+    .lerp(new Vector3().fromBufferAttribute(position, i * 9 + 4), 0.5)
+  for (const age of [0, 0.25, 0.5, 0.8, 1]) {
+    const cut = fold.open(age)
+    const start = path.getPointAt(cut)
+    let length = 0, turn = 0, diameter = 0
+    let previous = centre(0), last
+    for (let i = 1; i <= 512; i++) {
+      const p = centre(i)
+      const direction = p.clone().sub(previous)
+      length += direction.length()
+      if (last) turn += direction.angleTo(last)
+      if (i / 512 <= cut) assert.ok(p.distanceTo(path.getPointAt(i / 512)) < 1e-5)
+      else diameter = Math.max(diameter, p.distanceTo(start))
+      last = direction
+      previous = p
+    }
+    assert.ok(Math.abs(length - path.getLength()) < 0.003)
+    if (!age) {
+      assert.ok(turn > 3 * 2 * Math.PI)
+      assert.ok(diameter < 0.16 * length)
+    }
+  }
+  tube.dispose()
+})
+
+test('all three gallery ferns emerge without scaling and release the original blades in order', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  for (const variant of [0, 1, 2]) {
+    const clock = {}, reference = {}
+    const plant = exhibit('Silverfrond', variant, new Texture(), { value: 1 }, clock)
+    const lab = specimen({ ...silverfrond, division: 2 - variant }, new Texture(), { value: 1 }, reference)
+    const first = plant.getObjectByName('Outer fronds').children[0]
+    clock.seek(11, 0)
+    assert.equal(first.visible, false)
+    for (const day of [11.1, 12, 12.9, 15]) {
+      clock.seek(day, 0)
+      assert.equal(first.visible, true)
+      assert.deepEqual(first.scale, new Vector3(1, 1, 1))
+    }
+    const blade = centralBlade(plant).geometry.attributes.position
+    clock.seek(35, 0)
+    const partial = blade.array.slice()
+    clock.seek(53, 0)
+    reference.seek(53, 0)
+    assert.deepEqual(blade.array, centralBlade(lab).geometry.attributes.position.array)
+    const base = a => variant === 2 ? a.slice(-390) : a.slice(0, 120)
+    const tip = a => variant === 2 ? a.slice(0, 390) : a.slice(-120)
+    assert.deepEqual(base(partial), base(blade.array))
+    assert.notDeepEqual(tip(partial), tip(blade.array))
+    clock.seek(0, 0)
+    clock.seek(35, 0)
+    assert.deepEqual(blade.array, partial)
+    disposeMeshes(plant)
+    disposeMeshes(lab)
+  }
+})
+
+test('meadow studies build rooted leaves before revealing a stalk under the bud', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  for (const [name, leafName, bud, bloom] of [
+    ['Daisies', 'Rosette leaf', 2, 5], ['Purple globe', 'Strap leaf', 3, 7],
+  ]) {
+    const clock = {}
+    const plant = exhibit(name, 0, new Texture(), { value: 1 }, clock)
+    const leaves = plant.children.filter(o => o.name === leafName)
+    const stem = plant.getObjectByName('Flower stalk')
+    const head = plant.getObjectByName('Flower head')
+    const visible = () => leaves.filter(o => o.visible).length
+    clock.seek(0, 0)
+    const first = visible()
+    assert.ok(first > 0 && first < leaves.length)
+    clock.seek(1.2, 0)
+    assert.ok(visible() > first)
+    assert.ok(!stem.visible && !head.visible)
+    const base = leaves[0].geometry.attributes.position.array.slice()
+    const { path, tubularSegments, radialSegments } = stem.geometry.parameters
+    let last = 0
+    for (const age of [bud, bud + 0.5, bud + 1, bloom]) {
+      clock.seek(age, 0)
+      assert.ok(stem.visible && head.visible)
+      const rings = stem.geometry.drawRange.count / (radialSegments * 6)
+      assert.ok(rings >= last && rings <= tubularSegments)
+      last = rings
+      const end = path.getPointAt(rings / tubularSegments)
+      assert.ok(end.distanceTo(head.position) <= path.getLength() / tubularSegments + 1e-5)
+      assert.deepEqual(leaves[0].geometry.attributes.position.array, base)
+      for (const leaf of leaves) assert.deepEqual(leaf.scale, new Vector3(1, 1, 1))
+    }
+    assert.equal(last, tubularSegments)
+    assert.equal(visible(), leaves.length)
+    disposeMeshes(plant)
+  }
+})
+
+test('the globe keeps each opening floret on the end of a lengthening spoke', async () => {
+  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { disposeMeshes } = await import('../src/rendering/living.ts')
+  const clock = {}
+  const plant = exhibit('Purple globe', 0, new Texture(), { value: 1 }, clock)
+  const spokes = plant.getObjectByName('Spokes')
+  const stars = plant.getObjectByName('Florets')
+  assert.equal(spokes.count, stars.count)
+  const lengths = new Float32Array(spokes.count)
+  const tip = new Vector3(), socket = new Vector3()
+  for (let i = 30; i <= 76; i++) {
+    clock.seek(i / 10, 0)
+    for (let j = 0; j < spokes.count; j++) {
+      const offset = j * 16
+      tip.fromArray(spokes.instanceMatrix.array, offset + 4)
+      socket.fromArray(stars.instanceMatrix.array, offset + 12)
+      assert.ok(tip.distanceTo(socket) < 1e-6)
+      assert.ok(tip.length() >= lengths[j] - 1e-6)
+      lengths[j] = tip.length()
+    }
+  }
+  disposeMeshes(plant)
 })

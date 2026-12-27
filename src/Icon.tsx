@@ -6,8 +6,6 @@ const shapes = {
   gallery: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
   fern: <path d="M4 21C7 9 12 6 20 3c-1 9-5 15-14 14m-1 2L17 6M8 16l1-6m0 5 7-1m-4-3 1-5m0 5 5-2"/>,
   flower: <><path d="M12 22C2 15 10 5 12 2c2 3 10 13 0 20Zm0 0C11 13 6 9 2 8c0 9 4 14 10 14Zm0 0c1-9 6-13 10-14 0 9-4 14-10 14Z"/><path d="M12 22V10M6 9 5 5l4 2m9 2 1-4-4 2"/></>,
-  collection: <path d="M4 5v15M8 5v15m4-15v15m3-14 5 14M3 8h6m2 9h2"/>,
-  save: <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/>,
   check: <path d="m4 12 5 5 11-11"/>,
   back: <path d="M3 10h11a6 6 0 0 1 0 12h-2M9 4l-6 6 6 6" transform="translate(0 -1)"/>,
   mutate: <><path d="M4 3c0 10 16 8 16 18M20 3C20 13 4 11 4 21M5 6h14M5 18h14M8 9h8M8 15h8" transform="rotate(40 12 12)"/></>,

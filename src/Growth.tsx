@@ -1,17 +1,31 @@
 import { useEffect, useState } from 'react'
-import type { Family } from './botany/genome'
-import { lastDay, milestones, stage, type Study } from './botany/growth'
+import { profile, type PlantName } from './botany/catalogue'
+import { season } from './botany/gardenStudy'
+import type { Study } from './botany/growth'
 import Icon from './Icon'
 
-type Props = { family: Family, seek: Study['seek'], close: () => void, hidden: boolean }
+type Props = {
+  family: PlantName | 'Garden'
+  seek: Study['seek']
+  close?: () => void
+  hidden: boolean
+  initialDay?: number
+}
 
-export default function Growth({ family, seek, close, hidden }: Props) {
-  const [day, setDay] = useState(0)
-  const [playing, setPlaying] = useState(true)
+const speeds = [1, 2, 4, 0.5]
+
+export default function Growth({ family, seek, close, hidden, initialDay }: Props) {
+  const [day, setDay] = useState(initialDay ?? 0)
+  const [rate, setRate] = useState(0)
+  const [playing, setPlaying] = useState(initialDay === undefined)
   const [dry, setDry] = useState(false)
   const [thirst, setThirst] = useState(0)
+  const garden = family === 'Garden'
+  const { stages, end: lastDay, illustrative } = garden ? { ...season, illustrative: false } : profile(family)
   const finished = day >= lastDay
-  const name = stage(family, day)
+  const name = stages.reduce((active, [at, label]) => at <= day ? label : active, stages[0][1])
+  const date = illustrative ? 'Illustration' : 'Day ' + Math.floor(day)
+  const speed = garden ? speeds[rate] : family === 'Moonveil' ? 2 : lastDay === 72 ? 3 : lastDay / 14
   const adjusting = thirst !== Number(dry)
   useEffect(() => {
     if ((!playing || finished) && !adjusting) return
@@ -19,15 +33,15 @@ export default function Growth({ family, seek, close, hidden }: Props) {
     let frame: number
     function tick(now: number) {
       frame = requestAnimationFrame(tick)
-      if (now - previous < 32) return
+      if (now - previous < (garden ? 50 : 32)) return
       const dt = Math.min(now - previous, 180) / 1000
       previous = now
-      if (playing && !finished) setDay(d => Math.min(lastDay, d + dt * 3))
+      if (playing && !finished) setDay(d => Math.min(lastDay, d + dt * speed))
       if (adjusting) setThirst(t => dry ? Math.min(1, t + dt) : Math.max(0, t - dt))
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, finished, adjusting, dry])
+  }, [playing, finished, adjusting, dry, lastDay, speed, garden])
   useEffect(() => { seek(day, thirst) }, [day, thirst, seek])
 
   function jump(at: number) {
@@ -37,19 +51,24 @@ export default function Growth({ family, seek, close, hidden }: Props) {
   const action = finished ? 'Replay' : playing ? 'Pause' : 'Play'
   return <footer className="timeline" hidden={hidden} aria-label="Growth study">
     <div className="time-actions">
-      <button className="mutate" aria-label={action} title={action} onClick={() => {
+      <button className="primary" aria-label={action} title={action} onClick={() => {
         if (finished) setDay(0)
         setPlaying(finished || !playing)
       }}><Icon name={finished ? 'reset' : playing ? 'pause' : 'play'}/></button>
-      <div className="time-title"><small>{family} · Day {Math.floor(day)}</small><h2>{name}</h2></div>
-      <button className="glass drought" title={dry ? 'Restore moisture' : 'Simulate drought'}
-        onClick={() => setDry(!dry)}><Icon name="drop"/>{dry ? 'Water' : 'Dry out'}</button>
-      <button className="glass" aria-label="Close growth study" onClick={close}><Icon name="close"/></button>
+      <div className="time-title"><small>{family} · {date}</small><h2>{name}</h2></div>
+      {(family === 'Moonveil' || family === 'Silverfrond') && <button className="glass drought" title={dry ? 'Restore moisture' : 'Simulate drought'}
+        onClick={() => setDry(!dry)}><Icon name="drop"/>{dry ? 'Water' : 'Dry out'}</button>}
+      {garden && <>
+        <button className="glass" title="Rewind to start" onClick={() => jump(0)}><Icon name="reset"/></button>
+        <button className="glass speed" aria-label={`Playback speed, ${speeds[rate]}×`}
+          onClick={() => setRate((rate + 1) % speeds.length)}>{speeds[rate]}×</button>
+      </>}
+      {close && <button className="glass" aria-label="Close growth study" onClick={close}><Icon name="close"/></button>}
     </div>
-    <input aria-label="Plant age" type="range" min="0" max={lastDay} step="0.1" value={day}
-      aria-valuetext={`Day ${Math.floor(day)}, ${name}`} onChange={e => jump(Number(e.target.value))}/>
+    <input aria-label={garden ? "Garden day" : "Plant age"} type="range" min="0" max={lastDay} step={lastDay <= 1 ? 0.01 : 0.1} value={day}
+      aria-valuetext={`${date}, ${name}`} onChange={e => jump(Number(e.target.value))}/>
     <div className="stages">
-      {milestones[family].map(([at, label]) => <button key={at} aria-current={label === name ? 'step' : undefined}
+      {stages.map(([at, label]) => <button key={at} aria-current={label === name ? 'step' : undefined}
         onClick={() => jump(at)}>{label}</button>)}
     </div>
   </footer>

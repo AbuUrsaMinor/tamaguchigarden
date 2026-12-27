@@ -2,15 +2,15 @@ import * as T from 'three'
 import { moonveil, silverfrond, type Genome } from './genome.ts'
 import { ground } from './forestFloor.ts'
 import { morningAt, secondMoonveil, type Morning } from './mornings.ts'
+import { seasonAt, type Planting } from './gardenStudy.ts'
 import { specimen } from './specimen.ts'
 import { dewcaps } from './undergrowth.ts'
 import { meadow } from './meadow.ts'
 import { sapling } from './sapling.ts'
 import type { Study } from './growth.ts'
 
-// Build each plant once. Seeking updates the organs in place and never writes
-// to the collection or to the regular Garden's two comparison poses.
-export function fortnight(veins: T.Texture, light: T.IUniform<number>) {
+// Both timelines use the same anchored plants. Only the lab has a seeded planting.
+export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Planting) {
   const group = new T.Group()
   function plant(genome: Genome, x: number, z: number, scale: number) {
     const clock: Study = { seek: () => {} }
@@ -20,23 +20,34 @@ export function fortnight(veins: T.Texture, light: T.IUniform<number>) {
     group.add(body)
     return { body, clock }
   }
-  const first = plant(moonveil, 0.64, -0.94, 0.75)
-  const next = plant(secondMoonveil, 0.38, -0.26, 0.64)
-  const fern = plant(silverfrond, -0.89, 0, 0.86)
+  const offset = plot?.offset ?? 0
+  const first = plant(plot?.first ?? moonveil, 0.64 + offset, -0.94, 0.75)
+  const rootHeight = 1.72 * first.body.scale.y
+  const root = first.body.position.clone()
+  root.y -= rootHeight
+  const next = plant(plot?.second ?? secondMoonveil, 0.38 - offset, -0.26, 0.64)
+  const fern = plant(plot?.fern ?? silverfrond, -0.89 + offset, 0, 0.86)
   const caps: ((cap: Morning['caps'][number]) => void)[] = []
   const tree = sapling()
-  const globes: ((morning: number) => void)[] = []
-  group.add(tree.tree, dewcaps(caps), meadow(globes))
+  const meadowSteps: ((day: number, ages?: number[]) => void)[] = []
+  group.add(tree.tree, dewcaps(caps), meadow(meadowSteps, undefined, plot))
   function seek(day: number) {
-    const state = morningAt(day)
+    const state = plot ? seasonAt(day, plot) : morningAt(day)
     first.body.visible = state.standing
-    first.clock.seek(state.first, 0)
+    if (plot) {
+      // The dry stalk falls away from the next shoot, pivoting at the soil.
+      const tilt = -1.86 * T.MathUtils.smoothstep(state.morning, 76, 86)
+      first.body.rotation.x = tilt
+      first.body.position.set(0, rootHeight, 0).applyQuaternion(first.body.quaternion).add(root)
+    }
+    if (state.standing) first.clock.seek(state.first, 0)
     next.body.visible = state.second > 0
-    next.clock.seek(state.second, 0)
-    fern.clock.seek(state.fern, 0)
+    if (next.body.visible) next.clock.seek(state.second, 0)
+    fern.body.visible = state.fern > 0
+    if (fern.body.visible) fern.clock.seek(state.fern, 0)
     tree.seek(state.tree)
     caps.forEach((step, i) => step(state.caps[i]))
-    globes.forEach(step => step(state.morning))
+    meadowSteps.forEach(step => step(state.morning))
   }
   return { group, seek }
 }

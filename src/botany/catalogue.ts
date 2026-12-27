@@ -1,0 +1,95 @@
+import * as T from 'three'
+import { forestFloor, mossForms } from './forestFloor.ts'
+import { moonveil, silverfrond } from './genome.ts'
+import { milestones, type Study } from './growth.ts'
+import { leafStudy } from './leafStudy.ts'
+import { meadowStudy } from './meadowStudy.ts'
+import { daisyColours, meadow } from './meadow.ts'
+import { dewcap, secondMoonveil } from './mornings.ts'
+import { sapling } from './sapling.ts'
+import { specimen } from './specimen.ts'
+import { dewcaps, whispergrass } from './undergrowth.ts'
+
+type Profile = {
+  variants: readonly string[]
+  stages: readonly (readonly [number, string])[]
+  end: number
+  portrait: number
+  illustrative?: boolean
+}
+
+const colours = Object.keys(daisyColours) as (keyof typeof daisyColours)[]
+const habits = [...mossForms].reverse()
+
+export const catalogue = {
+  Moonveil: { variants: ['Founder', 'Second bloom'], stages: milestones.Moonveil, end: 72, portrait: 43 },
+  Silverfrond: { variants: ['Lace', 'Feathered', 'Broad'], stages: milestones.Silverfrond, end: 72, portrait: 40 },
+  'Purple globe': { variants: [], end: 12, portrait: 7,
+    stages: [[0, 'Leaves'], [3.6, 'Bud'], [5, 'Opening'], [7, 'Bloom'], [11, 'Seeds']] },
+  Daisies: { variants: colours, end: 9.9, portrait: 6,
+    stages: [[0, 'Sprout'], [2, 'Bud'], [3, 'Opening'], [5, 'Bloom'], [8, 'Wilt'], [9, 'Seeds']] },
+  Sapling: { variants: [], end: 14, portrait: 14,
+    stages: [[0, 'Shoot'], [3, 'Leaves'], [6, 'Branches'], [12, 'Buds'], [14, 'Blossom']] },
+  Dewcap: { variants: [], end: 4, portrait: 2,
+    stages: [[0, 'Pins'], [0.8, 'Stems'], [1.5, 'Caps'], [2.4, 'Mature'], [3, 'Fading']] },
+  Velvetmoss: { variants: habits, end: 1, portrait: 1, illustrative: true,
+    stages: [[0, 'Patches'], [0.35, 'Shoots'], [0.7, 'Spread'], [1, 'Cover']] },
+  Whispergrass: { variants: [], end: 1, portrait: 1, illustrative: true,
+    stages: [[0, 'Shoots'], [0.3, 'Blades'], [0.6, 'Stalks'], [1, 'Seeds']] },
+  Rosette: { variants: [], end: 1, portrait: 1, illustrative: true,
+    stages: [[0, 'Shoot'], [0.25, 'Leaves'], [0.6, 'Spread'], [1, 'Rosette']] },
+} as const satisfies Record<string, Profile>
+export type PlantName = keyof typeof catalogue | 'Leaf study'
+export const plantNames = Object.keys(catalogue) as PlantName[]
+export const profile = (name: PlantName): Profile => name === 'Leaf study' ? {
+  variants: [], end: 1, portrait: 1, illustrative: true,
+  stages: [[0, 'Shoot'], [0.2, 'Extend'], [0.4, 'Unfold'], [0.74, 'Settle'], [1, 'Mature']],
+} : catalogue[name]
+
+// The gallery samples isolated representatives. Only the two laboratory
+// families use thirst. None of these clocks advance a saved world.
+export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+  if (name === 'Leaf study') return leafStudy(veins, light, clock)
+  if (name === 'Moonveil') return specimen(variant ? secondMoonveil : moonveil, veins, light, clock)
+  if (name === 'Silverfrond') return specimen({ ...silverfrond, division: 2 - variant }, veins, light, clock)
+  if (name === 'Daisies') return meadowStudy(clock, daisyColours[colours[variant]])
+  if (name === 'Purple globe') return meadowStudy(clock)
+  if (name === 'Sapling') {
+    const { tree, seek } = sapling()
+    tree.position.set(-0.15, -1.72, 0)
+    clock.seek = day => seek(day / 14)
+    return tree
+  }
+  if (name === 'Dewcap') {
+    const steps: ((pose: ReturnType<typeof dewcap>) => void)[] = []
+    const cluster = dewcaps(steps, true)
+    cluster.scale.setScalar(3.1)
+    cluster.position.set(-2.39, -1.72, -4.1)
+    clock.seek = day => steps.forEach((step, i) => step(dewcap(day + 0.18 - i * 0.36)))
+    return cluster
+  }
+  if (name === 'Velvetmoss') {
+    const { group, setMoss, growMoss } = forestFloor(true)
+    setMoss(habits[variant])
+    group.scale.setScalar(1.72)
+    group.position.set(0.84, 1.48, -1.72)
+    clock.seek = growMoss()
+    return group
+  }
+  if (name === 'Whispergrass') {
+    const { grass, seek } = whispergrass(true)
+    grass.scale.set(1.45, 1.66, 1.45)
+    for (const part of grass.children) {
+      part.position.set(part.position.x - 1.28, 0, part.position.z - 0.43)
+    }
+    grass.position.y = -1.72
+    clock.seek = age => seek(0.16 + age*0.84)
+    return grass
+  }
+  const steps: ((day: number, ages?: number[]) => void)[] = []
+  const group = meadow(steps, name)
+  group.position.y = -1.72
+  group.scale.setScalar(1.25)
+  clock.seek = day => steps.forEach(step => step(day))
+  return group
+}

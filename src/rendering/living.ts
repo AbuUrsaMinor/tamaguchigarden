@@ -64,15 +64,14 @@ export function livingScene(veins: T.Texture, light: T.IUniform<number>) {
   const tree = sapling()
   const litter = leafLitter()
   const caps: ((cap: ReturnType<typeof dewcap>) => void)[] = []
-  const globes: ((day: number, ages?: number[]) => void)[] = []
-  const flowers = meadow(globes)
-  group.add(tree.tree, dewcaps(caps), flowers, litter.mesh)
+  const meadowSteps: ((day: number, ages?: number[]) => void)[] = []
+  group.add(tree.tree, dewcaps(caps), meadow(meadowSteps), litter.mesh)
   const actors = new Map<number, { id: number, body: T.Group, clock: Study }>()
   function seek(w: World) {
     tree.seek(w.tree, w.blossom)
     litter.seek(w)
     caps.forEach((step, i) => step(dewcap(w.caps[i])))
-    globes.forEach(step => step(w.day, w.globes))
+    meadowSteps.forEach(step => step(w.day, w.globes))
     w.beds.forEach(({ plant }, i) => {
       let actor = actors.get(i)
       if (actor && plant?.id !== actor.id) {

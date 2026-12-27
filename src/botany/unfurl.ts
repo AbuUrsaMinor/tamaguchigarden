@@ -15,7 +15,11 @@ const front = new V(0, 0, 1)
 // along Z. All distances on the sheet are measured from the base of the rib.
 export function spiral(length: number) {
   const count = 512
-  const angle = (s: number) => 17 * (Math.sqrt(1.025) - Math.sqrt(1.025 - s))
+  // Integrate equal lengths of rib. A steeper change of heading packs
+  // more turns into the bud without shortening the frond or scaling it up.
+  const winding = 25
+  const core = 1.0001
+  const angle = (s: number) => winding * (Math.sqrt(core) - Math.sqrt(core - s))
   const points = [new V()]
   for (let i = 0; i < count; i++) {
     const a = angle((i + 0.5) / count)
@@ -45,10 +49,10 @@ export function foldingFrond(path: T.CatmullRomCurve3, side: number, bare: numbe
   const origin = new V(), offset = new V(), vertex = new V()
   // The exposed outer layer relaxes from the axis of the coil into the
   // natural twist of the leaf. Ease the final turn out at the very tip.
-  const rollTilt = (s: number) => 1.07 * (1 - T.MathUtils.smoothstep(s, 0.94, 1))
-  const peel = 0.24
+  const rollTilt = (s: number) => 1.26 * (1 - T.MathUtils.smoothstep(s, 0.94, 1))
+  const peel = 0.16
 
-  function bind(geo: T.BufferGeometry, attachments: Attachment[]) {
+  function bind(geo: T.BufferGeometry, attachments: Attachment[], shaft = false) {
     const { position } = geo.attributes
     const original = position.clone()
     const rolled = position.clone()
@@ -68,15 +72,25 @@ export function foldingFrond(path: T.CatmullRomCurve3, side: number, bare: numbe
         offset.fromBufferAttribute(original, j).sub(base)
         // A swept leaflet crosses the release line. Its tip can still be
         // inside the roll even though its base has already come free.
-        const s = station + offset.dot(tangent) / length
-        const x = offset.dot(width)
-        const h = offset.dot(normal)
+        let along = offset.dot(tangent)
+        let x = offset.dot(width)
+        let h = offset.dot(normal)
+        if (!shaft) {
+          // Tuck pinnae lengthwise along the rib. The tip travels farther
+          // round the coil than its base, then fans out after release.
+          if (!(geo instanceof T.PlaneGeometry) && along > 0) {
+            along = Math.min((1 - station) * length, Math.hypot(along, x * 0.94))
+          }
+          x *= 0.4
+          h *= 0.38
+        }
+        const s = station + along / length
         stations[j] = s
         wind(s, side * x, side * h, vertex)
         rolled.setXYZ(j, vertex.x, vertex.y, vertex.z)
 
-        // At release, turn the full-width blade from the axis of the roll
-        // towards its mature orientation without scaling its cross-section.
+        // The correction carries the tucked blade back to its exact
+        // mature surface as it turns away from the axis of the roll.
         const at = T.MathUtils.clamp(s, 0, 1)
         path.getPointAt(at, point)
         path.getTangentAt(at, axis)
@@ -123,7 +137,7 @@ export function foldingFrond(path: T.CatmullRomCurve3, side: number, bare: numbe
       const count = radialSegments + 1
       bind(geo, Array.from({ length: tubularSegments + 1 }, (_, i) => ({
         first: i * count, count, t: path.getUtoTmapping(i / tubularSegments, 0),
-      })))
+      })), true)
     },
     open(value: number) {
       const cut = bare + (1 - bare) * value

@@ -1,155 +1,221 @@
 import * as T from 'three'
 import { randomSequence } from './genome.ts'
+import { meadowStudy } from './meadowStudy.ts'
+import { daisyAt, type Study } from './growth.ts'
+import type { Planting } from './gardenStudy.ts'
+import { blade } from './surfaces.ts'
+import { unfoldingInstances } from './unfoldLeaf.ts'
 import { ground } from './forestFloor.ts'
 
-const { sin, cos, PI } = Math
-const up = new T.Vector3(0, 1, 0)
-const tau = PI * 2
+const { sin, PI } = Math
+const { smoothstep } = T.MathUtils
 
-// A curved, folded ribbon with a central crease. Width and tint vary from
-// attachment to tip. The same cross sections work for blades and ray petals.
-function ribbon(rows: number[][]) {
-  const pos = [], colours = [], indices = []
-  for (const [y, z, width, fold, tint] of rows) {
-    for (const side of [-1, 0, 1]) {
-      pos.push(side * width, y + Math.abs(side) * fold, z)
-      const value = tint * (side === -1 ? 0.81 : side ? 1 : 0.93)
-      colours.push(value, value, value)
-      const i = pos.length / 3 - 1
-      if (i >= 3 && side !== -1) indices.push(i - 4, i - 1, i, i - 4, i, i - 3)
-    }
+type MeadowStep = (day: number, ages?: number[]) => void
+
+const cream = 0xfff1cc, cornflower = 0x7487cc, honey = 0xf6a736, rose = 0xd9536b
+export const daisyColours = { Cream: cream, Honey: honey, Blue: cornflower, Rose: rose }
+
+// Feed a single low-resolution copy of each gallery plant through the
+// planting sites. Flexible surfaces share a vertex buffer. Repeated parts
+// of the flower head share a draw call, even across different bloom ages.
+function field(group: T.Group, globe: boolean, capacity: number) {
+  const clock: Study = { seek() {} }
+  const model = meadowStudy(clock, globe ? undefined : 0xffffff, true)
+  const head = model.getObjectByName('Flower head')!
+  const foliage = model.children.filter((o): o is T.Mesh<T.BufferGeometry, T.MeshLambertMaterial> => o instanceof T.Mesh)
+  const vertices = capacity * foliage.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0)
+  const indices = capacity * foliage.reduce((sum, mesh) => sum + mesh.geometry.index!.count, 0)
+  const surface = new T.BufferGeometry()
+  const position = new T.BufferAttribute(new Float32Array(vertices * 3), 3)
+  const colour = new T.BufferAttribute(new Float32Array(vertices * 3), 3)
+  const faces = new T.BufferAttribute(new Uint32Array(indices), 1)
+  surface.setAttribute('position', position)
+  surface.setAttribute('color', colour)
+  surface.setIndex(faces)
+  surface.setDrawRange(0, 0)
+  const material = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
+  const shoots = new T.Mesh(surface, material)
+  shoots.name = globe ? 'Globe shoots' : 'Daisy shoots'
+  group.add(shoots)
+  const parts = head.children as T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>[]
+  const batches = new Map<T.BufferGeometry, T.InstancedMesh>()
+  const plain = new T.MeshLambertMaterial({ side: T.DoubleSide })
+  for (const part of parts) {
+    if (batches.has(part.geometry)) continue
+    const copies = part instanceof T.InstancedMesh ? part.count : parts.filter(p => p.geometry === part.geometry).length
+    const batch = new T.InstancedMesh(part.geometry, plain, capacity * copies)
+    batch.count = 0
+    batch.name = part.name
+    batch.setColorAt(0, new T.Color())
+    batches.set(part.geometry, batch)
+    group.add(batch)
   }
-  const geo = new T.BufferGeometry()
-  geo.setIndex(indices)
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
-  geo.computeVertexNormals()
-  return geo
+  const point = new T.Vector3(), tint = new T.Color(), matrix = new T.Matrix4()
+  let vertex = 0, index = 0
+  return {
+    begin() {
+      vertex = index = 0
+      for (const batch of batches.values()) batch.count = 0
+    },
+    place(day: number, root: T.Vector3, angle: number, height: number, radius: number, pigment: T.Color) {
+      clock.seek(day, 0)
+      model.position.copy(root)
+      model.rotation.y = angle
+      model.scale.setScalar(height / (globe ? 2.85 : 2.23))
+      head.scale.setScalar(radius / (globe ? 0.6 : 0.95) / model.scale.y)
+      model.updateMatrixWorld(true)
+      for (const mesh of foliage) {
+        if (!mesh.visible) continue
+        const geo = mesh.geometry
+        const count = Math.min(geo.index!.count, geo.drawRange.count)
+        for (let j = 0; j < count; j++) faces.setX(index++, vertex + geo.index!.getX(j))
+        const { position: local, color } = geo.attributes
+        for (let j = 0; j < local.count; j++) {
+          point.fromBufferAttribute(local, j).applyMatrix4(mesh.matrixWorld)
+          position.setXYZ(vertex, point.x, point.y, point.z)
+          tint.copy(mesh.material.color)
+          if (color) tint.multiplyScalar(color.getY(j))
+          colour.setXYZ(vertex++, tint.r, tint.g, tint.b)
+        }
+      }
+      if (!head.visible) return
+      for (const part of parts) {
+        const batch = batches.get(part.geometry)!
+        if (part instanceof T.InstancedMesh) {
+          for (let i = 0; i < part.count; i++) {
+            part.getMatrixAt(i, matrix)
+            if (matrix.elements[0] === 0 && matrix.elements[1] === 0 && matrix.elements[2] === 0) continue
+            part.getColorAt(i, tint)
+            if (!globe) tint.multiply(pigment)
+            batch.setMatrixAt(batch.count, matrix.premultiply(part.matrixWorld))
+            batch.setColorAt(batch.count++, tint)
+          }
+        } else {
+          batch.setMatrixAt(batch.count, part.matrixWorld)
+          batch.setColorAt(batch.count++, part.material.color)
+        }
+      }
+    },
+    finish() {
+      // Clear unused tails so jumps and rewinds produce identical buffers.
+      position.array.fill(0, vertex * 3)
+      colour.array.fill(0, vertex * 3)
+      faces.array.fill(0, index)
+      surface.setDrawRange(0, index)
+      surface.computeVertexNormals()
+      surface.boundingSphere = null
+      position.needsUpdate = colour.needsUpdate = faces.needsUpdate = true
+      for (const batch of batches.values()) {
+        batch.instanceMatrix.array.fill(0, batch.count * 16)
+        batch.instanceColor!.array.fill(0, batch.count * 3)
+        batch.instanceMatrix.needsUpdate = batch.instanceColor!.needsUpdate = true
+        batch.boundingSphere = null
+      }
+    },
+  }
 }
 
-// Each tiny six-pointed flower faces outwards from a radial stalk.
-function floret() {
-  const pos = [], colours = []
-  for (let i = 0; i < 6; i++) {
-    const a = i * tau / 6
-    for (const [angle, r, h, light] of [
-      [a, 0.02, 0.27, 0.12], [a-0.42, 0.045, 0.88, 0.58], [a+0.42, 0.045, 0.88, 0.44],
-      [a-0.48, 0.046, 0.87, 0.69], [a, 0.14, 1, 1.65], [a+0.48, 0.046, 0.87, 0.58],
-      [a-0.48, 0.046, 0.87, 0.69], [a+0.48, 0.046, 0.87, 0.58], [a, 0, 0.845, 0.24],
-    ]) {
-      pos.push(cos(angle)*r, h, sin(angle)*r)
-      colours.push(light, light, light)
-    }
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
-  geo.computeVertexNormals()
-  return geo
-}
-
-export function meadow(steps?: ((morning: number, ages?: number[]) => void)[]) {
-  const rand = randomSequence(2199)
+export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting) {
+  const rand = randomSequence(plot?.meadowSeed ?? 2199)
   const group = new T.Group()
   group.name = 'Meadow'
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
-  const plain = new T.MeshLambertMaterial()
   const item = new T.Object3D()
-  function batch(geometry: T.BufferGeometry, capacity: number, surface = material) {
-    const mesh = new T.InstancedMesh(geometry, surface, capacity)
-    mesh.count = 0
-    group.add(mesh)
-    function add(at: T.Vector3, axis: T.Vector3, angle: number, w: number, h: number, d: number, colour: T.Color) {
-      item.position.copy(at)
-      item.quaternion.setFromUnitVectors(up, axis)
-      item.rotateY(angle)
-      item.scale.set(w, h, d)
-      item.updateMatrix()
-      mesh.setMatrixAt(mesh.count, item.matrix)
-      mesh.setColorAt(mesh.count++, colour)
-    }
-    return Object.assign(add, { mesh })
+  const path = new T.CubicBezierCurve3(new T.Vector3(), new T.Vector3(0, 0.67, 0.26),
+    new T.Vector3(0, 1.21, 0.61), new T.Vector3(0, 0.87, 1))
+  const geometry = blade((t, x) => {
+    const width = 0.084 * sin(PI*t)**0.86
+    const tangent = path.getTangent(t)
+    const fold = width * (Math.abs(x)*0.43 + x*0.4*sin(5*t))
+    return path.getPoint(t).add(new T.Vector3(x*width, tangent.z*fold, -tangent.y*fold))
+  }, sample ? 6 : 2, sample ? 28 : 9)
+  const { uv } = geometry.attributes
+  const colours = []
+  for (let i = 0; i < uv.count; ++i) {
+    const t = uv.getY(i)
+    const side = Math.abs(uv.getX(i) - 0.5)
+    const value = (0.24 + 0.76*t + 0.19*sin(t*PI)) * (side === 0 ? 1.35 : side === 0.5 ? 1.18 : 0.93)
+    colours.push(value, value, value)
   }
-  const stem = batch(new T.CylinderGeometry(0.78, 1, 1, 6, 1, true), 256, plain)
-  const leaf = batch(ribbon([[0,0,0.02,0,0.14],[0.44,0.12,0.08,0.03,0.44],
-    [0.83,0.41,0.086,0.04,0.78],[1,0.79,0.051,0.019,0.94],[0.86,1,0,0,0.72]]), 1152)
-  const rosette = batch(ribbon(Array.from({ length: 10 }, (_, j) => {
-    const t = j/9
-    return [sin(t*2.08), t**1.48, 0.083*sin(PI*t)**0.86, 0.021*sin(PI*t),
-      0.2 + 0.76*t + 0.16*sin(t*PI)]
-  })), 880)
-  const ray = batch(ribbon([[0,0.08,0.03,0,0.48],[0.02,0.44,0.133,0.054,0.57],
-    [0.1,0.76,0.178,0.086,0.91],[0.26,0.95,0.097,0.04,1.23],[0.29,1,0,0,1.04]]), 3000)
-  const disc = batch(new T.SphereGeometry(1, 10, 6), 256, plain)
-  const star = batch(floret(), 2200)
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
+  const { leaves: rosettes, unfold } = unfoldingInstances(geometry, path, material, sample ? 11 : 75*11)
+  rosettes.name = 'Rosettes'
+  rosettes.count = 0
+  if (plot) rosettes.setColorAt(0, new T.Color())
+  group.add(rosettes)
+  function rosette(at: T.Vector3, angle: number, w: number, h: number, d: number, colour: T.Color, progress: number) {
+    item.position.copy(at)
+    item.rotation.set(0.35*(1-progress), angle, 0, 'YXZ')
+    unfold(rosettes.count, progress)
+    item.scale.set(w, h, d)
+    item.updateMatrix()
+    rosettes.setMatrixAt(rosettes.count, item.matrix)
+    rosettes.setColorAt(rosettes.count++, colour)
+  }
   const openings = [-1, 8.44, 1.8, 4.65, 6, 10.1, 2.4, 8.1]
-  let globeIndex = 0
-  function schedule(mesh: T.InstancedMesh, start: number, bloom: number) {
-    if (!steps) return
-    const index = globeIndex - 1
-    // The local origin of every floret is the tip of its stalk. Extend the
-    // upper florets first, keeping their angles and the stalk itself fixed.
-    const end = mesh.count
-    const bases = mesh.instanceMatrix.array.slice(start*16, end*16)
-    const colours = mesh.instanceColor!.array.slice(start*3, end*3)
-    const matrix = new T.Matrix4(), colour = new T.Color(), bud = new T.Color(0x779343)
-    const scale = new T.Vector3()
-    steps.push((morning, ages) => {
-      const age = ages ? ages[index] : morning - bloom
-      for (let i = start; i < end; i++) {
-        const lag = (1 - (i-start)/(end-start)) * 0.62
-        const open = T.MathUtils.smoothstep(age - lag, 0, 1.12) * (ages ? 1 - T.MathUtils.smoothstep(age, 6, 8) : 1)
-        const size = 0.22 + 0.78*open
-        matrix.fromArray(bases, (i-start)*16).scale(scale.setScalar(size))
-        mesh.setMatrixAt(i, matrix)
-        colour.fromArray(colours, (i-start)*3).lerp(bud, (1-open)**2)
-        mesh.setColorAt(i, colour)
-      }
-      mesh.instanceMatrix.needsUpdate = true
-      mesh.instanceColor!.needsUpdate = true
-      mesh.boundingSphere = null
+
+  if (sample) {
+    const centre = new T.Vector3()
+    const blades = Array.from({ length: 11 }, () => ({
+      length: 0.75 + rand()*0.72, spread: 0.54 + rand()*0.66,
+      green: new T.Color(0x244d38).lerp(new T.Color(0x90ae42), rand()*0.84),
+    }))
+    clock?.push(age => {
+      rosettes.count = 0
+      blades.forEach(({ length, spread, green }, j) => {
+        const progress = smoothstep(age, j*0.065 - 0.13, j*0.065 + 0.35)
+        if (progress) rosette(centre, j*2.4 + 0.32, length*1.36, length, length*spread, green, progress)
+      })
+      rosettes.morphTexture!.needsUpdate = true
+      rosettes.instanceMatrix.needsUpdate = true
+      rosettes.instanceColor!.needsUpdate = true
+      rosettes.instanceMatrix.array.fill(0, rosettes.count * 16)
+      rosettes.instanceColor!.array.fill(0, rosettes.count * 3)
+      rosettes.boundingSphere = null
     })
+
+    return group
   }
-  function sprig(x: number, z: number, y: number, radius: number, colour: number, globe = false) {
-    const tip = new T.Vector3(x, y, z)
+  const globes = field(group, true, openings.length)
+  const daisies = field(group, false, 196)
+  const steps: MeadowStep[] = []
+  let globeIndex = 0, daisyIndex = 0
+  function sprig(x: number, z: number, y: number, radius: number, tint: number, globe = false) {
     const foot = new T.Vector3(x + (rand()-0.5)*0.45, 0, z + (rand()-0.5)*0.18)
-    foot.y = ground(foot.x, foot.z) - 0.07
-    tip.y = Math.max(foot.y + 0.28, tip.y)
-    const axis = tip.clone().sub(foot).normalize()
-    const thickness = globe ? 0.016 : 0.0065
-    stem(foot.clone().lerp(tip, 0.5), axis, 0, thickness, tip.distanceTo(foot), thickness, new T.Color(globe ? 0x63814d : 0x497134))
-    for (let i = 0; i < 5; i++) {
-      const length = Math.min(0.73, tip.distanceTo(foot)*0.51) * (0.32 + rand()*0.61)
-      const at = foot.clone().lerp(tip, i * (globe ? 0.023 : 0.12))
-      const green = new T.Color(0x24583e).lerp(new T.Color(0x85a63f), rand()*0.72)
-      leaf(at, axis, i*2.4 + x*6, length, length, length*(0.43 + rand()*0.64), green)
-    }
-    const pigment = new T.Color(colour).multiplyScalar(globe ? 1.38 : 0.69 + 0.16*sin(x*27+z*17))
+    foot.y = ground(foot.x, foot.z) - 0.025
+    const height = Math.max(0.28, y - foot.y)
+    const pigment = new T.Color(tint)
+    // Keep the original seed sequence for the next site. The old meadow
+    // drew three traits per leaf, then floret or petal traits between placements.
+    const angle = rand() * 1.45 - 0.72
+    for (let i = 1; i < 15; i++) rand()
     if (globe) {
-      const start = star.mesh.count
-      // Equal-area spiral. Slight differences in stalk length break the outline.
-      const count = Math.round(115 + radius*365)
-      for (let i = 0; i < count; i++) {
-        const a = i*2.39996, h = 2*(i+0.5)/count - 1, r = Math.sqrt(1-h*h)
-        const normal = new T.Vector3(cos(a)*r, h, sin(a)*r)
-        const size = radius*(0.9 + rand()*0.16)
-        const c = pigment.clone().lerp(new T.Color(0xffc7ee), rand()**4*0.36)
-        star(tip, normal, rand()*tau, size, size, size, c.multiplyScalar(0.69 + h*0.24 + rand()*0.4))
-      }
-      disc(tip, up, 0, radius*0.48, radius*0.47, radius*0.48, pigment.multiplyScalar(0.28))
-      const bloom = openings[globeIndex++]
-      schedule(star.mesh, start, bloom)
-      schedule(disc.mesh, disc.mesh.count-1, bloom)
+      const index = globeIndex++
+      for (let i = 0; i < 4 * Math.round(115 + radius*365); i++) rand()
+      steps.push((day, ages) => {
+        if (plot) {
+          const age = (day - plot.globeBirths[index]) / 5
+          if (age >= 0) globes.place(age, foot, angle, height, radius, pigment)
+          return
+        }
+        const age = ages ? ages[index] : day - openings[index]
+        globes.place(Math.max(0, age + 4), foot, angle, height, radius, pigment)
+      })
     } else {
-      const face = new T.Vector3(rand()-0.5, 0.3 + rand()*0.73, 0.18 + rand()*0.92).normalize()
+      const index = daisyIndex++
+      for (let i = 0; i < 3; i++) rand()
       const petals = 9 + Math.floor(6*rand())
-      for (let i = 0; i < petals; i++) {
-        const l = radius * (0.87 + rand()*0.23)
-        ray(tip, face, (i+rand()*0.29)*tau/petals, l*1.12, l*(rand()*1.36 + 0.32), l, pigment)
-      }
-      disc(tip, face, 0, radius*0.31, radius*0.23, radius*0.31, new T.Color(0xef9421))
+      for (let i = 0; i < petals * 3; i++) rand()
+      // Two overlapping waves of seedlings fill the gaps left by spent flowers.
+      const birth = plot ? rand() * 49 : 0
+      steps.push(day => {
+        if (plot && day < birth) return
+        const age = plot ? ((day - birth) / (5 + index % 3)) % 10 : clock ? daisyAt(day, index).day : 5
+        daisies.place(age, foot, angle, height, radius, pigment)
+      })
     }
   }
+
   for (const [x, y, z, r, c] of [
     [-1.23, 1.82, -1.02, 0.37, 0xb43083], [-0.42, 2.02, -1.43, 0.29, 0xad469c],
     [-1.57, 1.28, -0.77, 0.214, 0x97246c], [1.42, 1.93, -1.42, 0.248, 0xc2468f],
@@ -158,7 +224,6 @@ export function meadow(steps?: ((morning: number, ages?: number[]) => void)[]) {
   ]) sprig(x, z, y, r, c, true)
 
   // Each drift shares one pigment. Leave the rock and mushrooms clear.
-  const cream = 0xfff1cc, cornflower = 0x7487cc, honey = 0xf6a736, rose = 0xd9536b
   for (const [x, z, y, spread, radius, count, colour] of [
     [-1.36,-1.23,0.66,0.67,0.13,10,honey], [-0.53,-1.69,0.78,0.86,0.078,13,cream],
     [0.03,-1.46,0.48,0.62,0.1,12,cornflower], [1.52,-0.83,0.51,0.39,0.12,9,rose],
@@ -182,8 +247,31 @@ export function meadow(steps?: ((morning: number, ages?: number[]) => void)[]) {
     for (let j = 0; j < 11; j++) {
       const length = (0.13 + rand()*0.38)*(Math.abs(x) < 0.52 ? 0.58 : 1)
       const green = new T.Color(0x244d38).lerp(new T.Color(0x90ae42), rand()*0.84)
-      rosette(base, up, j*2.4+x, length*(1.08+0.38*sin(x*12)), length, length*(0.52+rand()), green)
+      const depth = length * (0.52 + rand())
+      const place = (progress: number) => rosette(base, j*2.4+x, length*(1.08+0.38*sin(x*12)), length, depth, green, progress)
+      if (plot) {
+        const birth = i % 13 + j * 1.4
+        steps.push(day => {
+          if (day > birth) place(smoothstep(day, birth, birth + 6))
+        })
+      } else place(1)
     }
   }
+  function seek(day: number, ages?: number[]) {
+    daisies.begin()
+    globes.begin()
+    if (plot) rosettes.count = 0
+    for (const step of steps) step(day, ages)
+    if (plot) {
+      rosettes.morphTexture!.needsUpdate = true
+      rosettes.instanceMatrix.needsUpdate = true
+      if (rosettes.instanceColor) rosettes.instanceColor.needsUpdate = true
+      rosettes.boundingSphere = null
+    }
+    daisies.finish()
+    globes.finish()
+  }
+  if (clock) clock.push(seek)
+  else seek(1, openings.map(() => 3))
   return group
 }

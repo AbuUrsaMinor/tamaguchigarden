@@ -121,9 +121,44 @@ function shoots() {
   return geo
 }
 
+// Spread out from several pockets in the rock. The green film reaches a
+// spot before the upright tufts, whose feet stay on the same stone.
+function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.InstancedMesh, count: number) {
+  const { position, color } = rock.attributes
+  const covered = color.clone()
+  const mature = carpet.instanceMatrix.array.slice(0, count*16)
+  const matrix = new T.Matrix4(), scale = new V(), point = new V()
+  function arrival(x: number, y: number, z: number) {
+    const distance = Math.min(Math.hypot(x+0.93, y+0.64, z-1.08),
+      Math.hypot(x+0.32, y+0.49, z-0.76), Math.hypot(x-0.21, y+0.83, z-1.24))
+    return Math.min(0.73, distance*1.18 + grain(point.set(x,y,z), 7)*0.14 - 0.14)
+  }
+  const film = Array.from({ length: position.count }, (_, i) =>
+    arrival(position.getX(i), position.getY(i), position.getZ(i)))
+  const shoots = Array.from({ length: count }, (_, i) =>
+    arrival(mature[i*16+12], mature[i*16+13], mature[i*16+14]) + 0.07 + (i%7)*0.008)
+  let last = -1
+  return (age: number) => {
+    if (age === last) return
+    last = age
+    film.forEach((start, i) => {
+      const t = smoothstep(age, start, start+0.15)
+      for (let k = 3*i; k < 3*i+3; k++) color.array[k] = T.MathUtils.lerp(bare.array[k], covered.array[k], t)
+    })
+    shoots.forEach((start, i) => {
+      const t = smoothstep(age, start, start+0.15)
+      matrix.fromArray(mature, i*16)
+      const width = t * (1.45-0.45*t)
+      carpet.setMatrixAt(i, matrix.scale(scale.set(width, t, width)))
+    })
+    carpet.instanceMatrix.needsUpdate = color.needsUpdate = true
+    carpet.boundingSphere = null
+  }
+}
+
 // Moss follows the displaced stone, wood and soil. Keep the samples and
 // their neighbours fixed when comparing different habits in the laboratory.
-export function forestFloor() {
+export function forestFloor(rockOnly = false) {
   const group = new T.Group()
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const wood = substrate(true), mineral = substrate(false)
@@ -132,6 +167,7 @@ export function forestFloor() {
   carpet.name = 'Velvetmoss'
   const tuft = new T.Object3D()
   let used = 0
+  let prepareGrowth: () => (age: number) => void
   function patch(geo: T.BufferGeometry, kind: 'soil' | 'rock' | 'root', density: number) {
     const { position } = geo.attributes
     geo.computeVertexNormals()
@@ -167,6 +203,7 @@ export function forestFloor() {
     const mesh = new T.Mesh(geo, kind === 'root' ? wood : mineral)
     mesh.name = kind
     group.add(mesh)
+    const mainRock = patches.length === 0
     const seed = patches.length * 671 + 115
     patches.push(form => {
       const rand = randomSequence(seed)
@@ -198,30 +235,36 @@ export function forestFloor() {
         carpet.setMatrixAt(used, tuft.matrix)
         carpet.setColorAt(used++, green.multiplyScalar(1.5 + length * 0.78))
       }
+      if (mainRock) {
+        const tuftCount = used
+        prepareGrowth = () => mossGrowth(geo, colour, carpet, tuftCount)
+      }
       position.needsUpdate = rgb.needsUpdate = true
       geo.computeVertexNormals()
       geo.boundingSphere = null
     })
   }
   patch(stone(-0.49, -1.04, 1, 0.97, 0.61, 0.68, 128), 'rock', 0.78)
-  patch(root([[2.32, 6, -2.1], [2.4, 2.5, -1.51], [2.02, 0.27, -0.8], [1.52, -0.85, 0.86],
-    [1.06, -1.1, 1.77], [0.19, -1.15, 1.98], [-1.46, -1.17, 2.48], [-2.21, -2.29, 3.13]], 0.58), 'root', 0.55)
-  patch(root([[1.58, -0.81, 0.62], [1.38, -1.01, 1.69], [1.26, -1.14, 2.38],
-    [0.44, -1.61, 2.58]], 0.21), 'root', 0.34)
-  patch(root([[-5.4, 5.2, -2.3], [-3.88, 1.33, -1.9], [-2.2, -0.53, -0.2], [-1.6, -0.94, 1.04],
-    [-1.1, -1.12, 1.77], [0.2, -1.19, 2.35]], 0.49), 'root', 0.4)
-  const rand = randomSequence(971)
-  for (let i = 0; i < 23; i++) {
-    const x = (rand() - 0.5) * 7, z = (rand() - 0.5) * 5.2
-    const r = 0.09 + 0.35 * rand() ** 2
-    if (Math.hypot(x - 0.74, z - 1.29) > r + 0.43)
-      patch(stone(x, ground(x, z) - 0.03, z, r, r * 0.71, r * 0.91, 16), 'rock', 0.25)
+  if (!rockOnly) {
+    patch(root([[2.32, 6, -2.1], [2.4, 2.5, -1.51], [2.02, 0.27, -0.8], [1.52, -0.85, 0.86],
+      [1.06, -1.1, 1.77], [0.19, -1.15, 1.98], [-1.46, -1.17, 2.48], [-2.21, -2.29, 3.13]], 0.58), 'root', 0.55)
+    patch(root([[1.58, -0.81, 0.62], [1.38, -1.01, 1.69], [1.26, -1.14, 2.38],
+      [0.44, -1.61, 2.58]], 0.21), 'root', 0.34)
+    patch(root([[-5.4, 5.2, -2.3], [-3.88, 1.33, -1.9], [-2.2, -0.53, -0.2], [-1.6, -0.94, 1.04],
+      [-1.1, -1.12, 1.77], [0.2, -1.19, 2.35]], 0.49), 'root', 0.4)
+    const rand = randomSequence(971)
+    for (let i = 0; i < 23; i++) {
+      const x = (rand() - 0.5) * 7, z = (rand() - 0.5) * 5.2
+      const r = 0.09 + 0.35 * rand() ** 2
+      if (Math.hypot(x - 0.74, z - 1.29) > r + 0.43)
+        patch(stone(x, ground(x, z) - 0.03, z, r, r * 0.71, r * 0.91, 16), 'rock', 0.25)
+    }
+    const bed = new T.PlaneGeometry(18, 11, 176, 120)
+    bed.rotateX(-Math.PI / 2)
+    const { position } = bed.attributes
+    for (let i = 0; i < position.count; i++) position.setY(i, ground(position.getX(i), position.getZ(i)))
+    patch(bed, 'soil', 0.86)
   }
-  const bed = new T.PlaneGeometry(18, 11, 176, 120)
-  bed.rotateX(-Math.PI / 2)
-  const { position } = bed.attributes
-  for (let i = 0; i < position.count; i++) position.setY(i, ground(position.getX(i), position.getZ(i)))
-  patch(bed, 'soil', 0.86)
   group.add(carpet)
   function setMoss(form: MossForm) {
     used = 0
@@ -232,5 +275,5 @@ export function forestFloor() {
     carpet.boundingSphere = null
   }
   setMoss(defaultMoss)
-  return { group, setMoss }
+  return { group, setMoss, growMoss: () => prepareGrowth() }
 }

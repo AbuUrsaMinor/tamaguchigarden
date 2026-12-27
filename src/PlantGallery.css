@@ -1,0 +1,63 @@
+.plant-gallery.gallery-panel { width: min(94vw, 89dvh, 760px) }
+.plant-gallery .panel-title button { margin: 0 }
+.plant-gallery .leaf-link {
+  width: 100%; margin: 10px 0 12px; padding: 0 14px;
+  min-height: 42px; border-radius: 14px;
+  font-size: 13px; color: var(--gold); background: #19372c;
+}
+.leaf-link svg:last-child { transform: rotate(-90deg); margin-left: auto }
+.leaf-title { margin-left: auto; font: italic 21px Georgia, serif }
+.leaf-labels {
+  position: absolute; pointer-events: none;
+  top: calc(50% - 49px); right: max(6%, 50% - 36dvh);
+  text-align: right; font: 16px Georgia, serif; color: var(--gold);
+  text-shadow: 0 1px 5px #051514;
+}
+.leaf-labels span { display: block }
+.leaf-labels span:first-child { position: absolute; right: 0; white-space: nowrap; bottom: min(52vw, 50dvh - 124px) }
+.catalogue-tabs { margin: 10px 0; width: fit-content }
+.plants {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: clamp(6px,1.3vw,12px);
+}
+.plants button {
+  display: flex;
+  flex-direction: column;
+  width: 100%; height: auto; gap: 0;
+  background: #0c2524;
+  border: 1px solid #ffffff13;
+  border-radius: 14px;
+  overflow: hidden;
+  padding-bottom: 10px;
+}
+.plants button:hover { border-color: var(--gold) }
+.plants img { max-width: 100%; width: min(100%, 18dvh); aspect-ratio: 1 }
+.plants span { font: clamp(13px,3.8vw,20px)/1.3 Georgia, serif }
+dialog.plant-view {
+  position: fixed; inset: 0; margin: 0;
+  max-width: none; max-height: none; width: 100%; height: 100%;
+  border-radius: 0; color: inherit; background: #051514;
+  overflow: hidden;
+}
+.plant-view header { top: max(14px,env(safe-area-inset-top)) }
+.plant-view .paging { border-radius: 32px; font-variant-numeric: tabular-nums }
+.plant-view .paging button { height: 40px; width: 40px }
+.plant-options {
+  position: absolute; top: calc(max(14px,env(safe-area-inset-top)) + 57px);
+  width: 100%; display: flex; justify-content: center; gap: 6px;
+}
+.plant-options .secondary { font-size: 13px }
+@media (max-width: 350px) {
+  .plant-gallery .leaf-link { font-size: 12px; padding: 0 9px; gap: 5px }
+}
+@media (max-width: 390px) {
+  .plant-options .secondary, .plant-options .switcher button { padding: 0 7px; font-size: 11px }
+  .plant-view .garden-link { padding: 0 10px }
+  .plant-view .paging button { width: 34px }
+  .living-header button[title=Gallery] { padding: 0; width: 40px }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .plant-options { justify-content: start; padding-left: 12px; width: auto; flex-direction: column }
+  .plant-view .timeline { bottom: 4px; padding-block: 3px }
+}

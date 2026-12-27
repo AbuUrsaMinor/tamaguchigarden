@@ -21,7 +21,7 @@ export default defineConfig({
       manifest: {
         name: 'Tamaguchi Garden',
         short_name: 'TamaGarden',
-        description: 'Explore, mutate and cross luminous flowers in a pocket botanical laboratory.',
+        description: 'Study one plant or watch a whole garden grow in a pocket botanical laboratory.',
         theme_color: '#051514',
         background_color: '#051514',
         display: 'standalone',
@@ -41,7 +41,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,wasm}'],
         cleanupOutdatedCaches: true,
         sourcemap: true,
         navigateFallback: 'index.html',

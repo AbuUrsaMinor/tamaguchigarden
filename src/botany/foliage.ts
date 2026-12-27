@@ -1,13 +1,17 @@
 import * as T from 'three'
 import { randomSequence, type Flower } from './genome.ts'
-import { moonveilNodes, type FlowerAge } from './growth.ts'
+import { bractNodes, moonveilNodes, type FlowerAge } from './growth.ts'
 import { individual } from '../rendering/tissue.ts'
+import { seedling } from './seedling.ts'
+import { unfolding } from './unfoldLeaf.ts'
 import { poses, stalk } from './surfaces.ts'
 
 const V = T.Vector3
 const { sin, cos, PI, abs } = Math
 const tau = PI * 2
-function leafBlade(g: Flower, path: T.Curve<T.Vector3>, width: number, phase: number, start: number, seedLeaf: boolean) {
+export function leafBlade(g: Flower, path: T.Curve<T.Vector3>, width: number, phase: number, start: number, seedLeaf: boolean, faceUp = false) {
+  // Tilt both sides of a pair toward the light around their own midribs.
+  const roll = faceUp ? -Math.sign(path.getPoint(1).x - path.getPoint(0).x) * 0.56 : 0.17
   const geo = new T.PlaneGeometry(2, 1, 24, 108)
   const { position, uv } = geo.attributes
   const point = new V(), across = new V(), up = new V()
@@ -17,7 +21,7 @@ function leafBlade(g: Flower, path: T.Curve<T.Vector3>, width: number, phase: nu
     const center = path.getPoint(along)
     const axis = path.getTangent(along)
     across.set(-axis.y, axis.x, 0).normalize()
-    across.applyAxisAngle(axis, g.twist * 0.013 * sin(phase + 3.4 * t) + 0.17)
+    across.applyAxisAngle(axis, g.twist * 0.013 * sin(phase + 3.4 * t) + roll)
     up.crossVectors(axis, across)
     const profile = seedLeaf ? Math.sqrt(Math.max(0, sin(PI * t ** 1.24))) : Math.max(0, sin(PI * (t ** 0.82))) ** (0.72 + g.lobes * 0.004)
     const w = width * profile + 0.002
@@ -42,32 +46,33 @@ function leafBlade(g: Flower, path: T.Curve<T.Vector3>, width: number, phase: nu
   return geo
 }
 
-// Tilt the whole organ about the node, preserving curvature and surface relief.
-// In the outward-facing plane, each vertex traces a circle around the node.
-function clearanceAngle(origin: T.Vector3, dir: number, ...parts: T.BufferGeometry[]) {
-  const headroom = -0.52 - origin.y
-  let angle = 0
-  for (const part of parts) {
-    const { position } = part.attributes
-    for (let j = 0; j < position.count; j++) {
-      const y = position.getY(j) - origin.y
-      if (y <= headroom) continue
-      const x = dir * (position.getX(j) - origin.x)
-      angle = Math.min(angle, Math.asin(headroom / Math.hypot(x, y)) - Math.atan2(y, x))
+// Bend only the flower stalk forward to clear the front-facing blades.
+// Keep the original arc-length coordinates for all leaf attachments.
+function forwardStalk(stem: T.CatmullRomCurve3, crown: number) {
+  return new class extends T.Curve<T.Vector3> {
+    constructor() { super() }
+    getPoint(t: number, target = new V()) {
+      stem.getPointAt(t, target)
+      target.z += 0.76 * T.MathUtils.smoothstep(t, crown, 1)
+      return target
     }
-  }
-  return angle
+    getUtoTmapping(u: number) { return u }
+  }()
 }
 
 export function shoots(g: Flower, plant: T.Group, green: T.ShaderMaterial, leaf: T.ShaderMaterial,
   reach: number, steps?: ((age: FlowerAge) => void)[]) {
+  // Each pair shares one axis. Fix that axis at birth so older leaves
+  // stay put while the next pair opens a quarter turn away.
+  const pairAngle = (pair: number) => -PI / 5 + (pair % 2 ? 0 : PI / 2)
   const rand = randomSequence(g.seed ^ 23769)
   const many = g.blooms > 1
   const top = new V(-0.15, many ? 1.39 : 1.04, 0)
   const root = new V(0, -1.72, 0)
-  const trunk = new T.CatmullRomCurve3([
-    root, new V(0.034, -1.42, -0.02), new V(g.bend * 0.0026, -0.96, -0.15),
-    new V(-g.bend * 0.002, -0.08, -0.19), new V(-0.33, top.y - 0.27, -0.24), top,
+  // A deeper stem arch gives the full blades clearance behind the petals.
+  const stemPath = new T.CatmullRomCurve3([
+    root, new V(0.034, -1.42, -0.02), new V(g.bend * 0.0026, -0.96, -0.43),
+    new V(-g.bend * 0.002, -0.08, -0.82), new V(-0.33, top.y - 0.27, -0.49), top,
   ])
   const nodes = moonveilNodes(g)
   const rough = g.ridges * 0.01
@@ -75,14 +80,19 @@ export function shoots(g: Flower, plant: T.Group, green: T.ShaderMaterial, leaf:
   const scaleFor = (base: T.Vector3, size: number) => Math.min(size, (base.y + 0.42) / reach)
   const heads = [{ base: top.clone(), size: scaleFor(top, many ? 0.61 : 0.94), yaw: 0.33 }]
   const forks = Array.from({ length: g.blooms - 1 }, (_, i) => 0.59 - i * 0.065)
-  const axis = stalk(trunk, 0.058, rough, [...nodes.map(n => n.node), ...forks])
+  const bracts = bractNodes(g)
+  const trunk = forwardStalk(stemPath, bracts[bracts.length - 1])
+  heads[0].base.copy(trunk.getPointAt(1))
+  const axis = stalk(trunk, 0.058, rough, [...nodes.map(n => n.node), ...bracts, ...forks])
   const stem = new T.Mesh(axis, green)
   plant.add(stem)
+  const sprout = steps ? seedling(root, trunk.getPointAt(nodes[0].node), green) : undefined
+  let turn = 0
+  if (sprout) plant.add(sprout.hook)
   if (steps) {
-    // Reveal successive tube rings by arc length. Established nodes stay put.
+    // The uppermost visible pair travels with the stem tip. Once a pair
+    // reaches its node it stays there while the next pair rises between it.
     const { tubularSegments, radialSegments } = axis.parameters
-    const tip = new T.Mesh(new T.SphereGeometry(0.038, 10, 8), green)
-    plant.add(tip)
     const thin = axis.clone()
     const { position } = thin.attributes
     const point = new V()
@@ -96,11 +106,15 @@ export function shoots(g: Flower, plant: T.Group, green: T.ShaderMaterial, leaf:
     }
     poses(axis, thin)
     stem.updateMorphTargets()
-    steps.push(({ height, stemDry }) => {
+    steps.push(({ height, stemDry, age }) => {
+      if (sprout) {
+        sprout.hook.visible = age < 4
+        stem.visible = !sprout.hook.visible
+        turn = sprout.hook.visible ? sprout.seek(age) : 0
+      }
       const rings = Math.ceil(height * tubularSegments)
       axis.setDrawRange(0, rings * radialSegments * 6)
       stem.morphTargetInfluences![0] = 1 - T.MathUtils.smoothstep(height, 0.06, 0.67)
-      tip.position.copy(trunk.getPointAt(rings / tubularSegments))
       heads[0].base.copy(trunk.getPointAt(height))
       green.uniforms.decay.value = stemDry
     })
@@ -131,13 +145,14 @@ export function shoots(g: Flower, plant: T.Group, green: T.ShaderMaterial, leaf:
     heads.push({ base, size: scaleFor(base, 0.51 - i * 0.046), yaw: side * (0.23 + rand() * 0.35) })
   }
   for (let i = 0; i < g.leaves + 2; i++) {
-    const { pair, node, length: span, stalk: start } = nodes[Math.floor(i / 2)]
+    const { pair, node, length, stalk: start } = nodes[Math.floor(i / 2)]
     const seedLeaf = pair === 0
     const origin = trunk.getPointAt(node)
     const dir = i % 2 ? 1 : -1
-    const length = span * (0.93 + 0.1 * rand())
+    rand() // Preserve seeded angles from the original variable spans.
     const rise = (seedLeaf ? 0.27 : g.rise * 0.009 + (pair === 1 ? -0.16 : pair % 2 ? 0.01 : -0.24)) + rand() * 0.13
-    const azimuth = [0.2, -0.58, 0.19, -0.82, 0.87, -0.17][pair] + rand() * 0.09
+    const yaw = [0.2, -0.58, 0.19, -0.82, 0.87, -0.17][pair] + rand() * 0.09
+    const azimuth = yaw * 0.41
     const reachX = dir * length * cos(azimuth) * (1 - abs(rise) * 0.21)
     const depth = dir * length * sin(azimuth)
     const phase = rand() * tau
@@ -152,9 +167,9 @@ export function shoots(g: Flower, plant: T.Group, green: T.ShaderMaterial, leaf:
     organ.name = 'Leaf'
     const support = stalk(petiole, seedLeaf ? 0.016 : 0.027, rough * 0.5, [], 0.59)
     const width = length * (seedLeaf ? 0.23 : g.bladeWidth * 0.0022)
-    const blade = leafBlade(g, path, width, phase, start, seedLeaf)
-    const angle = clearanceAngle(origin, dir, support, blade)
-    organ.add(new T.Mesh(support, green))
+    const blade = leafBlade(g, path, width, phase, start, seedLeaf, !seedLeaf)
+    const stalkMesh = new T.Mesh(support, green)
+    organ.add(stalkMesh)
     if (steps) {
       // The soft end bends before the leaf stalk. The first third stays
       // fixed along the petiole so the midrib remains attached.
@@ -174,17 +189,71 @@ export function shoots(g: Flower, plant: T.Group, green: T.ShaderMaterial, leaf:
     plant.add(organ)
     for (const mesh of organ.children) mesh.position.copy(origin).negate()
     organ.position.copy(origin)
-    organ.rotation.z = dir * angle
+    if (!seedLeaf) {
+      // Cancel the blade's inherited heading without changing its surface.
+      organ.rotation.y = pairAngle(pair) + Math.atan2(dir * depth, dir * reachX)
+    }
     if (steps) {
-      steps.push(({ leaves }) => {
-        const { size, dry, droop } = leaves[i]
+      const unfold = unfolding(blade, path, start, stalkMesh, true)
+      steps.push(({ leaves, height, age }) => {
+        const { size, progress, dry, droop } = leaves[i]
         organ.visible = size > 0
-        organ.scale.setScalar(size)
-        lamina.morphTargetInfluences![0] = droop * 0.82
-        organ.rotation.z = dir * (angle + 0.73 * (1 - size) - droop * (0.12 + node * 1.85))
+        if (organ.visible) unfold(progress, T.MathUtils.smoothstep(progress, 0, 0.17))
+        // The mature wilt target would pull an opening leaf out of its fold.
+        const wilt = T.MathUtils.smoothstep(progress, 0.8, 1)
+        lamina.morphTargetInfluences![0] = droop * 0.82 * wilt
+        organ.rotation.z = -dir * droop * (0.12 + node * 1.85)
+        if (sprout) {
+          if (seedLeaf && sprout.hook.visible) organ.position.copy(sprout.tip)
+          else trunk.getPointAt(Math.min(node, height), organ.position)
+          // Both halves leave the crown upright, even on a drooping adult.
+          const folded = 1 - T.MathUtils.smoothstep(progress, 0.25, 0.74)
+          const upright = seedLeaf ? 0.54 : 0.24
+          organ.rotation.z += dir * folded * upright
+          if (seedLeaf && age < 4) organ.rotation.z += turn
+          if (seedLeaf) {
+            // The spent pair comes away one leaf at a time and settles on the soil.
+            const fall = T.MathUtils.smoothstep(age, 18 + i * 1.5, 20 + i * 1.5)
+            organ.position.x += dir * 0.19 * fall
+            organ.position.y = T.MathUtils.lerp(organ.position.y, root.y + 0.033, fall)
+            organ.position.z += 0.14 * fall
+            organ.rotation.z += dir * 0.14 * fall
+            organ.rotation.x = 1.2 * fall
+          }
+        }
         surface.uniforms.decay.value = dry
       })
     }
   }
+  // The upper blades clasp the shoot and part as the bud clears them.
+  bracts.forEach((node, i) => {
+    const base = trunk.getPointAt(node)
+    const length = 1.05 + i * 0.135
+    for (const sign of [-1, 1]) {
+      const rise = 0.19
+      const path = new T.CubicBezierCurve3(new V(), new V(sign * 0.16 * length, 0.16, 0),
+        new V(sign * 0.6 * length, rise, 0), new V(sign * length, rise - 0.12 * length, 0))
+      const surface = steps ? individual(leaf) : leaf
+      const width = length * g.bladeWidth * 0.00225
+      const blade = leafBlade(g, path, width, i + sign, 0, false, true)
+      const bract = new T.Mesh(blade, surface)
+      bract.name = 'Bract'
+      bract.position.copy(base)
+      bract.rotation.y = pairAngle(nodes.length + i)
+      plant.add(bract)
+      const unfold = steps && unfolding(blade, path, 0, undefined, true)
+      steps?.push(({ bracts, height, age }) => {
+        const { size, dry, droop } = bracts[i]
+        bract.visible = size > 0
+        unfold?.(size, T.MathUtils.smoothstep(size, 0, 0.17))
+        trunk.getPointAt(Math.min(node, height), bract.position)
+        const folded = 1 - T.MathUtils.smoothstep(size, 0.3, 0.85)
+        // Keep the last pair cupped around the forming bud.
+        const cup = i === bracts.length - 1 ? 0.26 * (1 - T.MathUtils.smoothstep(age, 29, 34)) : 0
+        bract.rotation.z = sign * (0.28 * folded + cup * (1 - folded) - droop * 0.75)
+        surface.uniforms.decay.value = dry
+      })
+    }
+  })
   return heads
 }

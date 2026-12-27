@@ -1,12 +1,28 @@
 # Tamaguchi Garden project plan
 
-Updated 25 December 2026 · A living garden published for phone testing
+Updated 27 December 2026 · Laboratory first
 
 See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
 **The moment we are designing for** — You open the garden after six months. You recognise the bend in an old root and the clearing beneath a fern. A flower you have never seen before has opened there.
 
 Our first big test is whether that moment works in one small patch of forest. Compare [the morning before](daylight-bud.png) with [the first bloom](daylight.png). The rock, roots and neighbouring plants stay in place.
+
+## Current priorities
+
+The customer set this order on 27 December 2026. Start with item 1. The earlier milestones below record development history.
+
+1. **Simplify the laboratory.** Offer two choices, study one plant or watch plants grow together. Start with a sparse clearing, play through growth and decay, pause, rewind, change speed and try another planting.
+2. **Improve the remaining plants.** Review the sapling, moss, grass, rosettes and Dewcaps. Check how each adds new parts and ages.
+3. **Explore inheritance.** Develop genetic variation, mutation, hybrids and cross-pollination. Preserve the differences between individuals and their offspring.
+4. **Expand the plant catalogue.** Research plant categories and growth references on the web when this stage begins. Try roses, camellias, dandelions, rhubarb, raspberries, lilacs, forget-me-nots and clematis. Refine the existing approach with each new growth habit.
+5. **Improve rendering in groups.** Focus on the shadows that plants cast on one another.
+6. **Design biomes.** Keep woodland, pond, sunny, dry and volcanic settings in mind for later.
+7. **Bring in small animals.** Include insects, worms, beetles and fireflies.
+8. **Widen the garden.** Scroll left and right to discover more of the same planting.
+9. **Support multiple gardens.** Create separate gardens in different biomes.
+10. **Add a seed bank and shop.** Find seeds and choose what to plant.
+11. **Collect and share seeds.** Harvest seeds from a garden and send a seed to a friend.
 
 ## What we have decided
 
@@ -20,15 +36,15 @@ Our first big test is whether that moment works in one small patch of forest. Co
 
 ## Where we are
 
-**Garden → Living garden** opens a clearing that survives between visits. A daily simulation drives two inherited families, soil conditions, a tree and mushroom flushes. Preview the next 100 days or up to three years without changing the saved garden. See [results from 100 unattended gardens](unattended.md).
+The **Garden** tab plays a [reversible season](lab-blossom.png). The separate `?living` view opens a clearing that survives between visits. A daily simulation drives two inherited families, soil conditions, a tree and mushroom flushes. Preview the next 100 days or up to three years without changing the saved garden. See [results from 100 unattended gardens](unattended.md).
 
-[Moonveil](moonveil.png) is our first **candidate** founder. The laboratory can generate a seeded 3D specimen, edit 21 traits, mutate and cross plants, and save favourites locally. We have [a family comparison](moonveil-family.png), [leaf detail](moonveil-leaf.png) and [night lighting](moonveil-night.png) as visual references.
+[Moonveil](moonveil.png) is our first **candidate** founder. The laboratory can generate a seeded 3D specimen, edit 21 traits and mutate plants during a session. We have [a family comparison](moonveil-family.png), [leaf detail](moonveil-leaf.png) and [night lighting](moonveil-night.png) as visual references.
 
-[Silverfrond](silverfrond.png) is the second candidate, with 13 controls including a manual preview of [a fiddlehead unfurling](silverfrond-opening.png). The [two founders together](founders.png) are a composition study. Both families now have a playable **Grow** study. Choose **Garden** to see them in the first 3D clearing. The distant canopy is painted. The sprout button switches Moonveil between two ages. Saved specimens stay the same age. Sustained performance on a physical Android phone remains unverified.
+[Silverfrond](silverfrond.png) is the second candidate, with 13 controls including a manual preview of [a fiddlehead unfurling](silverfrond-opening.png). The [two founders together](founders.png) are a composition study. Both families now have a playable **Grow** study. Open `?clearing` to see them in the first 3D clearing. The distant canopy is painted. The sprout button switches Moonveil between two ages. Earlier saved plants can still be opened. Sustained performance on a physical Android phone remains unverified.
 
-## Roadmap
+## Earlier milestones
 
-The order below is proposed. Each stage ends with something we can actually look at or test.
+Use the [current priorities](#current-priorities) for the next steps. This table preserves the original review criteria.
 
 | Stage | What we will build | How we will judge it |
 | --- | --- | --- |
@@ -42,6 +58,110 @@ The order below is proposed. Each stage ends with something we can actually look
 
 **First habitat scope.** Try a visible area roughly 40 cm wide by 80 cm tall with up to 4× inspection. Treat these as framing experiments. Use a fixed root and canopy for the first composition, then introduce living trees once we know what should remain visible. Use the two-founder portrait as a scale reference.
 
+## Sapling and forest floor · 27 December
+
+**Customer feedback.** The nine portraits appeared after reloading. The customer asked to continue with the agreed priorities.
+
+**Local review of item 2.** Compare day 3 in the [earlier](sapling-earlier.png) and [revised](sapling-leaves.png) studies. New leaves travel with the tip, settle at their attachment points and unfold. The lower stem turns woody. Watch the [first forks](sapling-branches.png) and [pink flowers](sapling-blossom.png). The same tree can flower again without restarting growth in the living garden.
+
+Dewcap rims open from [bells](dewcap-bells.png) to show their [gills](dewcap-gills.png). Velvetmoss spreads in patches before the upright tufts emerge. Whispergrass extends individual blades before raising stalks and seeds. Each rosette opens new leaves at the centre. These motions appear both in Plants and in the 120-day Garden study.
+
+**Review suggestion.** Check the sapling from the first leaves through the forks, then watch the clearing fill in. Genetic variation, mutation, hybrids and cross-pollination are next in the agreed order.
+
+## Two laboratory views · 27 December
+
+**Customer feedback.** Make the two main choices studying one plant and watching a garden grow together. Keep the [eleven priorities](#current-priorities) in the agreed order.
+
+**Local implementation of item 1.** The app opens on [nine portraits](lab-plants.png). Choose a plant for a [close-up](lab-fronds.png), or watch the [first bloom](lab-bloom.png) give way to a [second flower and tree blossom](lab-blossom.png). The numbered plantings are repeatable experiments. They use 120 illustrative days, a common viewpoint and a reversible clock. The editor remains available below the portraits. The persistent garden retains its separate calendar.
+
+**Next review.** Watch the first planting at normal speed and check whether the quieter transitions are readable before starting item 2.
+
+## Garden laboratory · 27 December
+
+**Customer feedback.** Use the approved growth throughout the app. Focus on the garden laboratory for now and drop the need to save plants.
+
+**Local changes.** Compare the [lab](garden-lab.png), [nine portraits](garden-lab-gallery.png) and [clearing](garden-lab-clearing.png). Grow leads the lab. Experiments last for the session. Earlier saved specimens remain available through the plant name. Removed the collection, crossing controls and alternate whole-plant growth paths. The living garden keeps its own storage and daily rules.
+
+Moonveil now grows alternating pairs of leaves before budding, and Silverfrond releases its tightly coiled tip as each frond extends. Daisies and purple globes share the close-up growth sequence across the meadow. The field versions have fewer vertices and share repeated parts to limit rendering cost.
+
+**Suggested check.** Test the full meadow on a physical phone during the fourteen mornings and a longer forecast.
+
+## Meadow flowers · 27 December
+
+**Customer feedback.** The customer found the revised Silverfrond much better and asked to continue. Earlier feedback concerned the angular daisies, the globe head appearing and shrinking on a bare stalk, and plants that inflated as a whole.
+
+**Local experiment.** In [Daisies](daisy-leaves-first.webp), ten leaves form a low rosette. A curved stalk lifts a closed bud. Two layers of rounded petals open at different times around the disc and shed as the flower dries. The same motion works in all four colours. The [purple globe](globe-leaves-first.webp) starts with arching strap leaves. A green sheath parts as the upper flowers start to spread. Individual stalks carry the remaining flowers outward and stay extended as the petals dry.
+
+**Review suggestion.** Compare the bud emerging from the leaves and the transition from sheath to flowers. The detailed models are for close inspection. Check the cost and legibility of any later garden changes with the full meadow on a phone.
+
+## Silverfrond curl · 27 December
+
+**Customer feedback.** Leave Moonveil as it stands for now. Apply the lessons from its growth study to other plants. The earlier request for Silverfrond was a tightly wound, almost round fiddlehead like the supplied photographs.
+
+**Local experiment.** In the [comparison](silverfrond-tight-coil.webp), the lower fern starts just above the crown. The rib coils through more than three turns. The divided blades tuck along it, then open from the base toward the tip. On the [whole fern](silverfrond-fronds.png) each outer frond rises through the soil and unwinds on its own schedule. The same study is available for all three forms.
+
+**Review outcome.** The customer preferred this tighter coil. It remains the gallery default for all three fern forms.
+
+## Moonveil leaf arrangement · 27 December
+
+**Customer feedback.** The [fuller leaves](moonveil-fuller-leaves.webp) felt closer, but the leaves seemed to appear in the same positions each time. The customer asked whether leaves often grow on different sides around the stem.
+
+**Local experiment.** Moonveil already has paired leaves, so the [new version](moonveil-quarter-turn.webp) tries a [decussate arrangement](https://woodyplantstutorial.nres.illinois.edu/arrangement/arr-opposite.html). Each pair of true leaves lies across the stem at right angles to the pair below. The upper leaves continue this pattern. Their blades tilt up slightly, and the flower stalk leans forward above the last pair to clear the petals. The seedling, blade sizes and timing of the bloom carry over from the previous trial.
+
+**Review outcome.** The customer chose to leave the [quarter turn](moonveil-from-above.png) in place for now. The change remains limited to Moonveil in the gallery.
+
+## Moonveil leaf sizes · 26 December
+
+**Customer feedback.** The opening moments still felt odd. The later growth looked good, with one exception. Each pair of leaves should reach at least the size of the pair below it.
+
+**Local experiment.** The [revised seedling](moonveil-emergence.webp) lengthens as the hook straightens. The folded seed leaves open after they clear the soil and fall intact when spent. In the [comparison](moonveil-fuller-leaves.webp), the lower plant has longer and wider blades at successive levels. The stem curves farther behind the bloom to make space. The timing of the bud and flower is unchanged.
+
+**Open question.** Do the first few days and the density of the upper leaves look right on the full plant?
+
+## Leaves at the tip · 26 December
+
+**Customer feedback.** The exposed stem looked like a worm moving ahead of the leaves. New leaves should appear at the top as the stem lengthens beneath them. The bud should come last. The customer especially liked the flower opening and wants that preserved.
+
+**References.** The customer's seedling photographs show a bent shoot emerging and a folded pair of leaves above the open ones. See the [seedling emergence photos](https://propg.ifas.ufl.edu/04-seeds/03-germination/05-seedsgermination-patterns.html) and this [sunflower time-lapse](https://www.youtube.com/watch?v=ilo8Y02t6RA).
+
+**Local experiment.** The [close-up](moonveil-sprout.webp) shows the first eight illustrative days. The [comparison](moonveil-leaves-first.webp) shows the previous shoot above the new one. The new leaves form together at the tip, separate as the stem below lengthens, then settle at their final positions. The last pair cups the bud before its stalk lifts it. From day 34 onward the flower motion is unchanged.
+
+**Review outcome.** The customer liked the later motion and requested fuller leaves and a refinement to the start.
+
+## Whole Moonveil · 26 December
+
+**Customer feedback.** The customer found the second version of [the leaf study](leaf-study.webp) much better.
+
+**Local experiment.** Both Moonveil forms in the gallery now have a [current and unfolding comparison](moonveil-comparison.webp). Leaves start at fixed nodes, with a slight delay between opposite blades. A short fourth pair of bracts breaks up the bare stretch below the flower. The bud begins after day 28, once the shoot and leaves have finished extending. The flower opens from day 34 and reaches the original bloom by day 43.
+
+**Review outcome.** The flower opening worked well. The exposed growing tip led to the next experiment above.
+
+## Leaf motion · 26 December
+
+**Customer feedback.** Growth still looks like inflation. Moonveil's visible bud comes up while new leaves are appearing. The customer wants the leafy body established first. Silverfrond should start tightly wound into an almost spherical fiddlehead, as in the supplied photographs. The daisy looks angular, though that may suit it.
+
+**Agreed order of review.** Start with [one Moonveil leaf](leaf-study.webp). The upper example uses the existing scaling and tilt. The lower one extends its central vein, opens the two sides in sequence along the blade and lets the tip relax last. The time scale is illustrative.
+
+**Later work.** After the whole Moonveil review, study Silverfrond's winding and release, then the remaining species. Revisit the daisy's silhouette at garden scale.
+
+## Gallery review · 26 December
+
+**Customer feedback.** The customer preferred the earlier fern and found the other plants improved. They asked to inspect all current plants and their growth in an app gallery.
+
+**Local change.** Restored the upper sequence in the [fern comparison](fern-comparison.webp), including its original stem, blades, winding and timing. Kept the new Moonveil, globe and small flowers. The [plant gallery](plant-gallery.png) opens nine growth studies with seventeen forms in total. The [opening globe](gallery-globe.png) and [cream daisy](gallery-daisy.png) use the same camera and Forest light in a 390 × 844 desktop browser viewport.
+
+**Open question.** Do the isolated studies make it clear which transitions still look mechanical? The three illustrative ground cover sequences have no new daily simulation rules.
+
+## Plant growth · 26 December
+
+**Customer feedback.** The globe appeared on a stick and shrank away. The white flower started with convincing leaf pairs and then grew like a stick too. The fern still did not roll out like a leaf. The daisies and other small flowers never changed.
+
+**Earlier comparison.** All three use a 390 × 844 desktop Chromium viewport. The lab clips crop empty space. The garden clip shows the full portrait.
+
+1. [Silverfrond, earlier and revised](fern-comparison.webp) follows the same founder in Forest light at lab ages 0–48. The lower frond hinges each pinna at its base. Watch the first pairs turn out of the coil while the tip is still wound.
+2. [Moonveil, from leaves to flower](moonveil-shoot.webp) follows the founder in Forest light. Smaller blades part in pairs under the lifting bud. Low forks take the place of the higher pairs on multi-headed plants.
+3. [Living garden, days 1–14](meadow-days.webp) uses Daylight and seed 873312. Follow the green bud above the small cream flowers on day 3 into the purple globe on day 6, then the dry spokes on day 11. Watch the daisies below the old root through the same mornings.
+
 ## Growth study · first review
 
 We brought part of stage 4 forward to test development before adding more families. Open **Grow** on a founder, mutant or cross. Each family has a distinct [development algorithm](../src/botany/growth.ts). See the [design and remaining work](speculative-botany.md).
@@ -54,7 +174,7 @@ We brought part of stage 4 forward to test development before adding more famili
 
 **Verified** — Checked the built PWA in desktop Chrome with software WebGL at a 390 × 844 viewport. Tested playback, pause, scrubbing, replay, drought, watering, the four-flower form, all three fern forms, offline reload and preservation of the current genome. Age and water adjustments are temporary. The [living garden](unattended.md) now handles pollination, reproduction, competition and time away separately.
 
-The earlier fern study has stills at days [14](silverfrond-day14.png), [23](silverfrond-day23.png), [34](silverfrond-day34.png), [44](silverfrond-day44.png) and [53](silverfrond-day53.png). Use the [revised animation](silverfrond-unrolling.webp) as the motion reference.
+The earlier fern study has stills at days [14](silverfrond-day14.png), [23](silverfrond-day23.png), [34](silverfrond-day34.png), [44](silverfrond-day44.png) and [53](silverfrond-day53.png). The [December 23 animation](silverfrond-unrolling.webp) documents the previous motion.
 
 ## First habitat · in review
 
@@ -79,7 +199,7 @@ The four reference photos suggest a garden that feels like stepping into summer 
 - Repeat purple globes at different heights. Build each from six-pointed florets along radial stalks. Scatter smaller honey, cream, rose and cornflower blue flowers in drifts around the edges.
 - Keep the centre clear for Moonveil to open. Compare [Daylight](daylight.png), [Forest](meadow-forest.png) and the [wide view](daylight-wide.png). Leave the camera still while the grass moves.
 
-The [meadow](../src/botany/meadow.ts) is a repeatable 3D planting study. In the living garden the globe heads now cycle through flowering, while the small flowers remain scenery. Neither has a heritable genome yet. The more distant plants are painted into the background. Garden starts in Daylight and the laboratory starts in Forest. Both views keep independent lighting for the session.
+The [meadow](../src/botany/meadow.ts) is a repeatable 3D planting study. In the local living garden the globe heads respond to moisture and the small flowers follow staggered 10–13 day cycles. Neither has a heritable genome yet. The more distant plants are painted into the background. Garden starts in Daylight and the laboratory starts in Forest. Both views keep independent lighting for the session.
 
 At 390 × 844 in desktop Chrome with software WebGL, the meadow adds six instanced meshes. The clearing now draws 527,728 triangles with Tufts and 590,644 with Carpet. Revisit detail levels after measuring real Android hardware.
 

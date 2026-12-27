@@ -164,7 +164,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
     })
     const path = new T.CatmullRomCurve3(points)
     const size = length * g.reach * 0.00175
-    const shaft = stalk(path, 0.024, 0.36, [], 0.92, study ? 128 : 44)
+    const shaft = stalk(path, 0.024, 0.36, [], 0.97, study ? 128 : 44)
     const strips = study ? new Leaflets() : leaves
     const broad = g.division === 0 ? broadBlade(path, size, phase, 0.18) : undefined
     if (!broad) divide(strips, path, g.division, size, g.pairs, length * (0.16 + g.breadth * 0.0048) / g.pairs, 0.17)
@@ -175,14 +175,16 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
     }
     const surface = individual(leaf)
     const mature = broad ?? strips.geometry()
-    const fold = foldingFrond(path, -side, 0.15)
+    const fold = foldingFrond(path, -side, 0)
     fold.shaft(shaft)
     bindBlade(fold, mature, strips, 0.18, phase)
     const part = articulated(fanGroup, [new T.Mesh(shaft, green), new T.Mesh(mature, surface)])
     steps.push(({ fronds }) => {
       const { size, open, dry, droop } = fronds[i]
-      fold.open(open)
-      part(size, -side * droop)
+      // Pay out the bare stalk first. The emerging bud keeps its own
+      // diameter instead of scaling up with the entire frond.
+      fold.open(0.15 * size + 0.85 * open)
+      part(size > 0, -side * droop, 0.44 * (1 - size))
       surface.uniforms.decay.value = dry
     })
   }
@@ -201,8 +203,8 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
   if (g.division) divide(blades, young, g.division, 0.315, 19, 0.07, 0.29, true)
   const tipLeaves = g.division ? blades.geometry() : broadBlade(young, 0.315, 0, 0.29)
   tipLeaves.name = 'Fiddlehead blade'
-  const rachis = stalk(young, 0.044, 0.29, [0.52], 0.9)
-  const fold = foldingFrond(young, 1, 0.26)
+  const rachis = stalk(young, 0.044, 0.29, [0.52], 0.974, 192)
+  const fold = foldingFrond(young, 1, 0.11)
   fold.shaft(rachis)
   bindBlade(fold, tipLeaves, blades, 0.29)
   const centre = new T.Mesh(rachis, fresh)
@@ -221,7 +223,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
       const age = silverfrondAt(g, day, thirst)
       steps.forEach(step => step(age))
       unfurl(age.opening)
-      part(1, thirst * 0.37)
+      part(true, thirst * 0.37)
       crown.scale.setScalar(age.crown)
       crown.position.y = -1.72 * (1 - age.crown)
     }
@@ -244,9 +246,9 @@ function articulated(plant: T.Group, meshes: T.Mesh[]) {
     pivot.add(mesh)
   }
   plant.add(pivot)
-  return (size: number, tilt: number) => {
-    pivot.visible = size > 0
-    pivot.scale.setScalar(size)
+  return (visible: boolean, tilt: number, buried = 0) => {
+    pivot.position.y = -1.72 - buried
+    pivot.visible = visible
     pivot.rotation.z = tilt
   }
 }

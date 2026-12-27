@@ -1,6 +1,6 @@
 # Continue Tamaguchi Garden
 
-25 December 2026 · The living garden is published for phone testing. The last app change was [4de96dc](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/4de96dc), which fixed older browser saves. This handoff records the state after that release. Check subsequent commits and the latest customer message before choosing new work.
+27 December 2026 · The growth changes below are in the local checkout. The phone link still serves the [25 December build](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/4de96dc) with the save compatibility fix.
 
 [Open the living garden](https://abuursaminor.github.io/tamaguchigarden/?living) · [See the controls](../README.md) · [Run, test and publish](engineering.md) · [Read the roadmap](plan.md)
 
@@ -8,13 +8,59 @@
 
 ## Where we left off
 
-The customer liked the look of the garden and asked for a build to try on a phone. Desktop checks passed, including offline return and upgrades from both earlier storage layouts. We have no physical Firefox for Android results yet. No new feature has been selected.
+**Customer feedback, 27 December.** The customer confirmed that all nine plants appeared after a reload and asked to continue. This closes the missing-portraits question. The new motions below are awaiting review.
 
-**Start with the phone experience.** If the customer has tried it, ask what they noticed first, whether the clearing came back and where it felt slow. Check [the phone test list](engineering.md#phone-check) before interpreting a storage or performance report. A picture of the clearing alone cannot prove that the garden was saved.
+**Item 2 in the local build.** Open [Plants](lab-plants.png) and choose Sapling. Compare the [previous shoot](sapling-earlier.png) with the [new one](sapling-leaves.png) at day 3. Leaf tips open in sequence as the [forks emerge](sapling-branches.png). Growth ends with [pink blossoms](sapling-blossom.png). Compare the [young Dewcaps](dewcap-bells.png) with [open gills](dewcap-gills.png). The [moss](moss-spreading.png) spreads out from pockets in the rock, [grass](grass-blades.png) extends blade by blade and [rosette leaves](rosette-opening.png) unfold around the centre.
+
+The same changes appear in the 120-day Garden study. Extra headroom on [short screens](lab-short-screen.png) keeps the flowering crown below the toolbar. Daily simulation rules, genetic data and saved worlds are unchanged. The new growth of moss on the main rock, grass and rosettes is illustrative in the laboratory. The persistent garden retains its existing calendar. No deployment.
+
+**Checks.** Node 22.20, lint, app type check, 55 tests, production build and the same [100-garden results](unattended.md). In isolated desktop Chromium with SwiftShader, checked the five individual studies at 390 × 844 and the sapling and whole garden at 320 × 640. Repeated the branch stage after flowering. The image matched exactly. Physical phone performance is still open.
+
+**Next review.** Start with Sapling and Dewcap. Item 3 in the [agreed priorities](plan.md#current-priorities) covers genetics, mutation, hybrids and cross-pollination.
+
+## Two laboratory views
+
+**Customer priorities, 27 December.** Follow the [eleven items in order](plan.md#current-priorities). Item 1 simplifies the laboratory to studying individual plants and watching plants grow together. Item 2 covers the remaining plants. Web research on new plant categories belongs to item 4.
+
+**Local build for item 1.** The app opens on [Plants](lab-plants.png). Choose a portrait for a [single plant study](lab-fronds.png). **Garden** opens a 120-day illustrative season lasting about two minutes at 1×. Compare [day 0](lab-soil.png), [day 43](lab-bloom.png) and [day 114](lab-blossom.png). Pause, scrub, rewind, change speed or jump between stages. The arrows around the garden number compare repeatable plantings at the same age. A visit to Plants pauses the garden. The editor is below the grid.
+
+**Compatibility.** The local `?garden` route now opens this study. Use `?clearing` for the older static scene and `?edit` for the editor. The `?mornings`, `?living` and `?simulate` routes remain available. No world rules or storage formats changed. No deployment.
+
+**Checks.** Node 22.20, lint, app type check, 49 tests and production build. The [100-garden results](unattended.md) matched the baseline. In isolated desktop Chromium with SwiftShader at 390 × 844 and 320 × 640, checked the portraits, single fern, seasonal study, time controls and returning to the same day. The garden area at day 43 matched pixel for pixel after seeking and after visiting a different planting. Both studies left storage empty in a fresh profile. Verified replay, opening the editor, mutation and undo. Reloaded the garden offline and switched between the grid, a daisy and the garden. The first offline script expected the grid on reloading the garden URL. A concurrent run timed out opening the editor. The corrected isolated run passed.
+
+## Previous laboratory build
+
+**Customer feedback, 27 December.** The customer approved the new meadow flowers and asked to replace the existing plants with the reviewed versions. Keep the Moonveil quarter turn for now. Focus the app on experimenting with the garden. Saving individual plants is unnecessary at this stage.
+
+**Local build.** Compare the [laboratory](garden-lab.png), [gallery](garden-lab-gallery.png) and [clearing](garden-lab-clearing.png) at 390 × 844. Moonveil grows paired leaves before its late bud. Silverfrond unwinds from a tight coil. The 196 daisies and eight globes build leaves before their stalks rise. The garden shares the gallery motions with simpler geometry for the smaller flowers. Removed the earlier whole-plant versions and refreshed the four portraits. The separate leaf comparison remains available.
+
+**Laboratory.** Grow is the main action. Keep mutation, siblings, traits, lighting and undo in memory. The lab no longer saves plants or offers collection management or crossing. Tap the plant name to open **Previously saved** when older specimens exist. Neither opening nor editing them rewrites those records. The living garden still saves as before. No deployment.
+
+**Checks.** Node 22.20, lint, app type check, 47 tests, production build and the unchanged [100-garden results](unattended.md). In isolated desktop Chromium with SwiftShader, checked the lab at 390 × 844 and 320 × 640, the gallery, bud and bloom, the first three mornings and a living garden. Opened an older fern and checked that edits, undo and growth left local storage unchanged. Checked fresh storage, both earlier database layouts, same-day reloads and preservation of an unreadable garden.
+
+**Suggested next check.** Try scrubbing the full meadow on a physical Android phone. Desktop emulation cannot confirm sustained frame rate or thermal behaviour.
+
+## Earlier growth studies
+
+The comparison recordings preserve the trials that led to the current models. See the [Moonveil quarter turn](moonveil-quarter-turn.webp), [fern coil](silverfrond-tight-coil.webp), [daisy rosette](daisy-leaves-first.webp) and [globe opening](globe-leaves-first.webp). The [seedling](moonveil-emergence.webp), [leaf arrangement from above](moonveil-from-above.png) and [fern at day 23](silverfrond-fronds.png) show particular stages.
+
+**Customer feedback on the gallery.** The plants still look inflated. Moonveil needs a leafy body before a visible bud. Silverfrond should begin in a very tight coil like the supplied photographs. The daisy looks low poly and may be fine as it is. See the [review order](plan.md#leaf-motion--26-december).
+
+**Leaf study checks.** Node 22.20, lint, app type check, 36 tests and production build. Verified attachment, sequential opening, repeatable seeking and matching mature meshes. Checked playback, replay, stage jumps, returning to the gallery and offline loading in an isolated desktop Chromium profile, with portrait views at 390 × 844 and 320 × 640. Real phone performance and the customer's impression of the motion remain open.
+
+## Earlier gallery work
+
+**Customer feedback, 26 December.** The globe and white flower looked like sticks, the fern did not unfurl convincingly and the small flowers never changed. After the first revision the customer preferred the earlier fern and found the other plants improved. They requested an in-app growth gallery.
+
+**Local revision.** Restored the original fern in the lab and garden (upper plant in the [comparison](fern-comparison.webp)). Kept [Moonveil’s leafy shoot](moonveil-shoot.webp), the globe’s sheath, spreading florets and dry stalks, and the 196 staggered small flower cycles. The [fourteen-day clip](meadow-days.webp) predates the fern restoration. No world rules, genome fields or save formats changed.
+
+**Start with the [plant gallery](plant-gallery.png).** Use the four squares in the lab or living garden, or open `?gallery` locally. Pick a portrait and use the stage buttons or slider. Compare the [purple globe opening](gallery-globe.png) with a [daisy in bloom](gallery-daisy.png). Switch forms without losing the current age. **Siblings** in the lab retains the numbered batches. The moss, grass and rosette studies are illustrations. Their daily behaviour is unchanged.
+
+**Checks.** Node 22.20, lint, app type check, 35 tests, production build and the 100-garden observation. In isolated desktop Chromium with software WebGL, checked the nine studies at 390 × 844, the grid and fern at 320 × 640, returning to the same forecast day, and offline gallery loading. A first draw could omit meshes with reduced motion, so still frames get a second draw. Real phone performance and the customer’s gallery review are open.
 
 **Then review the quieter mornings.** Compare [day 25](world-25.png) with [day 57](world-57.png) of the same reference clearing. Would the customer enjoy finding those seed capsules after several days of flowers? The answer is still open. In [100 simulated gardens](unattended.md) the longest stretch without an open Moonveil was 18 days. A curl, a mushroom flush or a change in the canopy might carry a day. Check at normal portrait size with hints closed. If a day feels empty, check whether a change was hidden before increasing the population or speeding up every plant.
 
-**Possible next experiments** depend on that feedback. Fix a phone bottleneck first if one appears. Otherwise try a small timing comparison or a longer-lived neighbour from [stage 6](plan.md#roadmap). Elderwood and the Ambercoil climber could eventually make pruning a branch change the light beneath it. The current sapling is a simpler study. Watering and pruning in the living garden are still proposals.
+**Possible next experiments** depend on that feedback. Fix a phone bottleneck first if one appears. Otherwise try a small timing comparison or a longer-lived neighbour from [stage 6](plan.md#earlier-milestones). Elderwood and the Ambercoil climber could eventually make pruning a branch change the light beneath it. The current sapling is a simpler study. Watering and pruning in the living garden are still proposals.
 
 ## How to work with the customer
 
@@ -28,7 +74,7 @@ The [original Pocket Ecosystem brief](pocket-ecosystem.md) describes the long am
 - **Summer light on a dark winter day.** Use deep, cool greens to set off local bursts of warm colour. Keep soft cast shadows, opaque matte surfaces and restrained backlighting. The early transparent bloom was beautiful, but gloss, fluorescence and glassy petals repeatedly felt artificial. Daylight opens the garden and Forest opens the lab. These defaults can be compared in the app.
 - **Speculative botany.** Invent unusual organisms with convincing weight and anatomy. Follow a ridged stem into a leaf stalk with continuous colour. Show veins, relief, folds and serration where appropriate. Make a mutation change the outline, branching or flower structure enough to recognise across a room. A slight size change was too subtle.
 - **Growth has an order.** On Moonveil, start with two small seed leaves. Add pairs of larger blades on longer stalks before the flowering stem rises. Let the flower nod without passing through a leaf. The customer liked the [opening bud](moonveil-bud.png), [mixed-age blooms](moonveil-growth.png) and [capsule](moonveil-capsule.png) together. Preserve them as a sequence. Thirst can ease with water. Ageing continues.
-- **The fern unrolls.** The customer chose [03 Lace](silverfrond-studies.png), liked all [16 siblings](silverfrond-gallery.png) and kept [all three forms](silverfrond-matte.png) with softer highlights. A whole blade with formed leaflets is wound into a tight roll. The roll turns as it releases the blade. Released leaflets should barely change size. Watch [Grow → Follow curl](silverfrond-unrolling.webp) before editing this. The revised motion was accepted as good enough to move on.
+- **The fern unrolls.** The customer chose [03 Lace](silverfrond-studies.png), liked all [16 siblings](silverfrond-gallery.png) and kept [all three forms](silverfrond-matte.png) with softer highlights. A whole blade with formed leaflets is wound into a tight roll. The roll turns as it releases the blade. Released leaflets should barely change size. Keep the earlier motion shown at the top of the [comparison](fern-comparison.webp).
 - **The forest floor has gaps.** [Tufts](velvetmoss-Tufts.png) won the Velvetmoss comparison. Keep exposed stone between patches. Carpet and Cushions remain useful comparisons. Leave enough space for a bud to become visible among its neighbours.
 - **Time should reward curiosity.** Aim for one noticeable discovery on any morning, even after months away. A tree should reach garden size in about two weeks and can stay familiar for much longer. The customer liked the [fourteen-morning study](mornings.png). Its appearance was reviewed, while the pacing of an unattended garden still needs observation. No attendance rewards, pressure to tend, punishment for absence or game over.
 
@@ -45,8 +91,8 @@ The customer shared photographs in chat. These notes preserve what to look for. 
 
 ## What actually lives here
 
-Only Moonveil and Silverfrond have heritable genomes. Laboratory crosses stay within a family. In the living garden, flowering Moonveils can exchange pollen or produce fewer seeds alone. Silverfrond releases spores. Both leave a dormant reserve. Direct parent IDs survive with descendants. Paired genes, hidden recessive traits, a permanent family tree and distant hybridisation remain [design ideas](speculative-botany.md).
+Only Moonveil and Silverfrond have heritable genomes. In the living garden, flowering Moonveils can exchange pollen or produce fewer seeds alone. Silverfrond releases spores. Both leave a dormant reserve. Direct parent IDs survive with descendants. Paired genes, hidden recessive traits, a permanent family tree and distant hybridisation remain [design ideas](speculative-botany.md).
 
-There are four competing sites. A tree grows and flowers again, Dewcaps appear in wet spells, purple globes cycle, moss changes colour and litter feeds the soil. Grass and the smallest meadow flowers are scenery. A vacant patch can recover from the seed bank. If every plant and every viable seed and spore disappears, there is currently no outside source of new life. The original ambition of regeneration after complete extinction remains open.
+There are four competing sites. A tree grows and flowers again, Dewcaps appear in wet spells, purple globes cycle, moss changes colour and litter feeds the soil. The smallest meadow flowers follow the date in the local revision. Grass is scenery. A vacant patch can recover from the seed bank. If every plant and every viable seed and spore disappears, there is currently no outside source of new life. The original ambition of regeneration after complete extinction remains open.
 
-The [founder genomes](founders.json), renders and experiments are in Git. Each person's living garden and laboratory collection stay in their browser. This handoff lets a new session resume development without the old conversation. It cannot restore a deleted personal garden.
+The [founder genomes](founders.json), renders and experiments are in Git. Living gardens and older specimens stay in their browser. New laboratory edits last for the session. This handoff lets a new session resume development without the old conversation. It cannot restore a deleted personal garden.
