@@ -1,7 +1,11 @@
 import * as T from 'three'
+import type { Program } from './program.ts'
 import { forestFloor, mossForms } from './forestFloor.ts'
 import { moonveil, silverfrond } from './genome.ts'
 import { milestones, type Study } from './growth.ts'
+import { compoundLeaf, dividedFrond } from './compoundLeaf.ts'
+import { bladeStudy } from './bladeStudy.ts'
+import { leafNames, leaves, leafReference, type LeafRecipe } from './leafRecipe.ts'
 import { leafStudy } from './leafStudy.ts'
 import { meadowStudy } from './meadowStudy.ts'
 import { daisyColours, meadow } from './meadow.ts'
@@ -42,34 +46,39 @@ export const catalogue = {
 export type PlantName = keyof typeof catalogue | 'Leaf study'
 export const plantNames = Object.keys(catalogue) as PlantName[]
 export const profile = (name: PlantName): Profile => name === 'Leaf study' ? {
-  variants: [], end: 1, portrait: 1, illustrative: true,
+  variants: [...leafNames, 'Moonveil'], end: 1, portrait: 1, illustrative: true,
   stages: [[0, 'Shoot'], [0.2, 'Extend'], [0.4, 'Unfold'], [0.74, 'Settle'], [1, 'Mature']],
 } : catalogue[name]
 
 // The gallery samples isolated representatives. Only the two laboratory
 // families use thirst. None of these clocks advance a saved world.
-export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study) {
-  if (name === 'Leaf study') return leafStudy(veins, light, clock)
-  if (name === 'Moonveil') return specimen(variant ? secondMoonveil : moonveil, veins, light, clock)
-  if (name === 'Silverfrond') return specimen({ ...silverfrond, division: 2 - variant }, veins, light, clock)
-  if (name === 'Daisies') return meadowStudy(clock, daisyColours[colours[variant]])
-  if (name === 'Purple globe') return meadowStudy(clock)
+export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study, program?: Program) {
+  if (name === 'Leaf study') {
+    if (variant === leafReference) return leafStudy(veins, light, clock)
+    const recipe: LeafRecipe = leaves[leafNames[variant]]
+    const grow = recipe.coiled ? dividedFrond : recipe.division ? compoundLeaf : bladeStudy
+    return grow(recipe, veins, light, clock)
+  }
+  if (name === 'Moonveil') return specimen(variant ? secondMoonveil : moonveil, veins, light, clock, program)
+  if (name === 'Silverfrond') return specimen({ ...silverfrond, division: 2 - variant }, veins, light, clock, program)
+  if (name === 'Daisies') return meadowStudy(clock, daisyColours[colours[variant]], false, program)
+  if (name === 'Purple globe') return meadowStudy(clock, undefined, false, program)
   if (name === 'Sapling') {
-    const { tree, seek } = sapling()
+    const { tree, seek } = sapling(program)
     tree.position.set(-0.15, -1.72, 0)
     clock.seek = day => seek(day / 14)
     return tree
   }
   if (name === 'Dewcap') {
     const steps: ((pose: ReturnType<typeof dewcap>) => void)[] = []
-    const cluster = dewcaps(steps, true)
+    const cluster = dewcaps(steps, true, program)
     cluster.scale.setScalar(3.1)
     cluster.position.set(-2.39, -1.72, -4.1)
     clock.seek = day => steps.forEach((step, i) => step(dewcap(day + 0.18 - i * 0.36)))
     return cluster
   }
   if (name === 'Velvetmoss') {
-    const { group, setMoss, growMoss } = forestFloor(true)
+    const { group, setMoss, growMoss } = forestFloor(true, program)
     setMoss(habits[variant])
     group.scale.setScalar(1.72)
     group.position.set(0.84, 1.48, -1.72)
@@ -77,7 +86,7 @@ export function exhibit(name: PlantName, variant: number, veins: T.Texture, ligh
     return group
   }
   if (name === 'Whispergrass') {
-    const { grass, seek } = whispergrass(true)
+    const { grass, seek } = whispergrass(true, program)
     grass.scale.set(1.45, 1.66, 1.45)
     for (const part of grass.children) {
       part.position.set(part.position.x - 1.28, 0, part.position.z - 0.43)
@@ -87,7 +96,7 @@ export function exhibit(name: PlantName, variant: number, veins: T.Texture, ligh
     return grass
   }
   const steps: ((day: number, ages?: number[]) => void)[] = []
-  const group = meadow(steps, name)
+  const group = meadow(steps, name, undefined, { Rosette: program })
   group.position.y = -1.72
   group.scale.setScalar(1.25)
   clock.seek = day => steps.forEach(step => step(day))

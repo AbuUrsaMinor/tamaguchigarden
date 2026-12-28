@@ -14,7 +14,7 @@
   text-shadow: 0 1px 5px #051514;
 }
 .leaf-labels span { display: block }
-.leaf-labels span:first-child { position: absolute; right: 0; white-space: nowrap; bottom: min(52vw, 50dvh - 124px) }
+.leaf-labels span:first-child { position: absolute; right: 0; white-space: nowrap; bottom: min(52vw, 50dvh - 196px) }
 .catalogue-tabs { margin: 10px 0; width: fit-content }
 .plants {
   display: grid;
@@ -60,4 +60,34 @@ dialog.plant-view {
 @media (max-height: 510px) and (orientation: landscape) {
   .plant-options { justify-content: start; padding-left: 12px; width: auto; flex-direction: column }
   .plant-view .timeline { bottom: 4px; padding-block: 3px }
+}
+.leaf-actions { flex-wrap: wrap; row-gap: 6px }
+.leaf-actions button.glass, .blade-traits select {
+  font: inherit; font-size: 13px; padding: 0 11px; width: auto; min-height: 38px; height: 38px;
+}
+.leaf-actions button[aria-pressed=true], .leaf-actions button[aria-expanded=true] {
+  color: #17231d; background: var(--gold);
+}
+.blade-traits {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  flex-basis: 100%; padding-bottom: 5px; border-bottom: var(--line); order: -1;
+}
+.blade-traits select { background: #19372c; color: inherit; border-radius: 22px; border: var(--line) }
+.blade-traits input { flex-basis: 100% }
+.blade-traits svg { width: 16px }
+@media (max-width: 370px) {
+  .leaf-actions button.glass, .blade-traits select { padding: 0 6px; font-size: 12px }
+  .leaf-actions .time-title h2 { font-size: 21px }
+  .leaf-title { font-size: 17px }
+}
+.leaf-picker {
+  border-radius: 30px; border: var(--line); display: flex; align-items: center;
+  background: #0a211ded;
+}
+.leaf-picker button { min-height: 42px; width: 44px }
+.leaf-picker button:first-child svg { transform: rotate(90deg) }
+.leaf-picker button:last-child svg { transform: rotate(-90deg) }
+.leaf-picker select {
+  font: inherit; color: var(--gold); background: #0a211d; min-height: 38px;
+  padding-inline: 8px; border: 0; cursor: pointer; text-align: center;
 }

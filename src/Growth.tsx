@@ -3,18 +3,23 @@ import { profile, type PlantName } from './botany/catalogue'
 import { season } from './botany/gardenStudy'
 import type { Study } from './botany/growth'
 import Icon from './Icon'
+import Dna, { type Experiments } from './Dna'
 
 type Props = {
   family: PlantName | 'Garden'
   seek: Study['seek']
+  leafControls?: React.ReactNode
   close?: () => void
   hidden: boolean
   initialDay?: number
+  lab?: Experiments
+  variant?: number
 }
 
 const speeds = [1, 2, 4, 0.5]
 
-export default function Growth({ family, seek, close, hidden, initialDay }: Props) {
+export default function Growth({ family, seek, close, leafControls, hidden, initialDay, lab, variant = 0 }: Props) {
+  const [dna, setDna] = useState(false)
   const [day, setDay] = useState(initialDay ?? 0)
   const [rate, setRate] = useState(0)
   const [playing, setPlaying] = useState(initialDay === undefined)
@@ -50,12 +55,14 @@ export default function Growth({ family, seek, close, hidden, initialDay }: Prop
   }
   const action = finished ? 'Replay' : playing ? 'Pause' : 'Play'
   return <footer className="timeline" hidden={hidden} aria-label="Growth study">
-    <div className="time-actions">
+    {dna && lab && family !== 'Garden' && family !== 'Leaf study'
+      ? <Dna name={family} variant={variant} lab={lab} done={() => setDna(false)}/>
+      : <div className={leafControls ? 'time-actions leaf-actions' : 'time-actions'}>
       <button className="primary" aria-label={action} title={action} onClick={() => {
         if (finished) setDay(0)
         setPlaying(finished || !playing)
       }}><Icon name={finished ? 'reset' : playing ? 'pause' : 'play'}/></button>
-      <div className="time-title"><small>{family} · {date}</small><h2>{name}</h2></div>
+      <div className="time-title"><small>{leafControls ? profile('Leaf study').variants[variant] : family + ' · ' + date}</small><h2>{name}</h2></div>
       {(family === 'Moonveil' || family === 'Silverfrond') && <button className="glass drought" title={dry ? 'Restore moisture' : 'Simulate drought'}
         onClick={() => setDry(!dry)}><Icon name="drop"/>{dry ? 'Water' : 'Dry out'}</button>}
       {garden && <>
@@ -63,8 +70,12 @@ export default function Growth({ family, seek, close, hidden, initialDay }: Prop
         <button className="glass speed" aria-label={`Playback speed, ${speeds[rate]}×`}
           onClick={() => setRate((rate + 1) % speeds.length)}>{speeds[rate]}×</button>
       </>}
-      {close && <button className="glass" aria-label="Close growth study" onClick={close}><Icon name="close"/></button>}
-    </div>
+      {lab && family !== 'Garden' && family !== 'Leaf study' ? <button className="glass dna-button"
+        onClick={() => {
+          if (playing || finished) jump(profile(family).portrait)
+          setDna(true)
+        }}>DNA</button> : leafControls ?? (close && <button className="glass" aria-label="Close growth study" onClick={close}><Icon name="close"/></button>)}
+    </div>}
     <input aria-label={garden ? "Garden day" : "Plant age"} type="range" min="0" max={lastDay} step={lastDay <= 1 ? 0.01 : 0.1} value={day}
       aria-valuetext={`${date}, ${name}`} onChange={e => jump(Number(e.target.value))}/>
     <div className="stages">

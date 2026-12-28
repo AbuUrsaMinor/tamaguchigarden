@@ -1,4 +1,6 @@
+import type { LeafRecipe } from '../botany/leafRecipe'
 import * as T from 'three'
+import type { Program, Programs } from '../botany/program'
 import { randomSequence, moonveil, silverfrond, type Genome } from '../botany/genome'
 import { exhibit, type PlantName } from '../botany/catalogue'
 import { specimen } from '../botany/specimen'
@@ -80,6 +82,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let follow: T.Object3D | undefined
   const target = new T.Vector3()
   let comparison: PlantName | undefined
+  let studyName: PlantName | undefined
   let isFern = false
   let mode: Light = 'Forest'
   let angle = 0, tilt = 0, zoom = 1, height = 5, aspect = 1
@@ -101,6 +104,8 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (study) {
       const span = (!isFern && !comparison) || comparison === 'Moonveil' ? 6.05 : 4.93
       height = Math.max(span / Math.max(0.46, 1 - 247 / h), 4.35 / aspect)
+      // Keep the entire leaf between the recipe tabs and expanded trait controls.
+      if (comparison === 'Leaf study') height = Math.max(height, 5.3 / Math.max(0.42, 1 - 348 / h))
       studyOffset = -height * Math.min(0.1, 49 / h)
     }
     const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt(2000000 / (w * h)))
@@ -115,7 +120,6 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     observer.observe(canvas)
     resize()
   } else {
-    specks.visible = false
     renderer.setSize(240, 240, false)
   }
 
@@ -151,6 +155,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       camera.position.set(focus.x, focus.y + (study ? studyOffset : aspect < 0.78 ? -height * 0.04 : 0), 10)
     }
     camera.position.applyQuaternion(camera.quaternion)
+    specks.visible = !!backdrop && mode !== 'Studio' && comparison !== 'Leaf study'
     specks.position.y = Math.sin(t * 0.16) * 0.48
     specks.rotation.z = Math.sin(t * 0.21) * 0.09
     grasses?.breeze(t)
@@ -229,7 +234,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   canvas.addEventListener('lostpointercapture', up)
   canvas.addEventListener('dblclick', reset)
   function clearPlant() {
-    comparison = undefined
+    comparison = studyName = undefined
     season = undefined
     if (!plant) return
     scene.remove(plant)
@@ -252,18 +257,19 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   return {
     reset,
     pause(value: boolean) { paused = value },
-    showPlant(name: PlantName, variant: number, day: number, thirst: number) {
-      const keepCamera = name === comparison
+    showPlant(name: PlantName, variant: number, day: number, thirst: number, program?: Program) {
+      const keepCamera = name === studyName
       const keepFollowing = keepCamera && !!follow
       clearPlant()
       follow = undefined
       study = { seek: () => {} }
       if (['Leaf study', 'Moonveil', 'Silverfrond', 'Daisies', 'Purple globe'].includes(name)) comparison = name
+      studyName = name
       isFern = name === 'Silverfrond'
       if (!keepCamera) reset()
       resize()
       plant = new T.Group()
-      plant.add(exhibit(name, variant, veins, intensity, study))
+      plant.add(exhibit(name, variant, veins, intensity, study, program))
       if (name !== 'Leaf study' && name !== 'Velvetmoss') plant.add(soil())
       study.seek(day, thirst)
       if (keepFollowing) trackCurl(true)
@@ -321,7 +327,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       }
       display(plant)
     },
-    showSeason(seed: number) {
+    showSeason(seed: number, programs: Programs = {}) {
       // Numbered plantings share the same ground, camera and meadow light.
       if (preview && plant) {
         plant.remove(preview.group)
@@ -330,15 +336,15 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
         clearPlant()
         study = follow = living = undefined
         gardenDetail = ''
-        garden = forestFloor()
+        garden = forestFloor(false, programs.Velvetmoss)
         season = { growMoss: garden.growMoss() }
-        grasses = whispergrass()
+        grasses = whispergrass(false, programs.Whispergrass)
         plant = new T.Group()
         plant.add(garden.group, grasses.grass)
         gardenTarget.set(0, -0.02, 0)
         reset()
       }
-      preview = fortnight(veins, intensity, planting(seed))
+      preview = fortnight(veins, intensity, planting(seed), programs)
       plant.add(preview.group)
       resize()
       display(plant)
@@ -381,6 +387,12 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       reset()
       shadow.needsUpdate = true
     },
+    shapeLeaf(recipe: LeafRecipe, silhouette: boolean, day: number) {
+      if (!study?.shapeLeaf) return
+      study.shapeLeaf(recipe, silhouette)
+      study.seek(day, 0)
+      shadow.needsUpdate = dirty = true
+    },
     seek(day: number, thirst: number) {
       if (!study) return
       study.seek(day, thirst)
@@ -397,7 +409,6 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       rim.intensity = sunny ? 2.45 : 1.35 * intensity.value
       fill.intensity = sunny ? 2.55 : 1.15 * intensity.value ** 2
       specks.material.opacity = sunny ? 0.19 : 0.48
-      specks.visible = mode !== 'Studio'
       if (backdrop) atmosphere(backdrop, mode, aspect)
       dirty = true
     },

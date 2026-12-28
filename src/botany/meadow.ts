@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { express, type Program, type Programs } from './program.ts'
 import { randomSequence } from './genome.ts'
 import { meadowStudy } from './meadowStudy.ts'
 import { daisyAt, type Study } from './growth.ts'
@@ -18,9 +19,9 @@ export const daisyColours = { Cream: cream, Honey: honey, Blue: cornflower, Rose
 // Feed a single low-resolution copy of each gallery plant through the
 // planting sites. Flexible surfaces share a vertex buffer. Repeated parts
 // of the flower head share a draw call, even across different bloom ages.
-function field(group: T.Group, globe: boolean, capacity: number) {
+function field(group: T.Group, globe: boolean, capacity: number, program?: Program) {
   const clock: Study = { seek() {} }
-  const model = meadowStudy(clock, globe ? undefined : 0xffffff, true)
+  const model = meadowStudy(clock, globe ? undefined : 0xffffff, true, program)
   const head = model.getObjectByName('Flower head')!
   const foliage = model.children.filter((o): o is T.Mesh<T.BufferGeometry, T.MeshLambertMaterial> => o instanceof T.Mesh)
   const vertices = capacity * foliage.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0)
@@ -115,7 +116,10 @@ function field(group: T.Group, globe: boolean, capacity: number) {
   }
 }
 
-export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting) {
+export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting, programs: Programs = {}) {
+  const form = express('Rosette', programs.Rosette)
+  const turn = 2.4 + form.spread
+  const extraLeaves = randomSequence((plot?.meadowSeed ?? 2199) ^ 127)
   const rand = randomSequence(plot?.meadowSeed ?? 2199)
   const group = new T.Group()
   group.name = 'Meadow'
@@ -124,7 +128,7 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
   const path = new T.CubicBezierCurve3(new T.Vector3(), new T.Vector3(0, 0.67, 0.26),
     new T.Vector3(0, 1.21, 0.61), new T.Vector3(0, 0.87, 1))
   const geometry = blade((t, x) => {
-    const width = 0.084 * sin(PI*t)**0.86
+    const width = form.width * form.outline(t, sample ? 28 : 9) * 0.084 * sin(PI*t)**0.86
     const tangent = path.getTangent(t)
     const fold = width * (Math.abs(x)*0.43 + x*0.4*sin(5*t))
     return path.getPoint(t).add(new T.Vector3(x*width, tangent.z*fold, -tangent.y*fold))
@@ -138,16 +142,16 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
     colours.push(value, value, value)
   }
   geometry.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
-  const { leaves: rosettes, unfold } = unfoldingInstances(geometry, path, material, sample ? 11 : 75*11)
+  const { leaves: rosettes, unfold } = unfoldingInstances(geometry, path, material, (sample ? 1 : 75)*form.count)
   rosettes.name = 'Rosettes'
   rosettes.count = 0
   if (plot) rosettes.setColorAt(0, new T.Color())
   group.add(rosettes)
-  function rosette(at: T.Vector3, angle: number, w: number, h: number, d: number, colour: T.Color, progress: number) {
+  function rosette(index: number, at: T.Vector3, angle: number, w: number, h: number, d: number, colour: T.Color, progress: number) {
     item.position.copy(at)
     item.rotation.set(0.35*(1-progress), angle, 0, 'YXZ')
-    unfold(rosettes.count, progress)
-    item.scale.set(w, h, d)
+    unfold(rosettes.count, form.open(progress))
+    item.scale.set(w, h*form.length*(1+form.lift), d*form.length).multiplyScalar(form.size(index))
     item.updateMatrix()
     rosettes.setMatrixAt(rosettes.count, item.matrix)
     rosettes.setColorAt(rosettes.count++, colour)
@@ -156,15 +160,15 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
 
   if (sample) {
     const centre = new T.Vector3()
-    const blades = Array.from({ length: 11 }, () => ({
+    const blades = Array.from({ length: form.count }, () => ({
       length: 0.75 + rand()*0.72, spread: 0.54 + rand()*0.66,
       green: new T.Color(0x244d38).lerp(new T.Color(0x90ae42), rand()*0.84),
     }))
     clock?.push(age => {
       rosettes.count = 0
       blades.forEach(({ length, spread, green }, j) => {
-        const progress = smoothstep(age, j*0.065 - 0.13, j*0.065 + 0.35)
-        if (progress) rosette(centre, j*2.4 + 0.32, length*1.36, length, length*spread, green, progress)
+        const progress = smoothstep(age, j*(0.65/(form.count-1)) - 0.13, j*(0.65/(form.count-1)) + 0.35)
+        if (progress) rosette(j, centre, j*turn + 0.32, length*1.36, length, length*spread, green, progress)
       })
       rosettes.morphTexture!.needsUpdate = true
       rosettes.instanceMatrix.needsUpdate = true
@@ -176,8 +180,8 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
 
     return group
   }
-  const globes = field(group, true, openings.length)
-  const daisies = field(group, false, 196)
+  const globes = field(group, true, openings.length, programs['Purple globe'])
+  const daisies = field(group, false, 196, programs.Daisies)
   const steps: MeadowStep[] = []
   let globeIndex = 0, daisyIndex = 0
   function sprig(x: number, z: number, y: number, radius: number, tint: number, globe = false) {
@@ -244,11 +248,15 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
   for (let i = 0; i < 75; i++) {
     const x = (rand()-0.5)*6.7, z = 2.54 + rand()*1.12
     const base = new T.Vector3(x, ground(x, z) - 0.04, z)
-    for (let j = 0; j < 11; j++) {
-      const length = (0.13 + rand()*0.38)*(Math.abs(x) < 0.52 ? 0.58 : 1)
-      const green = new T.Color(0x244d38).lerp(new T.Color(0x90ae42), rand()*0.84)
-      const depth = length * (0.52 + rand())
-      const place = (progress: number) => rosette(base, j*2.4+x, length*(1.08+0.38*sin(x*12)), length, depth, green, progress)
+    // Consume the founder's eleven leaf samples at every site so an edit
+    // cannot move the rest of the patch. Extra leaves have their own stream.
+    for (let j = 0; j < Math.max(11, form.count); j++) {
+      const sampleLeaf = j < 11 ? rand : extraLeaves
+      const length = (0.13 + sampleLeaf()*0.38)*(Math.abs(x) < 0.52 ? 0.58 : 1)
+      const green = new T.Color(0x244d38).lerp(new T.Color(0x90ae42), sampleLeaf()*0.84)
+      const depth = length * (0.52 + sampleLeaf())
+      if (j >= form.count) continue
+      const place = (progress: number) => rosette(j, base, j*turn+x, length*(1.08+0.38*sin(x*12)), length, depth, green, progress)
       if (plot) {
         const birth = i % 13 + j * 1.4
         steps.push(day => {

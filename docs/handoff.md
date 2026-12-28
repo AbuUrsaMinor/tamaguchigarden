@@ -1,12 +1,50 @@
 # Continue Tamaguchi Garden
 
-27 December 2026 · The growth changes below are in the local checkout. The phone link still serves the [25 December build](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/4de96dc) with the save compatibility fix.
+28 December 2026 · The growth changes below are in the local checkout. The phone link still serves the [25 December build](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/4de96dc) with the save compatibility fix.
 
 [Open the living garden](https://abuursaminor.github.io/tamaguchigarden/?living) · [See the controls](../README.md) · [Run, test and publish](engineering.md) · [Read the roadmap](plan.md)
 
 ![The first day of a living clearing in portrait orientation](living-garden.png)
 
 ## Where we left off
+
+**Customer decision, 27 December.** Start with a shared leaf model. Preserve the craftsmanship and growth behaviour from the current plants. The agreed order within [priority 3](plan.md#one-growing-leaf) is leaves, stems, flowers, inheritance, then rebuilding the existing families.
+
+**Customer feedback.** The customer approved the corrected vein junctions. Clover had the right general shape but the veins looked too pronounced. They shared photographs of clover, oak, maple and holly, plus a mixed foliage sheet. They liked the first surface revision and shared willow, lilac, walnut and ginkgo photographs. The final reference set shows a fern, grass, Monstera and a succulent rosette.
+
+**Latest local revision, 28 December.** Start at `?gallery=leaf&leaf=fern`. Compare the [four portraits at phone size](leaf-review/fern-to-succulent.png) and [growth stages](leaf-laboratory.md#fern-grass-monstera-and-succulent). Fern has lobed leaflets that unroll from the existing coil. Grass and succulent each study one blade and have a **Strands** control. Monstera has three offset windows and curved splits. All twelve studies now use the shared surface controls.
+
+**Second local surface revision, 28 December.** Start at `?gallery=leaf&leaf=willow`. Compare [the four new portraits and close-ups](leaf-laboratory.md#willow-lilac-walnut-and-ginkgo). Willow and lilac share a fine vein network with different spacing. Walnut now has four pairs of folded leaflets plus a terminal leaflet. Ginkgo has a softer fan with an off-centre notch and a **Fan veins** control. These are individual studies. No change to garden plants or saves.
+
+**First local surface revision, 28 December.** Start with `?gallery=leaf&leaf=clover`. Compare [the previous clover](leaf-review/clover-before.png) with [the revision](leaf-review/clover.png). The [four surface studies](leaf-laboratory.md#surface-study) use different pigment, relief, vein contrast and sheen. Under **Shape**, change **Side veins**, **Mottling** or **Sheen** on these leaves. **Crescent** is specific to clover. The controls affect the selected lab leaf. The mixed sheet guides variety across the collection. No photographs are embedded.
+
+**Local leaf study, 28 December.** Choose **Plants → Leaf study**, then use the arrows or tap the name. Direct entries include `?gallery=leaf&leaf=maple` and `?gallery=leaf&leaf=grass`. [The nine new portraits](leaf-laboratory.md#nine-more-leaves) complete the planned set of twelve. Maple and ginkgo open as fans. Holly has adjustable spine size. Clover and walnut repeat the same leaflet at different joints. Fern uses Silverfrond’s coil. Grass extends from the base. Monstera has three through-holes, and the succulent thickens between its two surfaces. **Moonveil** still opens the original paired comparison. All edits are temporary. Daily simulation, existing plant programs and saves are unchanged.
+
+**Checks.** Lint, application type check, 81 passing tests, production build and the same 100-garden observation through day 1,095. Inspected mature poses, unfolding, silhouettes, selected side views and shape controls in isolated desktop Chromium with software WebGL at 390 × 844 and 320 × 640. After a mottling edit, reset restored the specimen pixels for all four new studies at 320 × 640. One initial browser session disconnected during a style switch. The four styles loaded together on replay. No deployment.
+
+**Suggested review.** Check the fern coil, the sweep of the grass tip, the thickness of the succulent and the separation between the Monstera openings and outer cuts. The number of openings stays fixed during growth. These individual models still need review on a physical phone and a lighter representation for a crowded garden. Phase B in [the plan](plan.md#one-growing-leaf) covers stems.
+
+## Moonveil genetics review
+
+**Customer feedback on DNA.** On Moonveil the customer mainly saw petals change. Mutation, subdivision and grafts all felt too subtle.
+
+**Local revision.** Moonveil now inherits a shoot and foliage pattern alongside its flower. Compare [the founder](moonveil-founder.png), [one mutation](moonveil-mutation.png) and the [same mutation with Silverfrond foliage](moonveil-foliage.png). Inspect [the leaves at day 22](moonveil-grafted-stem.png). Reset and use **Fractal +** twice to grow [seven blooms](moonveil-forks.png). See [the growth program notes](speculative-botany.md#moonveil). The other eight plants supply donor instructions. Moonveil is the first host with a dedicated foliage graft. No changes to saved genomes or daily rules.
+
+**Checks and pending review.** Lint, type check, 62 tests including graft isolation and shoot attachments, production build and unchanged founder geometry across all 17 variant combinations. Compared Moonveil in isolated desktop Chromium at 390 × 844. Physical phone performance and the look of the new branches await review. No deployment.
+
+## First genetics pass
+
+**Customer feedback, 27 December.** The customer wants a reusable genetic tree for every species, with instructions that can be copied from one tree into another. They encouraged fractal growth and asked for a reversible checkpoint before work began.
+
+**Local build for item 3.** Commit `2998f8a` records the nine studies and garden before genetics. The local working tree adds [growth programs](speculative-botany.md#growth-programs-in-the-laboratory) to all nine species. Open a portrait, tap **DNA** and try **Mutate**, **Fractal +** or a donor and **Graft**. Compare [Sapling](dna-sapling.png) with [one](dna-forks.png) and [two](dna-forks-twice.png) extra fork levels. Compare [Daisies](dna-daisy.png) with [the first mutation](dna-mutant.png) and [a Dewcap side branch](dna-graft.png). See the [controls](../README.md#plant-dna) for the graft choices.
+
+**Scope.** The laboratory keeps the current program and undo history per species while switching between Plants and Garden. Reloading or entering the separate editor discards experiments. The grid retains the original portraits. Version 1 editor specimens, daily reproduction, climate, calendar and storage formats are unchanged. No push or deployment.
+
+**Checks.** Node 22.20, lint, app type check, all 60 tests, production build and the same [100-garden results](unattended.md). Compared visible vertex positions, object transforms, instance matrices and morph weights against the checkpoint at every named stage and portrait age for all 17 variant combinations. All matched. In isolated desktop Chromium with SwiftShader, checked the tree and daisy at 390 × 844 and Dewcap at 320 × 640. An initial longer run disconnected after the tree. Separate runs passed. Undo restored the same tree image pixel for pixel. The graft remained after visiting Garden and returning. Local storage and IndexedDB were empty.
+
+**Suggested review.** Try the two comparisons above, especially the density of the final blossom canopy. Check actual phone performance at depth three. Cross-species grafts copy growth instructions by hand. Automatic pollination and fertility rules for the new programs still need design.
+
+## Previous growth review
 
 **Customer feedback, 27 December.** The customer confirmed that all nine plants appeared after a reload and asked to continue. This closes the missing-portraits question. The new motions below are awaiting review.
 

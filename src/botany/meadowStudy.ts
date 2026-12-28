@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { express, type Program, type Expression } from './program.ts'
 import { daisyAt, globeAt, type Study } from './growth.ts'
 import { blade, stalk } from './surfaces.ts'
 import { unfolding } from './unfoldLeaf.ts'
@@ -16,12 +17,12 @@ function surface(colour: number, vertexColors = false) {
 
 // Keep the small garden instances cheap. These surfaces are for one plant
 // at inspection distance, using the same leaf hinges as the Moonveil study.
-function basalLeaves(plant: T.Group, globe: boolean, distant: boolean) {
+function basalLeaves(plant: T.Group, globe: boolean, distant: boolean, form: Expression) {
   const count = globe ? 7 : 10
   const leaves = Array.from({ length: count }, (_, i) => {
     const rank = i / (count - 1)
-    const reach = 1.18 - rank * 0.53 + 0.13 * sin(i * 5)
-    const height = globe ? 1.03 + rank * 0.92 : 0.19 + rank * 0.41
+    const reach = (1.18 - rank * 0.53 + 0.13 * sin(i * 5)) * (1 + form.spread*0.68)
+    const height = (globe ? 1.03 + rank * 0.92 : 0.19 + rank * 0.41) * (1 + form.lift)
     const path = new T.CubicBezierCurve3(new V(), new V(0, height * 0.51, 0.06),
       new V(0, height * 1.38, reach * 0.54), new V(0, height * (globe ? 0.77 : 0.64), reach))
     const geo = blade((t, x) => {
@@ -63,11 +64,12 @@ function basalLeaves(plant: T.Group, globe: boolean, distant: boolean) {
   return (day: number, dry: number) => leaves.forEach(move => move(day, dry))
 }
 
-export function meadowStudy(clock: Study, colour?: number, distant = false) {
+export function meadowStudy(clock: Study, colour?: number, distant = false, program?: Program) {
   const plant = new T.Group()
   plant.position.y = -1.72
   const globe = colour === undefined
-  const leaves = basalLeaves(plant, globe, distant)
+  const form = express(globe ? 'Purple globe' : 'Daisies', program)
+  const leaves = basalLeaves(plant, globe, distant, form)
   const path = new T.CatmullRomCurve3(globe
     ? [new V(), new V(0.13, 0.92, 0.03), new V(0.22, 1.93, 0.1), new V(0.13, 2.85, 0)]
     : [new V(), new V(-0.15, 0.69, -0.02), new V(-0.22, 1.53, 0.07), new V(-0.15, 2.23, 0)])
@@ -82,7 +84,7 @@ export function meadowStudy(clock: Study, colour?: number, distant = false) {
   const head = new T.Group()
   head.name = 'Flower head'
   plant.add(stem, head)
-  const flower = globe ? umbel(head, distant) : daisy(head, colour, distant)
+  const flower = globe ? umbel(head, distant, form) : daisy(head, colour, distant, form)
   clock.seek = day => {
     const { bud, height, dry } = globe ? globeAt(day - 4) : daisyAt(day, 0)
     leaves(day, dry)
@@ -156,19 +158,19 @@ function instances(parent: T.Group, name: string, geo: T.BufferGeometry, count: 
   }
 }
 
-function daisy(head: T.Group, pigment: number, distant: boolean) {
+function daisy(head: T.Group, pigment: number, distant: boolean, form: Expression) {
   const sepals = cover(head, false, distant)
   const centre = new T.Mesh(new T.SphereGeometry(1, distant ? 8 : 28, distant ? 5 : 16), surface(0xe29216))
   centre.name = 'disc'
   head.add(centre)
   const grains = !distant && instances(head, 'Disc florets', new T.IcosahedronGeometry(1, 0), 138)
   const petal = blade((t, x) => {
-    const w = 0.118 * (0.25 + 0.75 * sin(PI * t ** 1.57) ** 0.45)
+    const w = form.width * form.outline(t, distant ? 4 : 24) * 0.118 * (0.25 + 0.75 * sin(PI * t ** 1.57) ** 0.45)
     const notch = (0.031 * x * x + 0.012 * cos(3 * PI * x)) * t ** 6
     const fluting = 0.005 * cos(3 * PI * x) + 0.033 * x * x
-    return new V(x * w, fluting * sin(PI * t) + 0.074 * t * t - 0.042 * sin(t * PI), 0.79 * t - notch)
+    return new V(x * w, fluting * sin(PI * t) + 0.074 * t * t - 0.042 * sin(t * PI), form.length * 0.79 * t - notch)
   }, distant ? 2 : 12, distant ? 4 : 24)
-  const rays = instances(head, 'Ray petals', petal, 26)
+  const rays = instances(head, 'Ray petals', petal, form.count)
   const seed = new T.Color(0x724926)
   const inverse = new T.Quaternion()
   const fall = new V()
@@ -190,16 +192,16 @@ function daisy(head: T.Group, pigment: number, distant: boolean) {
     })
     rays((i, item, tint) => {
       const inner = i % 2
-      const angle = 2 * PI * i / 26 + 0.043 * sin(i * 9)
+      const angle = 2 * PI * i / form.count + 0.043 * sin(i * 9)
       const lag = inner * 0.18 + 0.052 * (1 + sin(i * 2))
-      const spread = smoothstep(open, lag, 0.72 + lag)
+      const spread = form.open(smoothstep(open, lag, 0.72 + lag))
       const drop = 0.5 + 0.5 * sin(i * 3)
       const shed = smoothstep(dry, 0.38 + 0.49 * drop, 0.79 + 0.21 * drop)
       item.position.set(sin(angle), 0, cos(angle)).multiplyScalar(radius * 0.78)
       item.position.y = radius * (0.18 + 0.13 * inner)
       item.rotation.set(lerp(-1.64, -0.02 - 0.21 * inner + 0.11 * sin(i * 7), spread) + dry * (1.25 + 0.25 * sin(i)),
         angle, 0.13 * sin(i * 3), 'YXZ')
-      const length = lerp(0.37, 1 - inner * 0.13 + 0.046 * sin(i * 4), smoothstep(open, 0, 0.62 + lag))
+      const length = lerp(0.37, form.size(i) * (1 - inner * 0.13 + 0.046 * sin(i * 4)), smoothstep(open, 0, 0.62 + lag))
       // Shed in a staggered sequence. Falling rays move down in world
       // space even though their original sockets tilt with the flower.
       if (shed) {
@@ -216,22 +218,22 @@ function daisy(head: T.Group, pigment: number, distant: boolean) {
 
 // The globe assembles from separate stalks. Each small flower rides its
 // own tip and opens there, with the upper ones leading the lower ring.
-function umbel(head: T.Group, distant: boolean) {
+function umbel(head: T.Group, distant: boolean, form: Expression) {
   const sheath = cover(head, true, distant)
-  const count = 232
+  const count = form.count
   const violet = new T.Color(0x73335e)
   const direction = new V()
   const stalks = instances(head, 'Spokes', new T.CylinderGeometry(0.0037, 0.006, 1, 5).translate(0, 0.5, 0), count)
   const stars = instances(head, 'Florets', blade((t, x) => {
     const angle = x * PI
-    const r = t * (0.033 + 0.046 * cos(3 * angle) ** 6)
+    const r = t * form.width * form.outline((x+1)/2, distant ? 12 : 36) * (0.033 + 0.046 * cos(3 * angle) ** 6)
     return new V(r * cos(angle), t * (0.031 + r * 0.47), r * sin(angle))
   }, distant ? 12 : 36, distant ? 1 : 3), count)
   const flowers = Array.from({ length: count }, (_, i) => {
     const polar = Math.acos(2 * (i + 0.5) / count - 1)
     return {
       polar, lag: polar * 0.35 + 0.22 * (1 + sin(i * 7)),
-      length: 0.54 + 0.035 * sin(13 * i), tip: new V(),
+      length: form.size(i) * form.length * (0.54 + 0.035 * sin(13 * i)), tip: new V(),
       pigment: new T.Color(0x962d9e).lerp(new T.Color(0xf19bd8), 0.42 + 0.33 * sin(i * 12)),
     }
   })
@@ -241,7 +243,7 @@ function umbel(head: T.Group, distant: boolean) {
     sheath(bud, split, dry)
     stalks((i, item, tint) => {
       const { polar, lag, tip, length } = flowers[i]
-      const fan = smoothstep(day, 3.76 + lag, 5.14 + lag)
+      const fan = form.open(smoothstep(day, 3.76 + lag, 5.14 + lag))
       const angle = polar * (0.052 + 0.948 * fan)
       tip.set(cos(i * turn) * sin(angle), cos(angle), sin(i * turn) * sin(angle))
       item.quaternion.setFromUnitVectors(up, tip)

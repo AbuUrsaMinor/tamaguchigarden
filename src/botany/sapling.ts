@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { express, type Expression, type Program } from './program.ts'
 import { ground } from './forestFloor.ts'
 import { randomSequence } from './genome.ts'
 import { blade, stalk } from './surfaces.ts'
@@ -7,13 +8,13 @@ import { unfoldingInstances } from './unfoldLeaf.ts'
 const V = T.Vector3
 const { smoothstep, clamp, lerp } = T.MathUtils
 
-function foliage() {
+function foliage(form: Expression, capacity: number) {
   const path = new T.CubicBezierCurve3(new V(), new V(0.35, 0.14, 0),
     new V(0.71, 0.19, 0.04), new V(1, -0.13, 0.01))
   const leaf = blade((t, x) => {
     const u = Math.max(0, (t - 0.12) / 0.88)
     const w = 0.014 * (1 - t) + Math.sin(u * Math.PI) ** 0.81 * (0.31 + 0.011 * Math.cos(u * 57))
-    return path.getPoint(t).add(new V(0, Math.abs(x) * w * (0.28 + 0.07*Math.sin(16*t)), -x*w))
+    return path.getPoint(t).add(new V(0, Math.abs(x) * w * (0.28 + 0.07*Math.sin(16*t)), -x*w*form.width*form.outline(t, 18)))
   }, 4, 18)
   const colours = []
   const uv = leaf.attributes.uv
@@ -24,21 +25,28 @@ function foliage() {
   }
   leaf.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: 0x091806 })
-  const { leaves, unfold } = unfoldingInstances(leaf, path, material, 256)
+  const { leaves, unfold } = unfoldingInstances(leaf, path, material, capacity)
   leaves.name = 'Sapling leaves'
   return { leaves, unfold }
 }
 
 // Each shoot extends from a fixed node once the parent has reached it.
 // The first fork forms low down. Higher branches and their leaves come later.
-export function sapling() {
+export function sapling(program?: Program) {
+  const form = express('Sapling', program)
+  // The trunk carries three twigs per branch. Each extra generation
+  // bifurcates the tips, retaining the attachment and the parent's heading.
+  const terminal = 1 + form.levels
+  const tips = form.count * 3 * 2 ** (terminal - 2)
+  const flowerBudget = tips * 3
+  const leafBudget = 7 + form.count*7 + (2*tips - form.count*3)*8
   const rand = randomSequence(331)
   const tree = new T.Group()
   tree.name = 'Sapling'
   tree.position.set(0.13, ground(0.13, -2.15) - 0.06, -2.15)
   const bark = new T.MeshLambertMaterial({ vertexColors: true })
   const steps: ((age: number) => void)[] = []
-  const { leaves, unfold } = foliage()
+  const { leaves, unfold } = foliage(form, leafBudget)
   tree.add(leaves)
   const tint = new T.Color()
   const shootGreen = new T.Color(0x9eae50)
@@ -49,9 +57,9 @@ export function sapling() {
   const blossomRand = randomSequence(235)
   const petal = blade((t, x) => new V(t, t*t*0.35 + x*x*0.14,
     x*Math.sin(Math.PI*t)**0.55*(0.29 + 0.53*t)), 4, 6)
-  const petals = new T.InstancedMesh(petal, new T.MeshLambertMaterial({ side: T.DoubleSide }), 400)
+  const petals = new T.InstancedMesh(petal, new T.MeshLambertMaterial({ side: T.DoubleSide }), flowerBudget*5)
   const hearts = new T.InstancedMesh(new T.SphereGeometry(0.25, 7, 5),
-    new T.MeshLambertMaterial({ color: 0xffaf3f }), 80)
+    new T.MeshLambertMaterial({ color: 0xffaf3f }), flowerBudget)
   petals.name = 'Sapling petals'
   hearts.name = 'Blossom centres'
   tree.add(petals, hearts)
@@ -75,7 +83,7 @@ export function sapling() {
       item.updateMatrix()
       hearts.setMatrixAt(index, item.matrix)
       for (let i = 0; i < 5; i++) {
-        const release = smoothstep(spread, i*0.045, 0.82+i*0.045)
+        const release = form.open(smoothstep(spread, i*0.045, 0.82+i*0.045))
         item.rotation.set(0, i*2*Math.PI/5, lerp(1.38, -0.09, release), 'YZX')
         item.quaternion.premultiply(direction)
         item.scale.set(size*bud*(0.78+0.22*release), size*bud, size*bud*(0.54+0.46*release))
@@ -91,7 +99,7 @@ export function sapling() {
       delta.clone().multiplyScalar(0.43).add(new V(-0.15, -0.07, 0.08).multiplyScalar(delta.length()*0.43)),
       delta.clone().multiplyScalar(0.74).add(new V(0.04, 0.04, -0.035)), delta])
     const wood = new T.Mesh(stalk(curve, size, 0.72, [], 0.8, depth ? 9 : 32), bark)
-    wood.name = ['Trunk', 'Branch', 'Twig'][depth]
+    wood.name = ['Trunk', 'Branch', 'Twig'][depth] ?? 'Fork'
     wood.position.copy(base)
     tree.add(wood)
     // Progress is linear along the path. Rebuild only the growing tip's
@@ -128,19 +136,22 @@ export function sapling() {
       }
       positions.needsUpdate = colours.needsUpdate = true
     })
-    const forks = depth === 0 ? [0.46, 0.541, 0.622, 0.703, 0.784, 0.865, 0.946]
-      : depth === 1 ? [0.32, 0.56, 0.8] : []
+    const forks = depth === 0 ? Array.from({ length: form.count }, (_, i) => (460 + 486*i/(form.count-1))/1000)
+      : depth === 1 ? [0.32, 0.56, 0.8] : depth < terminal ? [0.39, 0.76] : []
     const heading = Math.atan2(delta.z, delta.x)
-    const forkAngle = (i: number) => i*2.4 + (depth ? heading + 1.4 : 0.35)
+    const fork = form.forks[depth - 2]
+    const forkAngle = (i: number) => fork ? heading + (i ? 1 : -1)*(fork.angle + form.spread*0.45)
+      : i*2.4 + (depth ? heading + 1.4 : 0.35)
     forks.forEach((t, i) => {
       const node = curve.getPointAt(t).add(base)
       const angle = forkAngle(i)
-      const reach = depth ? 0.21 + rand()*0.15 : 1.16 - 0.104*i
-      const rise = depth ? 0.16 + rand()*0.2 : 0.69 + rand()*0.36 - 0.057*i
+      const rank = i*6/(form.count-1)
+      const reach = fork ? delta.length()*fork.ratio : (depth ? 0.21 + rand()*0.15 : 1.16 - 0.104*rank) * (1+form.spread*0.79)
+      const rise = fork ? delta.y*fork.ratio : (depth ? 0.16 + rand()*0.2 : 0.69 + rand()*0.36 - 0.057*rank) * (1+form.lift)
       const end = node.clone().add(new V(Math.cos(angle)*reach, rise, Math.sin(angle)*reach*0.64))
-      shoot(node, end, size*0.5, start + t*duration + 0.01, depth ? 0.115 : 0.224, depth+1)
+      shoot(node, end, size*0.5, start + t*duration + 0.01, depth > 1 ? duration*0.6 : depth ? 0.115 : 0.224, depth+1)
     })
-    if (depth === 2) {
+    if (depth === terminal) {
       for (const t of [0.42, 0.73, 1]) {
         const birth = Math.max(start + duration*t, 0.808 + 0.095*blossomRand())
         blossom(curve.getPointAt(t).add(base), birth)
@@ -154,10 +165,10 @@ export function sapling() {
     nodes.forEach((t, i) => {
       const pair = !depth && i < 2
       const slot = used++
-      const fork = forks.indexOf(t)
-      const yaw = fork < 0 ? i*2.4 - heading : -forkAngle(fork)
+      const joint = forks.indexOf(t)
+      const yaw = joint < 0 ? i*2.4 - heading : -forkAngle(joint)
       const angle = pair ? 0.18 + i*Math.PI : yaw + rand()*0.38
-      const length = pair ? 0.32 : (depth === 0 ? 0.41 : depth === 1 ? 0.31 : 0.2) * (0.88 + rand()*0.34)
+      const length = pair ? 0.32 : form.length * 0.68**Math.max(0,depth-2) * (depth === 0 ? 0.41 : depth === 1 ? 0.31 : 0.2) * (0.88 + rand()*0.34)
       const pigment = new T.Color(0x41733b).lerp(new T.Color(0x91b146), rand()*0.79)
       const node = curve.getPointAt(t)
       const arrival = start + duration*t
@@ -180,7 +191,7 @@ export function sapling() {
       })
     })
   }
-  shoot(new V(), new V(0.29, 3.26, 0.1), 0.052, -0.032, 0.7, 0)
+  shoot(new V(), new V(0.29, 3.26, 0.1), 0.052, -0.032, 0.7 - (terminal-2)*0.062, 0)
   leaves.count = used
   hearts.count = flowers
   petals.count = flowers*5

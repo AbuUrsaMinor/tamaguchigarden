@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { express, type Program } from './program.ts'
 import { randomSequence } from './genome.ts'
 import { ground } from './forestFloor.ts'
 import { poses } from './surfaces.ts'
@@ -11,8 +12,10 @@ const { smoothstep, clamp, lerp } = T.MathUtils
 
 // One indexed mesh per clump. The centre vein and both edges follow the same
 // bending blade, with the old outer blades carrying more weight.
-export function whispergrass(single = false) {
+export function whispergrass(single = false, program?: Program) {
+  const form = express('Whispergrass', program)
   const rand = randomSequence(430)
+  const extraBlades = randomSequence(431)
   const grass = new T.Group()
   const steps: ((age: number) => void)[] = []
   grass.name = 'Whispergrass'
@@ -20,21 +23,26 @@ export function whispergrass(single = false) {
   const spring = new T.Color(0x91a849), shadow = new T.Color(0x102619)
   const straw = new T.Color(0xb59048)
   function clump(x: number, z: number, height: number, blades: number) {
+    const initial = blades
+    blades = Math.round(blades * form.count / 57)
     const positions: number[] = [], colours = [], indices = []
     const offset = rand() * tau
     const lightLevel = 1 - 0.85 * T.MathUtils.smoothstep(Math.hypot(x * 0.71, z - 0.45), 1.2, 3)
-    for (let i = 0; i < blades; i++) {
-      const a = i * 2.4 + rand() * 0.3
-      const r = Math.sqrt(rand()), sweep = r * 0.92 + 0.12
-      const length = height * (0.53 + rand() * 0.61)
-      const width = (single ? 1.28 : 1) * (0.008 + 0.016 * rand()) * (1.34 - r * 0.6)
-      const twist = (rand() - 0.5) * 2.07
-      const tone = (r > 0.82 && rand() < 0.29 ? straw : spring).clone().multiplyScalar(lightLevel * (0.32 + rand() * 0.46))
+    // Only the original blades draw from the stream shared with site placement.
+    for (let i = 0; i < Math.max(initial, blades); i++) {
+      const sample = i < initial ? rand : extraBlades
+      const a = i * 2.4 + sample() * 0.3
+      const r = Math.sqrt(sample()), sweep = r * (0.92 + form.spread) + 0.12
+      const length = height * form.size(i) * form.length * (0.53 + sample() * 0.61)
+      const width = (single ? 1.28 : 1) * (0.008 + 0.016 * sample()) * (1.34 - r * 0.6)
+      const twist = (sample() - 0.5) * 2.07
+      const tone = (r > 0.82 && sample() < 0.29 ? straw : spring).clone().multiplyScalar(lightLevel * (0.32 + sample() * 0.46))
+      if (i >= blades) continue
       for (let j = 0; j <= 9; j++) {
         const t = j / 9
         const reach = 0.11 * r + length * sweep * pow(t, 1.65)
         const y = length * t * (1 - 0.76 * sweep * t * t)
-        const w = width * (1.04 - t ** 1.72)
+        const w = width * form.width * form.outline(t, 9) * (1.04 - t ** 1.72)
         const c = shadow.clone().lerp(tone, t ** 0.86)
         for (const k of [-1, 0, 1]) {
           const b = a + t * twist
@@ -77,7 +85,7 @@ export function whispergrass(single = false) {
           const to = (i*10 + row)*3 + 1
           spine.fromArray(positions, from*3)
           if (t > ring) spine.lerp(point.fromArray(positions, (from+3)*3), t-ring)
-          const release = smoothstep(unfurl-row, 0, 1.5)
+          const release = form.open(smoothstep(unfurl-row, 0, 1.5))
           for (const side of [-1, 0, 1]) {
             point.fromArray(positions, (to+side)*3).lerp(spine, 1-release)
             pos.setXYZ(to+side, point.x, point.y, point.z)
@@ -106,6 +114,7 @@ export function whispergrass(single = false) {
   const strawMaterial = new T.MeshLambertMaterial({ color: 0x929354 })
   const husk = new T.MeshLambertMaterial({ color: 0xd8b16b })
   function ear(x: number, z: number, height: number, bend: number) {
+    height *= 1 + form.lift*0.65
     const bunch = new T.Group()
     bunch.position.set(x, ground(x, z) - 0.05, z)
     bunch.userData.phase = rand() * tau
@@ -164,7 +173,8 @@ export function whispergrass(single = false) {
   return { grass, breeze, seek: (age: number) => steps.forEach(step => step(age)) }
 }
 
-export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], single = false) {
+export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], single = false, program?: Program) {
+  const form = express('Dewcap', program)
   const cluster = new T.Group()
   cluster.name = 'Dewcap'
   const rand = randomSequence(850)
@@ -172,6 +182,10 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], sing
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: T.DoubleSide })
   const rim = new T.Color(0xffdeaa)
   function cap(x: number, z: number, height: number, radius: number, dome: number, lean: number) {
+    radius *= Math.sqrt(form.width)
+    dome *= form.length
+    height *= 1 + form.lift*0.68
+    lean *= 1 + form.spread*2
     const origin = new V(x, single ? 0 : ground(x, z) - 0.065, z)
     const neck = new V(x + lean, origin.y + height, z + rand() * 0.094)
     const stem = new T.CubicBezierCurve3(origin, origin.clone().add(new V(lean, height * 0.46, 0)),
@@ -198,10 +212,12 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], sing
     const pitch = hood.rotation.x
     const phase = rand() * tau
     const capColour = new T.Color(0x733738).lerp(new T.Color(0xd57036), rand() * 0.77)
-    const gills = 36
+    const gills = form.count
     // The top folds under at the rim. Alternate high and low radial ridges
     // beneath it so the gills cast fine shadows right up to the stem.
     const segments = gills * 4
+    // Sample the original cap skin by angle, independent of the gill count.
+    const specks = Array.from({ length: 18 * 145 }, rand)
     const geo = new T.PlaneGeometry(1, 1, segments, 28)
     const coords = geo.attributes.position
     const button = geo.clone(), spent = geo.clone()
@@ -213,8 +229,9 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], sing
       for (let k = 0; k <= segments; k++) {
         const a = k / segments * tau
         const wave = 0.064 * sin(a * 3 + phase) + 0.025 * cos(7 * a + phase) + 0.012 * sin(13 * a)
-        const ridge = (0.5 + 0.5 * cos(gills * a)) ** 2
-        const r = (under ? sin(PI * 0.53) * (1 - 0.89 * t) : sin(theta)) * (1 + wave * 0.54)
+        const ridge = (0.5 + 0.5 * cos(gills * a)) ** 2 * form.size(Math.round(k/4) % gills)
+        const scallop = 1 + (form.outline(k/segments, segments)-1)*0.51
+        const r = (under ? sin(PI * 0.53) * (1 - 0.89 * t) : sin(theta)) * (1 + wave * 0.54) * scallop
         const y = under ? -0.094 * dome + t * 0.28 - (0.048 + ridge * 0.14) * sin(t * PI)
           : dome * (cos(theta) - 0.28 * sin(theta) ** 2 * cos(theta))
         const index = row * (segments + 1) + k
@@ -228,7 +245,7 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], sing
         button.attributes.position.setXYZ(index, x*narrow, radius*(y - 0.76*edge**2), z*narrow)
         spent.attributes.position.setXYZ(index, x, radius*(y*0.52 + edge**3*(0.39+wave*3)), z)
         const c = under ? new T.Color(0xffd49f).multiplyScalar((0.89 + ridge * 1.23) * (1 - 0.84 * t))
-          : capColour.clone().lerp(rim, t ** 8).multiplyScalar(0.54 + 0.39 * ridge * t + 0.24 * rand() + 0.059 * sin(13 * a))
+          : capColour.clone().lerp(rim, t ** 8).multiplyScalar(0.54 + 0.39 * ridge * t + 0.24 * specks[row*145 + Math.round(144*k/segments)] + 0.059 * sin(13 * a))
         colours.push(c.r, c.g, c.b)
       }
     }
@@ -240,7 +257,7 @@ export function dewcaps(steps?: ((cap: Morning['caps'][number]) => void)[], sing
     hood.add(bell)
     steps?.push(({ height, width, fade }) => {
       stalkMesh.visible = hood.visible = height > 0
-      const spread = smoothstep(width, 0.49, 1)
+      const spread = form.open(smoothstep(width, 0.49, 1))
       const girth = Math.sqrt(height)
       stalkMesh.scale.set(girth, height, girth)
       stalkMesh.position.copy(origin).multiply(stalkMesh.scale).negate().add(origin)

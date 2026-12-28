@@ -1,5 +1,16 @@
 import * as T from 'three'
+import { leafSurface } from './leafSurface.ts'
+import type { LeafSurface } from '../botany/leafRecipe.ts'
 import { randomSequence, type Genome } from '../botany/genome.ts'
+
+// A stalk can pick up the vein pigment of its own blade.
+export function tintStalk(material: T.ShaderMaterial, surface?: LeafSurface) {
+  if (surface) {
+    material.defines.STUDY_STALK = 1
+    material.uniforms.stalkTint = { value: surface.vein }
+  }
+  return material
+}
 
 // Each organ ages independently but uses the same vein map and daylight.
 export function individual(material: T.ShaderMaterial) {
@@ -68,10 +79,17 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
       #include <common>
       #include <shadowmap_pars_vertex>
       #include <morphtarget_pars_vertex>
+      #ifdef STUDY_BLADE
+        attribute vec3 anatomy;
+        varying vec3 blade;
+      #endif
       varying vec2 coord;
       varying vec3 n, view;
       void main() {
         coord = uv;
+        #ifdef STUDY_BLADE
+          blade = anatomy;
+        #endif
         vec3 objectNormal = normal;
         vec3 transformed = position;
         #include <morphnormal_vertex>
@@ -90,12 +108,24 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
       #include <lights_pars_begin>
       #include <shadowmap_pars_fragment>
       #include <shadowmask_pars_fragment>
+      #ifdef STUDY_BLADE
+        varying vec3 blade;
+      #endif
       varying vec2 coord;
       varying vec3 n, view;
+      #ifdef STUDY_OUTLINE
+        uniform bool silhouette;
+      #endif
+      #ifdef STUDY_STALK
+        uniform vec3 stalkTint;
+      #endif
       uniform sampler2D veins;
       uniform bool stem, petal;
       uniform vec3 base, middle, tip, fernTone;
       uniform float glow, silk, light, decay;
+      #ifdef STUDY_SURFACE
+        ${leafSurface}
+      #endif
 
       // A height field in model units keeps fine veins visible from raking angles.
       vec3 bump(vec3 normal, float h) {
@@ -106,6 +136,12 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
         return normalize(normal - sign(det) * grad / (1. + length(grad)*2.));
       }
       void main() {
+        #ifdef STUDY_OUTLINE
+          if (silhouette) {
+            gl_FragColor = vec4(.93,.91,.77,1.);
+            return;
+          }
+        #endif
         vec3 N = normalize(n);
         if (N.z < 0.) N = -N;
         float t = coord.y;
@@ -118,9 +154,90 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
         float fork = t - .13*ax - .04*x*x;
         float lateral = pow(.5+.5*cos(59.69*fork+.48*sin(27.*t)),13.) * (1.-.6*ax);
         float fine = sin(t*233.+sin(x*42.)*3.+x*65.)*cos(x*94.+sin(t*84.)*4.);
+        #ifdef STUDY_BLADE
+          // Side ribs come from the same stations as the lobes. Keep the
+          // smaller forks and mottling from the garden's shared vein map.
+          #ifdef STUDY_NETWORK
+            // The laterals turn up towards the tip near the edge. The
+            // offset vanishes at the midrib, keeping each origin fixed.
+            float turn = .83*ax*ax + .12*ax*sin(3.9*blade.x + x*3.1);
+            float phase = blade.x - turn*smoothstep(1.,3.,blade.x)*(1.-smoothstep(.59,.96,t));
+          #else
+            float phase = blade.x - .155*sin(3.14*ax) + .022*sin(10.*ax) * sin(7.*blade.x);
+          #endif
+          float d = abs(fract(phase + .5) - .5);
+          float veinWidth = .006 + .017*(1.-ax) + .62*fwidth(phase);
+          rib = exp(-blade.y * (44.+46.*t));
+          // Let the side veins run into the rib. Only soften the overlap
+          // inside the raised rib, so a broad blade never opens a gap.
+          lateral = (1.-smoothstep(.0,veinWidth,d)) * (1.-.57*ax) * smoothstep(.2,.8,blade.x);
+          #ifndef STUDY_SURFACE
+            lateral *= 1.-.7*rib;
+          #endif
+          float forks = 8.*ax - 1.3*d + .22*sin(phase*5.2+ax*6.) - .65*sin(4.5*d);
+          float lines = 1.-smoothstep(.0,.09,abs(fract(forks+.5)-.5));
+          pattern = pattern*.55 + lines*.25*smoothstep(.04,.3,ax)*(1.-1.7*d);
+          #if defined(STUDY_FAN)
+            float ray = blade.x;
+            #ifdef STUDY_FORKS
+              // Pairs of daughter veins part at successive distances from the stalk.
+              for (int i = 0; i < 3; i++) {
+                float start = .12 + float(i)*.23;
+                float spread = .25*smoothstep(start, start+.18, t);
+                ray = 2.*(abs(fract(ray+.5)-.5) - spread);
+              }
+              float strand = abs(fract(ray+.5)-.5);
+              lateral = .81*(1.-smoothstep(.0,.13+.37*fwidth(ray),strand));
+              lateral *= smoothstep(.04,.33,t);
+              rib = 0.;
+              pattern *= .1;
+            #else
+              float delta = abs(fract(ray+.5+.038*sin(8.*blade.y)*sin(ray*2.7))-.5);
+              float radial = blade.y;
+              float secondary = radial*(6.4 - 3.18*delta + .85*delta*delta) - .11*sin(16.*radial+4.*delta) + .065*sin(6.*ray);
+              float twig = abs(fract(secondary+.5)-.5);
+              lateral = (1.-smoothstep(.0,.044+.44*fwidth(secondary),twig))*(1.-2.*delta)*smoothstep(.08,.31,radial)*.72;
+              rib = .8*exp(-delta * (17. + 59.*t));
+              // Fine offshoots run between successive secondary veins.
+              float offshoot = delta*19.*radial - 1.52*twig + .2*sin(17.*ray+11.*radial);
+              float hair = abs(fract(offshoot+.5)-.5);
+              pattern = pattern*.37 + .31*(1.-smoothstep(.0,.08,hair))
+                *(1.-smoothstep(.15,.48,twig))*smoothstep(.025,.16,delta)*smoothstep(.08,.35,radial);
+            #endif
+            edge = 1. - smoothstep(.0,.025,min(1.-ax,1.-t));
+          #elif defined(STUDY_PINNAE)
+            rib = exp(-blade.y*(72.+80.*t));
+            lateral *= 1.-smoothstep(.28,1.15,fwidth(phase));
+            pattern *= .36;
+          #elif defined(STUDY_WINDOWS)
+            rib = exp(-blade.y*(23.+53.*t));
+            pattern *= .28;
+          #elif defined(STUDY_PARALLEL)
+            float line = abs(fract(blade.x+.5)-.5);
+            lateral = .64*(1.-smoothstep(.0,.105+.38*fwidth(blade.x),line));
+            pattern = .013*(fiber+1.);
+            rib = exp(-ax * 19.);
+          #elif defined(STUDY_WAX)
+            // The pale strands begin together at the narrow base and
+            // diverge as the blade fills out, fading before the point.
+            float strand = 3.65*ax + .09*sin(8.*t+4.*x)*ax;
+            float line = abs(fract(strand+.5)-.5);
+            lateral = (1.-smoothstep(0.,.066+.42*fwidth(strand),line))*smoothstep(.06,.25,t)
+              *(1.-smoothstep(.49,.95,t)) * smoothstep(.02,.19,ax);
+            rib = exp(-blade.y*28.)*(1.-smoothstep(.67,.97,t));
+            pattern *= .06;
+          #endif
+          fine += .54*sin(173.*t+6.*sin(x*21.))*sin(175.*x+7.*cos(44.*t));
+        #endif
         float ribs = sin(6.28318*(t*13.+1.2*coord.x)+.72*sin(30.*coord.x));
         float relief = stem ? .0012*ribs : petal ? .00031*fiber + .0013*pattern :
           (.006*lateral + .005*pattern + .009*rib + .00032*fine)*sin(3.14159*t);
+        #ifdef STUDY_SURFACE
+          vec3 grain = skinGrain(x,t);
+          lateral *= .91 + .09*grain.y;
+          relief = (.0035*lateral*surface.sideVeins + .002*pattern + .007*rib + .0028*grain.y)
+            *surface.relief + (.00018+.00018*surface.sheen)*grain.z;
+        #endif
         // Fade fine ridges as a fern leaflet shrinks to just a few pixels.
         bool fern = fernTone.z > 0.;
         float detail = 1. - smoothstep(.04,.45,fwidth(x));
@@ -141,6 +258,9 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
           // The same olive pigment runs through the stem, petiole and central rib.
           float mid = stem ? 1. : max(1.-smoothstep(.0,.25,t),rib);
           vec3 green = mix(vec3(.067,.234,.139),vec3(.29,.418,.166),mid);
+          #ifdef STUDY_STALK
+            green = mix(green,stalkTint,.53);
+          #endif
           green *= fern ? .69 + .51*sun + .15*back + .08*N.y
                         : .61 + .71*sun + .2*back + .1*N.y;
           if(stem) {
@@ -168,6 +288,14 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
             }
           }
           col = (green + vec3(.13,.135,.09)*spec + vec3(.07,.1,.06)*rim)*illumination*sky;
+          #ifdef STUDY_BLADE
+            #ifdef STUDY_SURFACE
+              col = leafColour(grain,x,t,rib,lateral,pattern,edge,sun,back,spec,rim)*illumination*sky;
+            #else
+              col += vec3(.15,.16,.07)*lateral + vec3(.23,.23,.09)*rib;
+            #endif
+            col = mix(col,vec3(.54,.65,.44),.43*(1.-smoothstep(-1.,0.,blade.z)));
+          #endif
           // Warm sun on thin blades, with deeper, cooler folds under the canopy.
           float daylight = smoothstep(1.14, 1.28, light);
           float exposure = (.25 + .42*sun + .18*back + .15*visibility) * (stem ? .48 : 1.);

@@ -11,7 +11,7 @@ Run these from the repository root. The root TypeScript project uses references,
 ```sh
 npm run lint
 node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
-node --experimental-strip-types --test tests/genome.test.mjs tests/growth.test.mjs tests/forestFloor.test.mjs tests/mornings.test.mjs tests/world.test.mjs
+node --experimental-strip-types --test tests/*.test.mjs
 node --experimental-strip-types tests/observe.mjs
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4183 --strictPort
@@ -19,7 +19,7 @@ npm run preview -- --host 127.0.0.1 --port 4183 --strictPort
 
 Open [the local production preview](http://127.0.0.1:4183/tamaguchigarden/?living) while preview is running. Use a disposable browser profile for migration, clock and cache experiments. Let the service worker activate online before testing an offline reload.
 
-The local laboratory build has 55 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
+The local laboratory build has 81 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
 
 ## Entry points and clocks
 
@@ -34,7 +34,7 @@ The local laboratory build has 55 passing tests. The observation script runs 100
 | `?gallery=daisies` and `?gallery=globe` (local) | [Meadow study](../src/botany/meadowStudy.ts) builds the close-ups and lightweight field versions. [Meadow](../src/botany/meadow.ts) batches the flexible leaves and stalks and instances repeated flower parts across the clearing. |
 | `?gallery=sapling` and `?gallery=rosette` | [Sapling](../src/botany/sapling.ts) and [meadow](../src/botany/meadow.ts) share [unfolding poses](../src/botany/unfoldLeaf.ts) through instanced morph targets. Check the texture weights as well as the instance matrices on rewind. |
 | `?gallery=dewcap`, `?gallery=whispergrass` and `?gallery=velvetmoss` | [Undergrowth](../src/botany/undergrowth.ts) handles bell opening and grass development. [Forest floor](../src/botany/forestFloor.ts) prepares a growth function for the main rock after selecting a moss habit. |
-| `?gallery=leaf` (local) | Opens the [leaf comparison](leaf-study.webp). Both blades use the same Moonveil geometry. The [study](../src/botany/leafStudy.ts) samples a single illustrative clock. Both studies use [the same blade deformation](../src/botany/unfoldLeaf.ts) from mature positions on each seek. |
+| `?gallery=leaf` (local) | [Leaf study](leaf-laboratory.md#local-review) uses [twelve recipes](../src/botany/leafRecipe.ts). Append `&leaf=maple` or `&leaf=grass` to select an initial style. The [closed blade grid](../src/botany/bladeStudy.ts) supports central ribs, [radial fans](../src/botany/fanBlade.ts), [basal growth](../src/botany/grassBlade.ts) and [openings](../src/botany/leafWindows.ts). [Compound leaves](../src/botany/compoundLeaf.ts) reuse individual blades and the fern coil. **Moonveil** opens the [paired study](../src/botany/leafStudy.ts). The selector keeps the illustrative age on changes. All twelve recipes use [surface traits](../src/rendering/leafSurface.ts) in the shared tissue shader. Willow, lilac and succulent use the optional fine vein network. Monstera window positions are signed gaps between adjacent lateral veins. Build a fresh grid if changing the window list. Pigment and network coordinates stay fixed during a seek. No storage or world clock is involved. |
 | `?clearing` (local) | Repeatable clearing with the founders. Toggle the bud and bloom, inspect the forest floor or compare lights. |
 | [?mornings](https://abuursaminor.github.io/tamaguchigarden/?mornings) | Fourteen authored mornings with a fixed population. Starts over on entry. The second Moonveil comes from mutation seed `699604986`. |
 | [?living](https://abuursaminor.github.io/tamaguchigarden/?living) | Persistent day 1 onward. **Field notes** shows the current state. One step per new local date, including missed dates. |
@@ -49,6 +49,7 @@ The forecast includes today at offset zero. Playback advances the display by 1, 
 | Concern | Files and responsibilities |
 | --- | --- |
 | App and controls | [App](../src/App.tsx) keeps the editor and older garden modes. [Laboratory](../src/Laboratory.tsx) switches between individual plants and a numbered garden. [Plant gallery](../src/PlantGallery.tsx), [Siblings](../src/Gallery.tsx), [Growth](../src/Growth.tsx) and [LivingGarden](../src/LivingGarden.tsx) handle the studies, field notes, clock refresh and playback. |
+| Laboratory DNA | [program](../src/botany/program.ts) defines the nine growth programs and their interpreter. [DNA controls](../src/Dna.tsx) edit copies in the laboratory. [The growth program notes](speculative-botany.md#growth-programs-in-the-laboratory) describe the graft slots. |
 | Inheritance and development | [genome](../src/botany/genome.ts) defines families, traits, seeded variation and crosses. [growth](../src/botany/growth.ts) samples organ poses. [unfurl](../src/botany/unfurl.ts) winds fern geometry. See [the design notes](speculative-botany.md). |
 | Plant geometry | [specimen](../src/botany/specimen.ts), [fern](../src/botany/fern.ts), [foliage](../src/botany/foliage.ts) and [surfaces](../src/botany/surfaces.ts) build stems, blades and flowers. |
 | Habitat and preview | [forestFloor](../src/botany/forestFloor.ts), [undergrowth](../src/botany/undergrowth.ts), [meadow](../src/botany/meadow.ts) and [sapling](../src/botany/sapling.ts) build the setting. [mornings](../src/botany/mornings.ts) supplies study timing and [fortnight](../src/botany/fortnight.ts) applies either the fourteen mornings or the lab season to a shared scene. |

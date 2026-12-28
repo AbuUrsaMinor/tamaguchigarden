@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { express, type Expression, type Program } from './program.ts'
 import { createNoise3D } from 'simplex-noise'
 import { randomSequence } from './genome.ts'
 
@@ -102,14 +103,16 @@ function root(points: number[][], width: number) {
 }
 
 // Small clusters have dark, overlapping bases and lighter pointed tips.
-function shoots() {
+function shoots(form: Expression) {
   const rand = randomSequence(504)
   const positions = [], colours = []
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.4, r = 0.28 + 0.56 * rand(), h = 1.48 - r + 0.36 * rand()
+  for (let i = 0; i < form.count; i++) {
+    const a = i * (2.4 + form.spread), r = 0.28 + 0.56 * rand()
+    const h = (1.48 - r + 0.36 * rand()) * form.size(i) * form.length * (1 + form.lift)
+    const width = 0.16 * form.width * form.outline(i/form.count, form.count)
     const offset = 0.21 * rand()
-    for (const [radius, y, side, tint] of [[offset, -0.28, 0, 0.27], [r * 0.64, h * 0.68, -0.16, 0.82],
-      [r, h, 0, 1.3], [offset, -0.28, 0, 0.27], [r, h, 0, 1.3], [r * 0.64, h * 0.68, 0.16, 0.75]]) {
+    for (const [radius, y, side, tint] of [[offset, -0.28, 0, 0.27], [r * 0.64, h * 0.68, -width, 0.82],
+      [r, h, 0, 1.3], [offset, -0.28, 0, 0.27], [r, h, 0, 1.3], [r * 0.64, h * 0.68, width, 0.75]]) {
       positions.push(radius * cos(a) - side * sin(a), y, radius * sin(a) + side * cos(a))
       colours.push(tint, tint, tint * 0.9)
     }
@@ -123,7 +126,7 @@ function shoots() {
 
 // Spread out from several pockets in the rock. The green film reaches a
 // spot before the upright tufts, whose feet stay on the same stone.
-function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.InstancedMesh, count: number) {
+function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.InstancedMesh, count: number, form: Expression) {
   const { position, color } = rock.attributes
   const covered = color.clone()
   const mature = carpet.instanceMatrix.array.slice(0, count*16)
@@ -146,7 +149,7 @@ function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.I
       for (let k = 3*i; k < 3*i+3; k++) color.array[k] = T.MathUtils.lerp(bare.array[k], covered.array[k], t)
     })
     shoots.forEach((start, i) => {
-      const t = smoothstep(age, start, start+0.15)
+      const t = form.open(smoothstep(age, start, start+0.15))
       matrix.fromArray(mature, i*16)
       const width = t * (1.45-0.45*t)
       carpet.setMatrixAt(i, matrix.scale(scale.set(width, t, width)))
@@ -158,12 +161,13 @@ function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.I
 
 // Moss follows the displaced stone, wood and soil. Keep the samples and
 // their neighbours fixed when comparing different habits in the laboratory.
-export function forestFloor(rockOnly = false) {
+export function forestFloor(rockOnly = false, program?: Program) {
   const group = new T.Group()
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const wood = substrate(true), mineral = substrate(false)
   const patches: ((form: MossForm) => void)[] = []
-  const carpet = new T.InstancedMesh(shoots(), material, 7800)
+  const moss = express('Velvetmoss', program)
+  const carpet = new T.InstancedMesh(shoots(moss), material, 7800)
   carpet.name = 'Velvetmoss'
   const tuft = new T.Object3D()
   let used = 0
@@ -237,7 +241,7 @@ export function forestFloor(rockOnly = false) {
       }
       if (mainRock) {
         const tuftCount = used
-        prepareGrowth = () => mossGrowth(geo, colour, carpet, tuftCount)
+        prepareGrowth = () => mossGrowth(geo, colour, carpet, tuftCount, moss)
       }
       position.needsUpdate = rgb.needsUpdate = true
       geo.computeVertexNormals()

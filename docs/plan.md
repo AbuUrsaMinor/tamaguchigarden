@@ -1,6 +1,6 @@
 # Tamaguchi Garden project plan
 
-Updated 27 December 2026 · Laboratory first
+Updated 28 December 2026 · In review · Twelve leaf forms
 
 See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
@@ -10,11 +10,11 @@ Our first big test is whether that moment works in one small patch of forest. Co
 
 ## Current priorities
 
-The customer set this order on 27 December 2026. Start with item 1. The earlier milestones below record development history.
+The customer set this order on 27 December 2026. Items 1 and 2 are in the local build. Item 3 is underway. The earlier milestones below record development history.
 
 1. **Simplify the laboratory.** Offer two choices, study one plant or watch plants grow together. Start with a sparse clearing, play through growth and decay, pause, rewind, change speed and try another planting.
 2. **Improve the remaining plants.** Review the sapling, moss, grass, rosettes and Dewcaps. Check how each adds new parts and ages.
-3. **Explore inheritance.** Develop genetic variation, mutation, hybrids and cross-pollination. Preserve the differences between individuals and their offspring.
+3. **Explore inheritance.** Start with [one growing leaf](#one-growing-leaf). Build a shared way to describe how organs develop, then use it to explore variation, mutation, hybrids and cross-pollination. The [nine existing studies](speculative-botany.md#growth-programs-in-the-laboratory) give us working examples to compare against.
 4. **Expand the plant catalogue.** Research plant categories and growth references on the web when this stage begins. Try roses, camellias, dandelions, rhubarb, raspberries, lilacs, forget-me-nots and clematis. Refine the existing approach with each new growth habit.
 5. **Improve rendering in groups.** Focus on the shadows that plants cast on one another.
 6. **Design biomes.** Keep woodland, pond, sunny, dry and volcanic settings in mind for later.
@@ -24,9 +24,39 @@ The customer set this order on 27 December 2026. Start with item 1. The earlier 
 10. **Add a seed bank and shop.** Find seeds and choose what to plant.
 11. **Collect and share seeds.** Harvest seeds from a garden and send a seed to a friend.
 
+## One growing leaf
+
+**Agreed direction, 27 December.** Start with leaves and carry forward the work on beautiful materials and believable growth. Pause individual species upgrades. A simple set of inherited instructions should explain how very different leaves take shape. The customer's two reference sheets show the range we want, from thin blades to broad, lobed and divided leaves.
+
+**Customer feedback.** The customer liked the first three leaves, flagged the side veins where they joined the central rib and approved the corrected junctions. They asked to continue methodically with maple, grass and other styles.
+
+**Local experiment, 28 December.** Under **Plants → Leaf study**, the name picker and arrows switch among [willow, lilac and white oak](leaf-laboratory.md#local-review), [nine additional forms](leaf-laboratory.md#nine-more-leaves) and the [Moonveil comparison](leaf-study.webp). All share an illustrative clock. The nine plants in the garden retain their existing growth programs.
+
+**Surface review, 28 December.** The customer found the veins too prominent on clover and supplied clover, oak, maple, holly and mixed foliage photographs. [Compare the first four surfaces](leaf-laboratory.md#surface-study) and their vein contrast, pigment and sheen under the same light. The customer liked this revision and supplied four more references.
+
+**Second surface study.** Compare [willow, lilac, walnut and ginkgo](leaf-laboratory.md#willow-lilac-walnut-and-ginkgo) at the same age. Check the density of the fine veins on willow and lilac, the spacing on walnut and the much lighter folds in ginkgo.
+
+**Final four references, 28 December.** The customer supplied fern, grass, Monstera and succulent photographs. [Compare the four studies](leaf-laboratory.md#fern-grass-monstera-and-succulent) under the same light. All twelve leaf recipes now have an initial surface study. The last two sets still await customer review.
+
+**Next review.** Start at **Unfold** and follow a maple vein from the stalk to its lobe. Compare the three clover leaflets with the nine on walnut and the much smaller divisions of a fern. Rewind the grass to follow its tip, inspect the openings in Monstera from both sides and turn the succulent edge-on. Judge the growth timing at phone size before using these forms on stems.
+
+See the [leaf laboratory research and study sequence](leaf-laboratory.md) for botanical photographs, development studies, game examples, the full twelve-leaf set and the parts of our code to reuse.
+
+### Roadmap for item 3
+
+| Phase | What to build | What to show before moving on |
+| --- | --- | --- |
+| A · Leaves · in review | Develop the outline, veins, surface, individual leaflets and opening motion from a shared recipe. Start with the three silhouettes above, then cover the full reference set. | A single rule change that can be followed from the folded leaf to maturity. A new combination that works without adding a species-specific drawing. |
+| B · Stems | Grow successive nodes and attach leaves and side shoots. Vary taper, thickness, stiffness, texture and branching. | The same leaf on a soft tubular shoot, a woody branch and a twisting stem. An old joint stays put as new growth extends beyond it. |
+| C · Flowers | Reuse the blade and fold controls for petals. Separate petal count, rings, symmetry and opening order from the arrangement of many flowers on a stem. | Four, five, six and twenty petals, then a cluster of small flowers. Keep Moonveil's late bud and opening motion as the benchmark. |
+| D · Inheritance | Try paired variants, linked traits, blending, dominance and hidden traits. Distinguish mutation, a deliberate laboratory graft and pollination between compatible parents. | Related siblings with visible differences, a hidden trait returning in a later generation and a foliage swap that preserves the bloom. |
+| E · Existing families | Express the nine studies with the shared instructions, one family at a time. Keep specialised motions and life cycles where needed. | Compare old and new at the same seed and ages, alone and in the garden. Check earlier saves and deterministic replay before switching over. |
+
+Keep the two laboratory views, the existing plants and the saved daily garden working throughout. The original eleven priorities still apply. The leaf references are studies of form within item 3. Adding whole new species remains item 4.
+
 ## What we have decided
 
-- **[Speculative botany](speculative-botany.md).** Keep the physics familiar and let unusual forms emerge through development and inheritance. Bring a reversible growth study forward into the laboratory to test the first two families before building the habitat.
+- **[Speculative botany](speculative-botany.md).** Keep the physics familiar and let unusual forms emerge through development and inheritance. Use the reversible growth studies to compare each new rule with the plants we know.
 
 - **A familiar view.** The garden opens at the same portrait viewpoint. Pinch to inspect details, peek around nearby leaves and return home easily. Roots, rocks and long-lived plants anchor the composition. Branches extending beyond the screen suggest a larger forest.
 - **Natural materials, imaginary organisms.** Start with convincing joints, surface relief, weight, soft shadows and restrained colour. Reserve strong glow, glass-like tissue and iridescence for occasional discoveries. Judge the silhouette at phone size and the craftsmanship up close.

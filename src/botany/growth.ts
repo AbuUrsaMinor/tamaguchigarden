@@ -1,3 +1,4 @@
+import type { LeafRecipe } from './leafRecipe.ts'
 import type { Family, Fern, Flower } from './genome'
 
 // Illustrative lab days. Sample absolute age so pausing, seeking and replaying
@@ -46,7 +47,7 @@ export function bractNodes(g: Flower) {
   return g.blooms > 1 ? [0.415] : [0.445, 0.547, 0.65, 0.755]
 }
 
-export function moonveilAt(g: Flower, day: number, thirst = 0) {
+export function moonveilAt(g: Flower, day: number, thirst = 0, delays?: number[]) {
   const age = Math.max(0, Math.min(day, lastDay))
   const nodes = moonveilNodes(g)
   const upper = bractNodes(g)
@@ -84,11 +85,11 @@ export function moonveilAt(g: Flower, day: number, thirst = 0) {
       droop: dry * 0.78 + thirst * (1 - dry) * 0.46,
     }
   })
-  const blooms = Array.from({ length: g.blooms }, (_, i) => {
+  const blooms = Array.from({ length: delays?.length ?? g.blooms }, (_, i) => {
     // Outer rings open before the inner whorl. A many-headed plant
     // invests in lateral shoots later than the terminal flower.
     // Late flowers share the final ripening window with earlier ones.
-    const t = age - i * 4 * (1 - ramp(age, 60, lastDay))
+    const t = age - (delays?.[i] ?? i * 4) * (1 - ramp(age, 60, lastDay))
     const dry = ramp(t, 51, 63)
     return {
       branch: ramp(t, 21, 32),
@@ -126,7 +127,10 @@ export function silverfrondAt(g: Fern, day: number, thirst = 0) {
 
 export type FlowerAge = ReturnType<typeof moonveilAt>
 export type FernAge = ReturnType<typeof silverfrondAt>
-export type Study = { seek: (day: number, thirst: number) => void }
+export type Study = {
+  seek: (day: number, thirst: number) => void
+  shapeLeaf?: (recipe: LeafRecipe, silhouette: boolean) => void
+}
 
 // Ages on the garden clock. A globe's age comes from the saved water-driven
 // cycle. Only the small meadow flowers use a repeating, staggered calendar.

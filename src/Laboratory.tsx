@@ -4,6 +4,8 @@ import { useStudyViewer } from './useStudyViewer'
 import { Modes, PlantGrid, Player } from './PlantGallery'
 import Growth from './Growth'
 import Icon from './Icon'
+import type { Experiments } from './Dna'
+import type { Program, Programs, Species } from './botany/program'
 import './Laboratory.css'
 
 function initialStudy() {
@@ -18,6 +20,17 @@ function initialStudy() {
 export default function Laboratory({ launch, edit }: { launch: boolean, edit: () => void }) {
   const [study, setStudy] = useState<PlantName | 'Garden' | undefined>(launch ? initialStudy : undefined)
   const [seed, setSeed] = useState(0)
+  const [history, setHistory] = useState<Partial<Record<Species, Program[]>>>({})
+  const programs = Object.fromEntries(Object.entries(history).map(([key, line]) => [key, line[line.length-1]]))
+  const lab: Experiments = {
+    plants: programs,
+    update(name, next) {
+      setHistory(old => ({ ...old, [name]: next ? [...(old[name] ?? []), next] : [] }))
+    },
+    undo(name) {
+      setHistory(old => ({ ...old, [name]: old[name]?.slice(0, -1) }))
+    },
+  }
   const gardenDay = useRef<number | undefined>(undefined)
   const plants = () => setStudy(undefined)
   const garden = () => setStudy('Garden')
@@ -28,9 +41,9 @@ export default function Laboratory({ launch, edit }: { launch: boolean, edit: ()
     window.addEventListener('keydown', back)
     return () => window.removeEventListener('keydown', back)
   }, [])
-  if (study === 'Garden') return <GardenPlayer seed={seed} change={setSeed} plants={plants} lastDay={gardenDay}/>
+  if (study === 'Garden') return <GardenPlayer programs={programs} seed={seed} change={setSeed} plants={plants} lastDay={gardenDay}/>
   if (study) return <main className="plant-view">
-    <Player name={study} change={setStudy} back={plants} garden={garden}/>
+    <Player name={study} change={setStudy} back={plants} garden={garden} lab={lab}/>
   </main>
 
   return <main className="laboratory">
@@ -38,13 +51,16 @@ export default function Laboratory({ launch, edit }: { launch: boolean, edit: ()
       <div className="lab-name"><Icon name="flower"/><h1>Tamaguchi Garden</h1></div>
       <Modes garden={garden}/>
       <PlantGrid choose={setStudy}/>
-      <button className="edit-link" onClick={edit}><Icon name="tune"/>Plant editor</button>
+      <div className="lab-links">
+        <button className="edit-link glass" onClick={() => setStudy('Leaf study')}><Icon name="fern"/>Leaf study</button>
+        <button className="edit-link" onClick={edit}><Icon name="tune"/>Plant editor</button>
+      </div>
     </div>
   </main>
 }
 
-function GardenPlayer({ seed, change, plants, lastDay }: {
-  seed: number, change: (seed: number) => void, plants: () => void,
+function GardenPlayer({ programs, seed, change, plants, lastDay }: {
+  programs: Programs, seed: number, change: (seed: number) => void, plants: () => void,
   lastDay: React.RefObject<number | undefined>
 }) {
   const { canvas, backdrop, view, unavailable } = useStudyViewer()
@@ -52,9 +68,9 @@ function GardenPlayer({ seed, change, plants, lastDay }: {
   const [initialDay] = useState(() => lastDay.current)
   useLayoutEffect(() => {
     view.current?.setLight('Daylight')
-    view.current?.showSeason(seed)
+    view.current?.showSeason(seed, programs)
     view.current?.seekSeason(lastDay.current ?? 0)
-  }, [seed, lastDay, view])
+  }, [seed, lastDay, view, programs])
   const seek = useCallback((day: number) => {
     lastDay.current = day
     view.current?.seekSeason(day)

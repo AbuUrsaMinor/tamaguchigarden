@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Programs } from './program.ts'
 import { moonveil, silverfrond, type Genome } from './genome.ts'
 import { ground } from './forestFloor.ts'
 import { morningAt, secondMoonveil, type Morning } from './mornings.ts'
@@ -10,11 +11,11 @@ import { sapling } from './sapling.ts'
 import type { Study } from './growth.ts'
 
 // Both timelines use the same anchored plants. Only the lab has a seeded planting.
-export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Planting) {
+export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Planting, programs: Programs = {}) {
   const group = new T.Group()
   function plant(genome: Genome, x: number, z: number, scale: number) {
     const clock: Study = { seek: () => {} }
-    const body = specimen(genome, veins, light, clock)
+    const body = specimen(genome, veins, light, clock, programs[genome.family])
     body.scale.multiplyScalar(scale)
     body.position.set(x, ground(x, z) + 1.72*body.scale.y - 0.04, z)
     group.add(body)
@@ -28,9 +29,9 @@ export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Pl
   const next = plant(plot?.second ?? secondMoonveil, 0.38 - offset, -0.26, 0.64)
   const fern = plant(plot?.fern ?? silverfrond, -0.89 + offset, 0, 0.86)
   const caps: ((cap: Morning['caps'][number]) => void)[] = []
-  const tree = sapling()
+  const tree = sapling(programs.Sapling)
   const meadowSteps: ((day: number, ages?: number[]) => void)[] = []
-  group.add(tree.tree, dewcaps(caps), meadow(meadowSteps, undefined, plot))
+  group.add(tree.tree, dewcaps(caps, false, programs.Dewcap), meadow(meadowSteps, undefined, plot, programs))
   function seek(day: number) {
     const state = plot ? seasonAt(day, plot) : morningAt(day)
     first.body.visible = state.standing

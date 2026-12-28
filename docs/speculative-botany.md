@@ -2,6 +2,44 @@
 
 **Design decision, 23 December 2026.** A visitor should be able to follow a stem, recognise where a leaf joins it and feel the weight of a bloom, even when the species could only exist in this garden. Let surprise come from development, ancestry and the places where plants meet. Keep convincing materials, gravity, light and scale. A rare oddity should still make sense up close.
 
+## Growth programs in the laboratory
+
+The studies below are our working baseline. The [next experiment](leaf-laboratory.md) takes a single leaf through development before we revisit the rest of the plant. See the [five phases of priority 3](plan.md#roadmap-for-item-3).
+
+### Moonveil
+
+| Founder | First mutation | Silverfrond foliage graft |
+| --- | --- | --- |
+| ![One pale flower](moonveil-founder.png) | ![Three pink blooms with four main leaves](moonveil-mutation.png) | ![The same blossoms with ten more deeply divided leaves](moonveil-foliage.png) |
+
+**Mutation** changes leaf number, width, reach, rise, lobing and the turn between successive pairs. It also changes bloom count, pigment and petal pattern. The seed leaves stay on the original sprouting schedule.
+
+**Foliage** copies the donor's leaf instructions into Moonveil. The [grafted stem](moonveil-grafted-stem.png) already looks different at day 22. The [full Silverfrond pattern](moonveil-pattern.png) also transfers flower colour, branching, petal form and opening pace. These cross-species traits are creative interpretations of each donor's growth habit. The foliage slot is currently available on Moonveil.
+
+**Fractal +** adds pairs of flowering shoots. A single bloom becomes three, then seven. A three-flowered mutation grows five, then seven. Each shoot extends from a joint its parent has already reached. Compare [buds](moonveil-fork-buds.png) with [open flowers](moonveil-forks.png). The extra growth follows the laboratory clock. The stored genomes retain their original limits.
+
+### Shared growth instructions
+
+Start with Daisies. Tap DNA, mutate once, choose Dewcap and select Side branch. The shorter inner rays come from the donor's proportions. The seed head, rosette and timing of the bud belong to the daisy.
+
+| Founder | Mutation | Dewcap side branch |
+| --- | --- | --- |
+| ![Daisy with 26 rays](dna-daisy.png) | ![Twenty broader rays](dna-mutant.png) | ![Shorter rays inside longer rays](dna-graft.png) |
+
+[Version 2](../src/botany/program.ts) is a small tree of data. A grow instruction sets spread and lift. Its repeat instruction sets density and opening pace. Its shape instruction gives breadth, reach and a scalloped edge. A shape may carry another shape, which can mutate separately. Copying any subtree preserves its descendants. Selection is manual. The gardener decides which results to keep and which to undo.
+
+A host maps density to its own safe organ count. A globe can support hundreds of florets. A tree has at most nine main branches. Opening pace changes progress inside an organ's growth window, keeping the same attachment time and final pose. The two numbers after **Shape** are inherited proportions in the program's units, independent of world size.
+
+With each subdivision the shape repeats at a smaller scale. Alternating organs receive the shorter form. The next level repeats the same rule within each group. Edges repeat with less relief down to the resolution of the surface. Sapling grows two shoots at each additional fork, with angles and lengths inherited from the nested shape. Depth stops at three. The most elaborate tree has 108 terminal twigs and 324 blossom sockets.
+
+| Founder | One subdivision | Two subdivisions |
+| --- | --- | --- |
+| ![Original flowering tree](dna-sapling.png) | ![One additional fork](dna-forks.png) | ![Two additional forks](dna-forks-twice.png) |
+
+The laboratory reads one program per species. To add a species, define its repeated organ, founder values and safe limits in the recipe table. Apply the expressed instructions where the plant makes its organs and opens them. Share that implementation between the single study and the garden. Keep the existing attachment paths, local shape, colour and life cycle specific to the host. The [program tests](../tests/program.test.mjs) exercise every catalogue entry.
+
+The persistent garden and separate editor still use the version 1 genomes. Open questions include which plants can pollinate each other, which combinations are fertile and how the environment should select among their offspring.
+
 ## What survives a generation
 
 Keep three records separate.
@@ -10,7 +48,7 @@ Keep three records separate.
 * **Phenotype** describes what these instructions produce under local light, water, nutrients and crowding. Identical seedlings under a fern and in a clearing should grow differently.
 * **History** records individual identity, parents, birth, the shape of established growth, lost organs, damage, fruit set and environmental exposure. New growth can reach towards a gap. An old trunk keeps its bend.
 
-The current laboratory groups numeric traits during a cross. Its seed makes small variations repeatable and its generation number tracks depth. It does not yet retain a full pedigree. Keep old saves readable. Treat Silverfrond’s opening percentage as a legacy portrait setting when simulating growth. A descendant can inherit the speed of opening independently of its parent's present age.
+The separate plant editor groups numeric traits during a cross. Its seed makes small variations repeatable and its generation number tracks depth. It does not yet retain a full pedigree. Keep old saves readable. Treat Silverfrond’s opening percentage as a legacy portrait setting when simulating growth. A descendant can inherit the speed of opening independently of its parent's present age.
 
 | Proposed inherited traits | Examples |
 | --- | --- |
@@ -50,7 +88,7 @@ Make decline worth looking at. Leave a few fallen petals where the bloom was. Av
 
 ## Inheritance and compatibility
 
-**Today** the laboratory permits crosses within the same family. It copies linked groups such as floral structure, pigment or foliage. Lab mutation deliberately explores large differences. The [living garden](unattended.md) uses overlapping Moonveil flowers, distance, stored pollen and a seed and spore bank. The following ideas describe the longer-term genetics.
+**Today** the separate plant editor permits crosses within the same family. It copies linked groups such as floral structure, pigment or foliage. The laboratory's manual graft can transfer a selected growth rule across species. Lab mutation deliberately explores large differences. The [living garden](unattended.md) uses overlapping Moonveil flowers, distance, stored pollen and a seed and spore bank. The following ideas describe the longer-term genetics.
 
 1. Check reproductive strategy first. Flowering lineages exchange pollen. Ferns and mosses have their own spore-based cycles. Fungal reproduction belongs to the fungal colony. Ordinary pollination cannot create a fern–flower hybrid.
 2. Among plausible partners, consider overlapping flowering windows, pollen transport and distance. Estimate compatibility from shared developmental structure and reproductive traits. A close Moonveil relative should be easier to cross than a flowering climber. A distant succulent might rarely succeed. Track viable seeds and offspring fertility separately from pollen arrival.

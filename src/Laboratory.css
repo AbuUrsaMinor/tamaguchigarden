@@ -38,3 +38,26 @@ main.laboratory {
 @media (max-height: 515px) {
   .catalogue { width: min(96vw, 560px) }
 }
+.timeline .dna-button { font-size: 13px; color: var(--gold) }
+.dna { display: grid; gap: 7px; font-size: 13px }
+.dna > div { display: flex; align-items: center; gap: 6px }
+.dna h2 { font: 20px Georgia, serif; margin-right: auto }
+.dna h2 small { color: #b6d1bc; font: 12px system-ui, sans-serif; white-space: nowrap }
+.dna p { font-variant-numeric: tabular-nums; color: #d3e2d6 }
+.dna p span { color: var(--gold); padding-inline: 5px }
+.timeline .dna button, .dna select { font-size: inherit; width: auto; height: 38px; min-height: 38px; padding: 0 9px }
+.dna select { flex: 1; background: #19372c; color: inherit; border-radius: 12px; min-width: 0 }
+.timeline .dna div:first-child button { min-width: 0; padding: 0 4px }
+.dna div:first-child button:last-child, .dna div:last-child button { color: var(--gold) }
+.dna div:nth-of-type(2) button { flex: 1 }
+@media (max-width: 380px) {
+  .dna { font-size: 12px }
+  .dna h2 { font-size: 17px }
+  .timeline .dna button, .dna select { padding: 0 4px }
+  .dna > div { gap: 4px }
+}
+@media (max-height: 520px) {
+  .timeline:has(.dna) { width: min(390px,56vw); left: auto; right: 6px; transform: none }
+}
+.lab-links { display: flex; gap: 6px }
+.lab-links .glass { color: var(--gold) }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { moonveilPlan, type Program } from './program.ts'
 import { randomSequence, type Genome } from './genome.ts'
 import { blade, poses } from './surfaces.ts'
 import { moonveilAt, type FlowerAge, type Study } from './growth.ts'
@@ -10,8 +11,11 @@ const V = T.Vector3
 const { sin, cos, PI, pow } = Math
 const tau = PI * 2
 
-export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>, study?: Study) {
-  if (g.family === 'Silverfrond') return fern(g, veins, light, study)
+export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>, study?: Study, program?: Program) {
+  if (g.family === 'Silverfrond') return fern(g, veins, light, study, program)
+  const plan = moonveilPlan(g, program)
+  const { form } = plan
+  g = plan.flower
   const rand = randomSequence(g.seed)
   const plant = new T.Group()
   const petal = tissue(g, 'petal', veins, light)
@@ -44,8 +48,8 @@ export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>,
     for (let i = 0; i < g.petals; i++) {
       const angle = tau / g.petals * (i + 0.37 * ring + 0.21 + rand() * 0.09)
       const phase = rand() * tau
-      const length = (1.54 - ring * 0.33) * (0.94 + rand() * 0.12)
-      const breadth = g.width * 0.01 * Math.min(0.75, 4.1 / g.petals)
+      const length = form.size(i) * form.length * (1.54 - ring * 0.33) * (0.94 + rand() * 0.12)
+      const breadth = form.width * g.width * 0.01 * Math.min(0.75, 4.1 / g.petals)
       const tilt = rand() * 0.104 - 0.052
       const cup = T.MathUtils.smoothstep(g.cup, 51, 125)
       const span = 1 - 0.39 * cup
@@ -54,7 +58,7 @@ export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>,
         const wave = g.ripple * 0.01 * sin(17 * t + phase + x * 3) * x * x
         // Wrap each petal around the same bowl. A slight slope from left to right
         // lets the petals overlap like shingles without cutting through one another.
-        const width = Math.min(4.95 / g.petals, breadth * profile / (0.27 + t * 0.65))
+        const width = Math.min(4.95 / g.petals, breadth * profile * form.outline(t, 38) / (0.27 + t * 0.65))
         const a = angle + 0.23 * t + 0.05 * sin(t * PI + phase) + x * width * (1 + 0.09 * wave)
         const d = length * t * (1 - 0.09 * profile * x * x + wave * 0.053) / 1.54
         const r = 0.035 + 1.54 * d * span
@@ -136,7 +140,7 @@ export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>,
     grain.updateMatrix()
     grains.setMatrixAt(i + g.stamens, grain.matrix)
   }
-  const stems = shoots(g, plant, green, leaf, Math.max(1.47, Math.sqrt(reach)), study && steps)
+  const stems = shoots(plan, plant, green, leaf, Math.max(1.47, Math.sqrt(reach)), study && steps)
   const heads = stems.map((_, i) => i ? head.clone() : head)
   for (const [index, { base, size, yaw }] of stems.entries()) {
     // All the flowers share their geometry and materials, including their stamens.
@@ -179,7 +183,7 @@ export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>,
         inverse.copy(bloom.quaternion).invert()
         petals.forEach((p, k) => {
           const lag = (p.renderOrder - 1) * 0.1 + 0.07 * (1 + sin(k * 13))
-          p.morphTargetInfluences![0] = 1 - T.MathUtils.smoothstep(open, lag, 1)
+          p.morphTargetInfluences![0] = 1 - form.open(T.MathUtils.smoothstep(open, lag, 1))
           const start = (k * 0.618 % 1) * 0.76
           const fall = T.MathUtils.smoothstep(shed, start, start + 0.24)
           p.morphTargetInfluences![1] = dry * (1 - fall)
@@ -198,7 +202,7 @@ export function specimen(g: Genome, veins: T.Texture, light: T.IUniform<number>,
     }
   }
   if (study) study.seek = (day, thirst) => {
-    const age = moonveilAt(g, day, thirst)
+    const age = moonveilAt(g, day, thirst, plan.delays)
     for (const step of steps) step(age)
   }
   return plant

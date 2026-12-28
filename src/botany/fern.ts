@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { express, type Program, type Expression } from './program.ts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { type Fern, randomSequence } from './genome.ts'
 import { foldingFrond, type Attachment } from './unfurl.ts'
@@ -12,13 +13,13 @@ const front = new V(0, 0, 1)
 const tau = PI * 2
 
 // One indexed surface per crown for the hundreds of small leaflets.
-class Leaflets {
+export class Leaflets {
   attachments: Attachment[] = []
   positions: number[] = []
   uv: number[] = []
   indices: number[] = []
 
-  strip(origin: T.Vector3, tip: T.Vector3, width: number, bend: number, roll: number, teeth: number, rows: number) {
+  strip(origin: T.Vector3, tip: T.Vector3, width: number, bend: number, roll: number, teeth: number, rows: number, form?: Expression) {
     const axis = tip.clone().sub(origin).normalize()
     const side = new V().crossVectors(front, axis).normalize().applyAxisAngle(axis, roll)
     const normal = new V().crossVectors(axis, side)
@@ -27,7 +28,7 @@ class Leaflets {
     const columns = rows > 10 ? 5 : 3
     for (let j = 0; j <= rows; j++) {
       const t = j / rows
-      const w = width * (0.012 + sin(PI * (0.16 + 0.84 * t)) ** 0.76)
+      const w = width * (form ? form.width * form.outline(t, rows) : 1) * (0.012 + sin(PI * (0.16 + 0.84 * t)) ** 0.76)
       const curve = bend * t * (1 - t)
       for (let i = 0; i < columns; i++) {
         const x = 2 * i / (columns - 1) - 1
@@ -63,7 +64,12 @@ function centralPath() {
   return new T.CatmullRomCurve3(points)
 }
 
-export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study?: Study) {
+export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study?: Study, program?: Program) {
+  const form = express('Silverfrond', program, g.pairs)
+  const youngPairs = 19 + form.count - g.pairs
+  g = { ...g, pairs: form.count,
+    spread: T.MathUtils.clamp(g.spread + form.spread*100, 15, 95),
+    arch: T.MathUtils.clamp(g.arch + form.lift*100, 5, 95) }
   const plant = new T.Group()
   const fanGroup = new T.Group()
   fanGroup.name = 'Outer fronds'
@@ -85,7 +91,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
         const u = (t - start) / (1 - start)
         const envelope = (0.36 + 0.64 * sin(PI * (u ** 0.68))) * (1 - u ** 4)
         const first = leaves.positions.length / 3
-        const size = length * (0.065 + envelope) * (0.91 + 0.14 * rand())
+        const size = form.size(j) * length * (0.065 + envelope) * (0.91 + 0.14 * rand())
         const base = path.getPoint(t)
         const tangent = path.getTangent(t)
         const lateral = new V().crossVectors(front, tangent).normalize().multiplyScalar(sign)
@@ -100,7 +106,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
           const count = young ? 3 : secondary
           divide(leaves, new T.LineCurve3(base, tip), depth - 1, w * 1.52, count, size * 0.47 / count, 0.055, false, false)
         } else {
-          leaves.strip(base, tip, w, sign * size * 0.41, roll, g.teeth * 0.003, depth === g.division ? 18 : 6)
+          leaves.strip(base, tip, w, sign * size * 0.41, roll, g.teeth * 0.003, depth === g.division ? 18 : 6, form)
         }
         if (primary && (study || young)) {
           leaves.attachments.push({ first, count: leaves.positions.length / 3 - first, t, twist: roll })
@@ -125,7 +131,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
       const axis = path.getTangent(s)
       const lateral = new V().crossVectors(front, axis).normalize()
         .applyAxisAngle(axis, g.twist * 0.009 * sin(5 * t + phase))
-      const w = size * (0.25 + 0.006 * g.breadth) * sin(PI * t ** 0.76) ** 0.76
+      const w = size * form.width * form.outline(t, 96) * (0.25 + 0.006 * g.breadth) * sin(PI * t ** 0.76) ** 0.76
       const lobes = 1 - g.teeth * 0.0037 * (0.5 + 0.5 * cos(g.pairs * tau * t + x)) ** 2
       return path.getPoint(s).addScaledVector(lateral, w * x * lobes)
         .addScaledVector(front, w * (0.19 * abs(x) + 0.1 * x * sin(t * 26) + 0.055 * cos(t * 56)))
@@ -163,7 +169,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
       )
     })
     const path = new T.CatmullRomCurve3(points)
-    const size = length * g.reach * 0.00175
+    const size = length * form.length * g.reach * 0.00175
     const shaft = stalk(path, 0.024, 0.36, [], 0.97, study ? 128 : 44)
     const strips = study ? new Leaflets() : leaves
     const broad = g.division === 0 ? broadBlade(path, size, phase, 0.18) : undefined
@@ -183,7 +189,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
       const { size, open, dry, droop } = fronds[i]
       // Pay out the bare stalk first. The emerging bud keeps its own
       // diameter instead of scaling up with the entire frond.
-      fold.open(0.15 * size + 0.85 * open)
+      fold.open(0.15 * size + 0.85 * form.open(open))
       part(size > 0, -side * droop, 0.44 * (1 - size))
       surface.uniforms.decay.value = dry
     })
@@ -200,8 +206,8 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
   fresh.uniforms.fernTone.value.z = 2
   const young = centralPath()
   const blades = new Leaflets()
-  if (g.division) divide(blades, young, g.division, 0.315, 19, 0.07, 0.29, true)
-  const tipLeaves = g.division ? blades.geometry() : broadBlade(young, 0.315, 0, 0.29)
+  if (g.division) divide(blades, young, g.division, 0.315*form.length, youngPairs, 0.07, 0.29, true)
+  const tipLeaves = g.division ? blades.geometry() : broadBlade(young, 0.315*form.length, 0, 0.29)
   tipLeaves.name = 'Fiddlehead blade'
   const rachis = stalk(young, 0.044, 0.29, [0.52], 0.974, 192)
   const fold = foldingFrond(young, 1, 0.11)
@@ -222,7 +228,7 @@ export function fern(g: Fern, veins: T.Texture, light: T.IUniform<number>, study
     study.seek = (day, thirst) => {
       const age = silverfrondAt(g, day, thirst)
       steps.forEach(step => step(age))
-      unfurl(age.opening)
+      unfurl(form.open(age.opening))
       part(true, thirst * 0.37)
       crown.scale.setScalar(age.crown)
       crown.position.y = -1.72 * (1 - age.crown)

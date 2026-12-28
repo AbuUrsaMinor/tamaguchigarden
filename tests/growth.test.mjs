@@ -268,9 +268,10 @@ test('every gallery form changes with age and reconstructs its portrait after se
 })
 
 test('the leaf study opens along the midrib, stays attached and matches the mature reference', async () => {
-  const { exhibit } = await import('../src/botany/catalogue.ts')
+  const { exhibit, profile } = await import('../src/botany/catalogue.ts')
   const clock = {}
-  const study = exhibit('Leaf study', 0, new Texture(), { value: 1 }, clock)
+  const comparison = profile('Leaf study').variants.indexOf('Moonveil')
+  const study = exhibit('Leaf study', comparison, new Texture(), { value: 1 }, clock)
   const current = study.getObjectByName('Current')
   const proposed = study.getObjectByName('Unfolding')
   const [stalk, blade] = proposed.children

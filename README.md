@@ -23,9 +23,30 @@ The gallery, laboratory and garden share the reviewed plant movements. Try these
 - **Whispergrass** (`?gallery=whispergrass`) adds blades one at a time. Seed heads follow the curved stalks.
 - **Rosette** (`?gallery=rosette`) unfolds from the centre. Look down at the plant to see where each leaf starts.
 
-In **Plant editor → Gallery**, choose **Compare Moonveil leaf growth** or open `?gallery=leaf` for the [paired leaf study](docs/leaf-study.webp). The upper leaf scales up. The lower leaf extends its central vein and opens from the base toward the tip. Pause at **Unfold** and drag the slider to compare them.
+Choose **Leaf study** below the portraits or open `?gallery=leaf` locally. Use the arrows or tap the leaf name to choose among [twelve leaf styles](docs/leaf-laboratory.md#local-review). Pause at **Unfold** or **Mature** to compare them at one age. Try **Silhouette** to see the outline.
+
+- Open `?gallery=leaf&leaf=clover` and choose **Shape → Side veins**. Try **Crescent** to change the pale bands. The [twelve surface studies](docs/leaf-laboratory.md#surface-study) also have controls for mottling and sheen. Try **Fan veins** on ginkgo and **Strands** on grass or succulent. [Compare the last four studies](docs/leaf-laboratory.md#fern-grass-monstera-and-succulent).
+- Start with `?gallery=leaf&leaf=maple`. Compare the veins on maple, holly and ginkgo.
+- Switch between clover, walnut and fern to follow their separate leaflets. Rewind the fern to see its coil.
+- Open `?gallery=leaf&leaf=grass`. Try **Shape → Fold**. Compare the grass tip with the opening Monstera, then turn the succulent sideways to inspect its thickness.
+- Try **Lilac → Shape → Willow teeth** and rewind. The edge changes while the stalk and fold stay in place. The reset arrow restores the current leaf. Leaving the study clears the edits.
+
+Choose **Moonveil** in the leaf study or **Plant editor → Gallery → Compare Moonveil leaf growth** for the [original comparison](docs/leaf-study.webp). The upper leaf scales up. The lower leaf extends its central vein and opens from the base toward the tip. Pause at **Unfold** and drag the slider to compare them.
 
 Switch between two Moonveils, three fern forms, four daisy colours and three moss habits at the same age. The Garden study shares these movements. In the persistent garden, moss, grass and rosettes retain their earlier daily behaviour. The study clock is separate from the local calendar. Opening the gallery pauses forecast playback and keeps your place.
+
+## Plant DNA
+
+Open a plant and tap **DNA**. During playback this pauses at its portrait age. Pause first to work at another stage. You can scrub the timeline with the panel open.
+
+- **Mutate** produces a new generation. Tap **Undo** and mutate again in the same panel to try a sibling.
+- **Fractal +** repeats the current shape at a smaller scale. Try it twice on [Sapling](docs/dna-sapling.png) and compare [one extra fork](docs/dna-forks.png) with [two](docs/dna-forks-twice.png).
+- **Graft** copies instructions from the selected plant, including its current edits. **Pattern** transfers relative density, opening pace and shape. **Shape** carries its outline and any smaller copies. **Edge only** replaces the outer contour rule. **Side branch** puts the donor shape beneath the host shape. Each plant interprets that pattern in its own anatomy.
+- **Reset** returns this species to its founder. **Done** brings back playback. Experiments follow the species across variants and numbered gardens until you reload or leave the laboratory for the separate plant editor. The portrait grid always shows founders.
+
+**Try Moonveil.** Tap **Mutate** once. Choose **Silverfrond → Foliage → Graft** to change the leaves while keeping the new blossoms. Compare [the mutation](docs/moonveil-mutation.png) with [the foliage graft](docs/moonveil-foliage.png). Jump to **Stem** to see how the plant grows before the flowers appear. **Reset** and try **Fractal +** twice to grow [seven blooms](docs/moonveil-forks.png).
+
+Moonveil shows the number of main stem leaves, blooms and petals per ring. The other studies show organ count and relative breadth × reach. Depth counts nested shapes. See [the comparison and growth rules](docs/speculative-botany.md#growth-programs-in-the-laboratory).
 
 ## Garden
 
