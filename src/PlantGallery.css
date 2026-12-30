@@ -6,7 +6,7 @@
   font-size: 13px; color: var(--gold); background: #19372c;
 }
 .leaf-link svg:last-child { transform: rotate(-90deg); margin-left: auto }
-.leaf-title { margin-left: auto; font: italic 21px Georgia, serif }
+.study-title { margin-left: auto; font: italic 21px Georgia, serif }
 .leaf-labels {
   position: absolute; pointer-events: none;
   top: calc(50% - 49px); right: max(6%, 50% - 36dvh);
@@ -78,16 +78,20 @@ dialog.plant-view {
 @media (max-width: 370px) {
   .leaf-actions button.glass, .blade-traits select { padding: 0 6px; font-size: 12px }
   .leaf-actions .time-title h2 { font-size: 21px }
-  .leaf-title { font-size: 17px }
+  .study-title { font-size: 17px }
 }
-.leaf-picker {
+.plant-options select.stem-leaf {
+  font: inherit; font-size: 13px; color: var(--gold); background: #0a211d;
+  border: var(--line); border-radius: 30px; min-height: 42px; padding-inline: 8px; cursor: pointer;
+}
+.study-picker {
   border-radius: 30px; border: var(--line); display: flex; align-items: center;
   background: #0a211ded;
 }
-.leaf-picker button { min-height: 42px; width: 44px }
-.leaf-picker button:first-child svg { transform: rotate(90deg) }
-.leaf-picker button:last-child svg { transform: rotate(-90deg) }
-.leaf-picker select {
+.study-picker button { min-height: 42px; width: 44px }
+.study-picker button:first-child svg { transform: rotate(90deg) }
+.study-picker button:last-child svg { transform: rotate(-90deg) }
+.study-picker select {
   font: inherit; color: var(--gold); background: #0a211d; min-height: 38px;
   padding-inline: 8px; border: 0; cursor: pointer; text-align: center;
 }

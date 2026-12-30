@@ -60,9 +60,9 @@ function sections(recipe: LeafRecipe, rows: number) {
   })
 }
 
-export function bladeStudy(recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study, leaflet = 0) {
+export function bladeStudy(recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study, leaflet = 0,
+  rows = recipe.fan ? 30 : recipe.division ? 100 : recipe.windows ? 342 : 228) {
   const group = new T.Group()
-  const rows = recipe.fan ? 30 : recipe.division ? 100 : recipe.windows ? 342 : 228
   const half = recipe.fan ? 128 : recipe.division ? 7 : recipe.windows ? 26 : recipe.wax ? 20 : 12
   const stride = 2*half + 1, face = (rows + 1)*stride
   const windows = recipe.windows ? leafWindows(recipe, rows, half) : undefined

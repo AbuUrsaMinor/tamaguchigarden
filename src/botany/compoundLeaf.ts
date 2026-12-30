@@ -20,7 +20,7 @@ function outlineMaterial(material: T.ShaderMaterial, silhouette: T.IUniform<bool
 
 // One leaflet recipe repeated at explicit joints. One pair plus a terminal
 // leaflet can all share the same joint. Further pairs occupy a longer axis.
-export function compoundLeaf(g: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function compoundLeaf(g: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study, rows?: number) {
   const group = new T.Group()
   group.position.y = -2.35
   const { pairs, angle, axis } = g.division!
@@ -37,7 +37,7 @@ export function compoundLeaf(g: LeafRecipe, veins: T.Texture, light: T.IUniform<
     const station = pairs === 1 || !side ? 1 : 0.18 + rank*0.82/(pairs - 0.5)
     const joint = path.getPoint(station)
     const study: Study = { seek() {} }
-    const leaflet = bladeStudy(g, veins, light, study, index)
+    const leaflet = bladeStudy(g, veins, light, study, index, rows)
     const size = pairs === 1 ? 1 : 0.89 + 0.1*sin(PI*rank/pairs)
     leaflet.scale.setScalar(size)
     group.add(leaflet)
@@ -65,7 +65,7 @@ export function compoundLeaf(g: LeafRecipe, veins: T.Texture, light: T.IUniform<
 // A fern pinna is a continuous strip with deep cuts on either side of
 // the rib. Each vein passes through the middle of one rounded lobe.
 function pinna(strips: Leaflets, anatomy: number[], g: LeafRecipe, foot: T.Vector3,
-  along: T.Vector3, reach: number, station: number, side: number) {
+  along: T.Vector3, reach: number, station: number, side: number, halfWidth = 0.186) {
   const across = new V(-along.y, along.x, 0).normalize()
   const normal = new V().crossVectors(along, across)
   const lobes = Math.max(4, Math.round(9*reach))
@@ -74,7 +74,7 @@ function pinna(strips: Leaflets, anatomy: number[], g: LeafRecipe, foot: T.Vecto
   const first = strips.positions.length/3
   for (let i = 0; i <= rows; i++) {
     const s = i/rows
-    const width = Math.min(0.186, reach*0.36) * (0.79 + 0.21*sin(PI*s)) * (1 - s**2.5)**0.78
+    const width = Math.min(halfWidth, reach*0.36) * (0.79 + 0.21*sin(PI*s)) * (1 - s**2.5)**0.78
     for (let j = -2; j <= 2; j++) {
       const u = j/2
       const phase = s*lobes + 0.22*u + 0.088*sin(17*s + station*11)
@@ -96,26 +96,36 @@ function pinna(strips: Leaflets, anatomy: number[], g: LeafRecipe, foot: T.Vecto
   strips.attachments.push({ first, count: strips.positions.length/3-first, t: station })
 }
 
-// Bind each pinna to the existing Silverfrond coil.
-export function dividedFrond(g: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+type CrownFrond = { path: T.CatmullRomCurve3, curl: number, pairs: number }
+
+// The leaf close-up and each member of a crown use the same Silverfrond coil.
+export function dividedFrond(g: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study, crown?: CrownFrond) {
   const group = new T.Group()
-  const path = new T.CatmullRomCurve3(new T.CubicBezierCurve3(new V(-0.14,-2.35,0), new V(0.23,-1,0.2),
+  const path = crown?.path ?? new T.CatmullRomCurve3(new T.CubicBezierCurve3(new V(-0.14,-2.35,0), new V(0.23,-1,0.2),
     new V(-0.33,1.51,-0.16), new V(0.12,g.length - 2.35,0.26)).getPoints(96))
   const strips = new Leaflets()
   const anatomy: number[] = []
-  const count = 12
+  const count = crown?.pairs ?? 12
+  const start = crown ? 0.26 : 0.147
+  const halfWidth = crown ? 0.32*g.length/count : undefined
   for (let i = 0; i < count; i++) {
     for (const side of [-1, 1]) {
-      const t = 0.147 + (i + 0.18*side) * 0.806/count
+      const t = start + (i + 0.18*side) * (0.953-start)/count
       const foot = path.getPoint(t)
       const sweep = g.rake + 0.61*t**4 + 0.066*sin(17*t + side)
       const along = new V(side*cos(sweep), sin(sweep), 0.18*sin(t*8 + side)).normalize()
-      const reach = 0.5*g.breadth * (0.68 + 0.32*sin(PI*t*1.52)) * (1 - t**4) * (1 + 0.066*sin(32*t + side))
-      pinna(strips, anatomy, g, foot, along, reach, t, side)
+      // On an arch the leaflets fan across the local rib, even past horizontal.
+      if (crown) {
+        const tangent = path.getTangent(t)
+        along.applyAxisAngle(new V(0, 0, 1), -Math.atan2(tangent.x, tangent.y))
+      }
+      const taper = crown ? 1 - t**3 : (0.68 + 0.32*sin(PI*t*1.52)) * (1 - t**4)
+      const reach = 0.5*g.breadth * taper * (1 + 0.066*sin(32*t + side))
+      pinna(strips, anatomy, g, foot, along, reach, t, side, halfWidth)
     }
   }
-  pinna(strips, anatomy, g, path.getPoint(0.924), path.getTangent(0.924), g.length*0.076, 0.924, 0)
-  const shaft = stalk(path, 0.027, 0.27, [], 0.97, 164)
+  pinna(strips, anatomy, g, path.getPoint(0.924), path.getTangent(0.924), g.length*0.076, 0.924, 0, halfWidth)
+  const shaft = stalk(path, crown ? 0.011*g.length : 0.027, 0.27, [], 0.97, 164)
   const silhouette = { value: false }
   const green = outlineMaterial(tintStalk(tissue(silverfrond, 'stem', veins, light), g.surface), silhouette)
   const leaf = outlineMaterial(tissue(silverfrond, 'leaf', veins, light), silhouette)
@@ -130,7 +140,7 @@ export function dividedFrond(g: LeafRecipe, veins: T.Texture, light: T.IUniform<
   // Rebind from the resting vertices only on edits. Width acts on the
   // side branches, leaving the central stalk and its coil unchanged.
   function bind(width: number) {
-    const fold = foldingFrond(path, 1, 0.086)
+    const fold = foldingFrond(path, crown?.curl ?? 1, crown ? 0 : 0.086)
     shaft.attributes.position.array.set(rest)
     fold.shaft(shaft)
     for (const { t, first, count } of strips.attachments) {

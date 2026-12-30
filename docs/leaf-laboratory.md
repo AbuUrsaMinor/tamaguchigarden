@@ -6,7 +6,7 @@ The first question is whether one set of instructions can grow three recognisabl
 
 ## Local review
 
-Choose **Leaf study** under the plant portraits or open `?gallery=leaf`. Pause at **Mature**. All twelve styles keep the same camera and age. See [the nine new examples](#nine-more-leaves). **Moonveil** returns to the original two-leaf comparison, facing the camera.
+Choose **Leaves** above the plant portraits or open `?gallery=leaf`. Pause at **Mature**. All twelve styles keep the same camera and age. See [the nine new examples](#nine-more-leaves). **Moonveil** returns to the original two-leaf comparison, facing the camera.
 
 ### Surface study
 
@@ -41,7 +41,7 @@ Walnut follows the nine-leaflet example in the reference. Its last pair sits clo
 | [Monstera](leaf-review/monstera.png) | Curved splits and [three unequal openings](leaf-review/monstera-detail.png) on one side of the central rib. The study puts the tip at the top, rotating the reference half a turn. | Look through the blade [from behind](leaf-review/monstera-back.png) and in [silhouette](leaf-review/monstera-outline.png). Reduce **Lobe depth** and check the openings still pass through both skins. |
 | [Succulent](leaf-review/succulent.png) | One rounded, waxy leaf from the rosette with [fine strands](leaf-review/succulent-detail.png), a pale margin and a short point. | Compare [Unfold](leaf-review/succulent-unfold.png) with [Mature](leaf-review/succulent.png), then turn it [edge-on](leaf-review/succulent-side.png) and change **Thickness**. |
 
-All twelve recipes have separate values for vein colour, contrast, relief, pigment variation and sheen. The [surface shader](../src/rendering/leafSurface.ts) follows the coordinates of the growing tissue. A stable offset varies the markings between leaflets. **Reset leaf** restores the current recipe.
+All fourteen recipes have separate values for vein colour, contrast, relief, pigment variation and sheen. Pear and birch were added with the [stem study](plan.md#one-growing-stem) as data-only recipes. The [surface shader](../src/rendering/leafSurface.ts) follows the coordinates of the growing tissue. A stable offset varies the markings between leaflets. **Reset leaf** restores the current recipe.
 
 ### Outline and folding
 

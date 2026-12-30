@@ -15,7 +15,7 @@ export function disposeMeshes(root: T.Object3D) {
   const geometry = new Set<T.BufferGeometry>()
   root.traverse(obj => {
     if (obj instanceof T.InstancedMesh) obj.dispose()
-    if (obj instanceof T.Mesh) {
+    if (obj instanceof T.Mesh || obj instanceof T.LineSegments) {
       materials.add(obj.material)
       geometry.add(obj.geometry)
     }

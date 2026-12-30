@@ -18,12 +18,12 @@ function study(name) {
   return { at, front, uv, position, blade, stalk, plant, clock }
 }
 
-test('all twelve leaf portraits share a clock with the original Moonveil comparison', () => {
+test('all fourteen leaf portraits share a clock with the original Moonveil comparison', () => {
   const clock = {}
   const pair = exhibit('Leaf study', leafReference, new Texture(), { value: 1 }, clock)
   assert.deepEqual(profile('Leaf study').variants, [
     'Willow', 'Lilac', 'White oak', 'Maple', 'Holly', 'Clover', 'Walnut',
-    'Fern', 'Grass', 'Ginkgo', 'Monstera', 'Succulent', 'Moonveil',
+    'Fern', 'Grass', 'Ginkgo', 'Monstera', 'Succulent', 'Pear', 'Birch', 'Moonveil',
   ])
   for (const [age] of profile('Leaf study').stages) clock.seek(age)
   assert.ok(pair.getObjectByName('Current'))

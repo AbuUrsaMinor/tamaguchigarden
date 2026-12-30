@@ -32,12 +32,18 @@ export function stalk(path: T.Curve<T.Vector3>, radius: number, roughness: numbe
   }
   geo.computeVertexNormals()
   // Join the duplicated UV seam before lighting the fluted surface.
+  joinSeam(geo, sides)
+  return geo
+}
+
+export function joinSeam(geo: T.BufferGeometry, sides: number) {
+  const { position, normal } = geo.attributes
+  const n = new V(), seam = new V()
   for (let i = 0; i < position.count; i += sides + 1) {
-    n.fromBufferAttribute(normal, i).add(p.fromBufferAttribute(normal, i + sides)).normalize()
+    n.fromBufferAttribute(normal, i).add(seam.fromBufferAttribute(normal, i + sides)).normalize()
     normal.setXYZ(i, n.x, n.y, n.z)
     normal.setXYZ(i + sides, n.x, n.y, n.z)
   }
-  return geo
 }
 
 // Blades use t along the spine and x across the blade.

@@ -156,6 +156,24 @@ export const leaves = {
     veins: [], rake: 0.06, lobes: 0, wax: true,
     margin: smooth, thickness: 0.62, cup: 0.355, twist: 0.105,
   },
+  Pear: {
+    surface: {
+      pigment: [0.29, 0.52, 0.1], vein: [0.74, 0.85, 0.38],
+      midrib: 0.8, sideVeins: 0.55, relief: 0.24, mottling: 0.32, sheen: 0.46, chevron: 0, network: 7,
+    },
+    length: 3.6, breadth: 2.0, widest: 0.42, base: 0.6, tip: 1.22, shoulder: 0, petiole: 0.75,
+    veins: [0.07, 0.19, 0.32, 0.46, 0.6, 0.73], rake: 0.75, lobes: 0,
+    margin: smooth, thickness: 0.022, cup: 0.18, twist: 0.1,
+  },
+  Birch: {
+    surface: {
+      pigment: [0.37, 0.59, 0.085], vein: [0.82, 0.9, 0.42],
+      midrib: 0.76, sideVeins: 0.66, relief: 0.32, mottling: 0.3, sheen: 0.2, chevron: 0,
+    },
+    length: 3.3, breadth: 2.6, widest: 0.27, base: 0.48, tip: 1.45, shoulder: 0, petiole: 1.4,
+    veins: [0.04, 0.16, 0.3, 0.45, 0.61], rake: 0.82, lobes: 0,
+    margin: { count: 22, depth: 0.105, peak: 0.76 }, thickness: 0.016, cup: 0.12, twist: 0.15,
+  },
 } satisfies Record<string, LeafRecipe>
 
 export const leafNames = Object.keys(leaves) as (keyof typeof leaves)[]

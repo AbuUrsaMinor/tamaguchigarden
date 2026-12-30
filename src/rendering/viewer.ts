@@ -2,7 +2,8 @@ import type { LeafRecipe } from '../botany/leafRecipe'
 import * as T from 'three'
 import type { Program, Programs } from '../botany/program'
 import { randomSequence, moonveil, silverfrond, type Genome } from '../botany/genome'
-import { exhibit, type PlantName } from '../botany/catalogue'
+import { exhibit, isStudy, type PlantName } from '../botany/catalogue'
+import { flowerForm, stemForm } from '../botany/organStudies'
 import { specimen } from '../botany/specimen'
 import type { Study } from '../botany/growth'
 import { soil } from './soil'
@@ -83,6 +84,9 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   const target = new T.Vector3()
   let comparison: PlantName | undefined
   let studyName: PlantName | undefined
+  let lowStudy = false
+  let hanging = false
+  let flowerTilt = 0
   let isFern = false
   let mode: Light = 'Forest'
   let angle = 0, tilt = 0, zoom = 1, height = 5, aspect = 1
@@ -101,12 +105,21 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (garden) height = Math.max(preview || living ? 6.85 : 5.85, 3.46 / aspect)
     // Leave room above the flowering crown on short portrait screens.
     if (season) height = Math.max(height, 6.23 / (1 - Math.min(0.28, 144 / h)))
-    if (study) {
+    if (comparison === 'Flower study') {
+      // Frame the widest open cup, leaving space for the timeline below.
+      height = Math.max(4.5 / aspect, 4.4 / Math.max(0.42, 1 - 265 / h))
+      studyOffset = -height * Math.min(0.1, 16 / h)
+    } else if (study) {
       const span = (!isFern && !comparison) || comparison === 'Moonveil' ? 6.05 : 4.93
       height = Math.max(span / Math.max(0.46, 1 - 247 / h), 4.35 / aspect)
       // Keep the entire leaf between the recipe tabs and expanded trait controls.
       if (comparison === 'Leaf study') height = Math.max(height, 5.3 / Math.max(0.42, 1 - 348 / h))
-      studyOffset = -height * Math.min(0.1, 49 / h)
+      // A tall stem needs the room below the pickers more than a centred crown.
+      studyOffset = comparison === 'Stem study' && aspect < 1 ? 0 : -height * Math.min(0.1, 49 / h)
+      if (lowStudy) {
+        height = Math.max(height, 5.08 / aspect)
+        studyOffset -= 0.86
+      }
     }
     const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt(2000000 / (w * h)))
     renderer.setPixelRatio(scale)
@@ -141,8 +154,10 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     camera.right = radius * aspect
     camera.left = -camera.right
     camera.updateProjectionMatrix()
-    if (plant.rotation.x !== tilt || plant.rotation.y !== angle) {
-      plant.rotation.set(tilt, angle, 0, comparison === 'Moonveil' ? 'XYZ' : 'YXZ')
+    // Drag down to look into either a hanging bell or an upright cup.
+    const pitch = hanging ? -tilt : tilt
+    if (plant.rotation.x !== pitch || plant.rotation.y !== angle) {
+      plant.rotation.set(pitch, angle, 0, overheadView() ? 'XYZ' : 'YXZ')
       shadow.needsUpdate = true
     }
     if (garden) {
@@ -155,7 +170,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       camera.position.set(focus.x, focus.y + (study ? studyOffset : aspect < 0.78 ? -height * 0.04 : 0), 10)
     }
     camera.position.applyQuaternion(camera.quaternion)
-    specks.visible = !!backdrop && mode !== 'Studio' && comparison !== 'Leaf study'
+    specks.visible = !!backdrop && mode !== 'Studio' && comparison !== 'Leaf study' && comparison !== 'Flower study'
     specks.position.y = Math.sin(t * 0.16) * 0.48
     specks.rotation.z = Math.sin(t * 0.21) * 0.09
     grasses?.breeze(t)
@@ -194,9 +209,16 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     focus.y = T.MathUtils.clamp(focus.y, -limit, limit)
     dirty = true
   }
+  function overheadView() {
+    return comparison === 'Moonveil' || comparison === 'Flower study'
+  }
   function reset() {
     angle = 0
     tilt = gardenDetail === 'Dewcap' ? 0.05 : gardenDetail === 'Velvetmoss' ? 0.47 : garden ? 0.26 : 0
+    if (comparison === 'Flower study') {
+      angle = 0.16
+      tilt = flowerTilt
+    }
     zoom = 1
     focus.set(0, 0)
     dirty = true
@@ -219,7 +241,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (pointers.size === 1) {
       angle += (next.x - last.x) * 0.009
       if (garden) angle = T.MathUtils.clamp(angle, -0.51, 0.51)
-      tilt = T.MathUtils.clamp(tilt + (next.y - last.y) * 0.008, garden ? -0.12 : -1.2, garden ? 0.79 : comparison === 'Moonveil' ? Math.PI / 2 : 1.2)
+      tilt = T.MathUtils.clamp(tilt + (next.y - last.y) * 0.008, garden ? -0.12 : -1.2, garden ? 0.79 : overheadView() ? Math.PI / 2 : 1.2)
     } else {
       const other = Array.from(pointers.values()).find(p => p !== last)!
       setZoom(zoom * next.distanceTo(other) / Math.max(1, last.distanceTo(other)),
@@ -235,6 +257,8 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   canvas.addEventListener('dblclick', reset)
   function clearPlant() {
     comparison = studyName = undefined
+    hanging = false
+    lowStudy = false
     season = undefined
     if (!plant) return
     scene.remove(plant)
@@ -263,14 +287,27 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       clearPlant()
       follow = undefined
       study = { seek: () => {} }
-      if (['Leaf study', 'Moonveil', 'Silverfrond', 'Daisies', 'Purple globe'].includes(name)) comparison = name
+      if (isStudy(name) || ['Moonveil', 'Silverfrond', 'Daisies', 'Purple globe'].includes(name)) comparison = name
       studyName = name
+      const form = name === 'Flower study' ? flowerForm(variant) : undefined
+      hanging = form?.hangs ?? false
+      if (form) {
+        // Keep a hand-turned view when comparing different flowers.
+        const restingTilt = form.tilt ?? 0.76
+        if (tilt === flowerTilt) tilt = restingTilt
+        flowerTilt = restingTilt
+      }
+      lowStudy = name === 'Stem study' && (stemForm(variant)?.wideBase ?? false)
       isFern = name === 'Silverfrond'
       if (!keepCamera) reset()
       resize()
       plant = new T.Group()
       plant.add(exhibit(name, variant, veins, intensity, study, program))
-      if (name !== 'Leaf study' && name !== 'Velvetmoss') plant.add(soil())
+      if (name !== 'Leaf study' && name !== 'Flower study' && name !== 'Velvetmoss') {
+        const earth = soil()
+        if (lowStudy) earth.scale.x = 1.53
+        plant.add(earth)
+      }
       study.seek(day, thirst)
       if (keepFollowing) trackCurl(true)
       display(plant)

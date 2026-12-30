@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { plantNames, type PlantName } from './botany/catalogue'
+import { plantNames, type PlantName, type StudyName } from './botany/catalogue'
 import { useStudyViewer } from './useStudyViewer'
 import { Modes, PlantGrid, Player } from './PlantGallery'
 import Growth from './Growth'
@@ -8,13 +8,19 @@ import type { Experiments } from './Dna'
 import type { Program, Programs, Species } from './botany/program'
 import './Laboratory.css'
 
+const studyLinks = [
+  { name: 'Leaf study', query: 'leaf', label: 'Leaves', icon: 'fern' },
+  { name: 'Stem study', query: 'stem', label: 'Stems', icon: 'sprout' },
+  { name: 'Flower study', query: 'flower', label: 'Flowers', icon: 'flower' },
+] as const satisfies readonly { name: StudyName, query: string, label: string, icon: React.ComponentProps<typeof Icon>['name'] }[]
+
 function initialStudy() {
   const params = new URLSearchParams(location.search)
   if (params.has('garden')) return 'Garden'
   const name = params.get('gallery')
-  if (name === 'leaf') return 'Leaf study'
   if (name === 'globe') return 'Purple globe'
-  return plantNames.find(plant => plant.toLowerCase().replace(' ', '-') === name)
+  return studyLinks.find(study => study.query === name)?.name
+    ?? plantNames.find(plant => plant.toLowerCase().replace(' ', '-') === name)
 }
 
 export default function Laboratory({ launch, edit }: { launch: boolean, edit: () => void }) {
@@ -50,11 +56,18 @@ export default function Laboratory({ launch, edit }: { launch: boolean, edit: ()
     <div className="catalogue">
       <div className="lab-name"><Icon name="flower"/><h1>Tamaguchi Garden</h1></div>
       <Modes garden={garden}/>
-      <PlantGrid choose={setStudy}/>
-      <div className="lab-links">
-        <button className="edit-link glass" onClick={() => setStudy('Leaf study')}><Icon name="fern"/>Leaf study</button>
-        <button className="edit-link" onClick={edit}><Icon name="tune"/>Plant editor</button>
-      </div>
+      <section aria-labelledby="studies">
+        <h2 id="studies">Studies</h2>
+        <div className="lab-links">
+          {studyLinks.map(({ name, label, icon }) =>
+            <button key={name} onClick={() => setStudy(name)}><Icon name={icon}/>{label}</button>)}
+        </div>
+      </section>
+      <section aria-labelledby="whole-plants">
+        <h2 id="whole-plants">Whole plants</h2>
+        <PlantGrid choose={setStudy}/>
+      </section>
+      <button className="edit-link" onClick={edit}><Icon name="tune"/>Plant editor</button>
     </div>
   </main>
 }

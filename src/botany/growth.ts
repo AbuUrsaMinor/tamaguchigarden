@@ -131,6 +131,8 @@ export type Study = {
   seek: (day: number, thirst: number) => void
   shapeLeaf?: (recipe: LeafRecipe, silhouette: boolean) => void
 }
+// For a single organ whose clock is driven by the study around it.
+export const idleClock = (): Study => ({ seek() {} })
 
 // Ages on the garden clock. A globe's age comes from the saved water-driven
 // cycle. Only the small meadow flowers use a repeating, staggered calendar.

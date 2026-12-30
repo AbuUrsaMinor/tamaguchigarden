@@ -8,15 +8,21 @@ main.laboratory {
   margin: auto;
   width: min(100%, 73dvh, 640px);
   display: grid;
-  gap: clamp(12px, 2.6dvh, 26px);
+  gap: clamp(10px, 2dvh, 22px);
   justify-items: center;
 }
 .lab-name { display: flex; align-items: center; gap: 10px }
 .lab-name svg { width: 35px; height: 35px; color: var(--gold); stroke-width: 1.2 }
 .lab-name h1 { font: clamp(26px, 6vw, 36px) Georgia, serif; margin: 0 }
-.catalogue .plants { width: 100% }
+.catalogue section { width: 100%; padding: 0; background: none; border: 0 }
+.catalogue h2 {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 8px;
+  font: 500 11px/1.3 system-ui, sans-serif; letter-spacing: .14em;
+  text-transform: uppercase; color: #b6cec3;
+}
+.catalogue h2::after { content: ''; flex: 1; border-top: 1px solid #daffe024 }
 .catalogue .plants button { background: #0c2524; border-color: #daffe01f }
-.catalogue .plants img { width: min(100%, 18dvh); object-fit: contain }
+.catalogue .plants img { width: min(100%, 16dvh); object-fit: contain }
 .catalogue .plants span { font-size: clamp(14px, 4vw, 19px) }
 .catalogue .modes { width: min(100%, 315px) }
 .catalogue .modes button { flex: 1; font-size: 15px; min-height: 40px }
@@ -33,7 +39,8 @@ main.laboratory {
 }
 @media (max-height: 700px) {
   .catalogue { gap: 10px }
-  .catalogue .plants img { width: min(100%, 17dvh) }
+  .catalogue .plants img { width: min(100%, 14dvh) }
+  .catalogue .plants button { padding-bottom: 6px }
 }
 @media (max-height: 515px) {
   .catalogue { width: min(96vw, 560px) }
@@ -59,5 +66,11 @@ main.laboratory {
 @media (max-height: 520px) {
   .timeline:has(.dna) { width: min(390px,56vw); left: auto; right: 6px; transform: none }
 }
-.lab-links { display: flex; gap: 6px }
-.lab-links .glass { color: var(--gold) }
+.lab-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(6px,1.3vw,12px) }
+.lab-links button {
+  width: 100%; min-height: 46px; gap: 6px; border-radius: 14px;
+  border: 1px solid #f1d89e45; background: #d3e6ab0a;
+  font: clamp(15px,4.2vw,20px) Georgia, serif;
+}
+.lab-links svg { color: var(--gold); width: clamp(17px,5vw,22px) }
+.lab-links button:hover { border-color: var(--gold) }

@@ -1,5 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { plantNames, profile, type PlantName } from './botany/catalogue'
+import { isStudy, plantNames, profile, type PlantName } from './botany/catalogue'
+import { stemForm } from './botany/organStudies'
+import { stemLeaves, type StemLeaf } from './botany/stemRecipe'
 import type { Genome } from './botany/genome'
 import { useStudyViewer } from './useStudyViewer'
 import Gallery from './Gallery'
@@ -51,6 +53,12 @@ export default function PlantGallery({ current, select, close }: Props) {
   </dialog>
 }
 
+// Study links can name a starting form, such as &stem=woody.
+function requested(key: string, names: readonly string[]) {
+  const value = new URLSearchParams(location.search).get(key)?.toLowerCase()
+  return Math.max(0, names.findIndex(label => label.toLowerCase() === value))
+}
+
 export function Modes({ plants, garden, together = false }: {
   plants?: () => void, garden?: () => void, together?: boolean
 }) {
@@ -75,21 +83,26 @@ export function Player({ name, change, back, garden, lab }: {
   const { canvas, backdrop, view, unavailable } = useStudyViewer()
   const age = useRef([0, 0])
   const isLeaf = name === 'Leaf study'
+  const isStem = name === 'Stem study'
+  const { variants } = profile(name)
+  const kind = isStem ? 'Stem' : isLeaf ? 'Leaf' : 'Flower'
   const [variant, setVariant] = useState(() => {
+    if (name === 'Flower study') return requested('flower', variants)
+    if (isStem) return requested('stem', variants)
     if (!isLeaf) return 0
     if (!garden) return leafReference
-    const requested = new URLSearchParams(location.search).get('leaf')?.toLowerCase()
-    return Math.max(0, leafNames.findIndex(label => label.toLowerCase() === requested))
+    return requested('leaf', variants)
   })
+  const [stemLeaf, setStemLeaf] = useState<StemLeaf>(() => stemLeaves[requested('leaf', stemLeaves)])
   const [edits, setEdits] = useState<Record<string, LeafRecipe>>({})
   const [silhouette, setSilhouette] = useState(false)
   const species = leafNames[variant]
-  const leaf = isLeaf && species ? edits[species] ?? leaves[species] : undefined
+  const stemCanSwapLeaf = isStem && stemForm(variant)?.chooseLeaf
+  const leaf = stemCanSwapLeaf ? leaves[stemLeaf] : isLeaf && species ? edits[species] ?? leaves[species] : undefined
   const [following, setFollowing] = useState(false)
   const [hidden, setHidden] = useState(false)
-  const { variants } = profile(name)
-  const program = name !== 'Leaf study' ? lab?.plants[name] : undefined
-  const index = plantNames.indexOf(name)
+  const program = !isStudy(name) ? lab?.plants[name] : undefined
+  const index = isStudy(name) ? -1 : plantNames.indexOf(name)
   useLayoutEffect(() => {
     // The paired Moonveil comparison is laid out for a front view.
     if (name === 'Leaf study' && variant === leafReference) view.current?.reset()
@@ -97,7 +110,8 @@ export function Player({ name, change, back, garden, lab }: {
   }, [name, variant, view, program])
   useLayoutEffect(() => {
     if (leaf) view.current?.shapeLeaf(leaf, silhouette, age.current[0])
-  }, [leaf, silhouette, view])
+    // A change of stem rebuilds the study, so the chosen leaf is applied again.
+  }, [leaf, silhouette, variant, view])
   useLayoutEffect(() => {
     if (name === 'Silverfrond') view.current?.followCurl(following)
   }, [name, following, view])
@@ -119,7 +133,7 @@ export function Player({ name, change, back, garden, lab }: {
       {!hidden && <>
         {garden ? <Modes plants={back} garden={garden}/> :
           <button className="glass garden-link" onClick={back}><Icon name="gallery"/>Gallery</button>}
-        {name === 'Leaf study' ? <span className="leaf-title">Leaf study</span> : <div className="paging glass">
+        {isStudy(name) ? <span className="study-title">{name}</span> : <div className="paging glass">
           <button aria-label="Previous plant" onClick={() => next(-1)}><Icon name="chevron"/></button>
           {index+1} / {plantNames.length}
           <button aria-label="Next plant" onClick={() => next(1)}><Icon name="chevron"/></button>
@@ -132,22 +146,26 @@ export function Player({ name, change, back, garden, lab }: {
       <span>1 · Scaling</span>
       <span>2 · Unfolding</span>
     </div>}
-    {!hidden && variants.length > 0 && <div className="plant-options">
-      {isLeaf ? <div className="glass leaf-picker">
-        <button aria-label="Previous leaf" onClick={() => setVariant((variant + variants.length - 1) % variants.length)}><Icon name="chevron"/></button>
-        <select aria-label="Leaf style" value={variant} onChange={event => setVariant(Number(event.target.value))}>
-          {variants.map((label, i) => <option key={label} value={i}>{i+1} · {label}</option>)}
+    {!hidden && variants.length > 1 && <div className="plant-options">
+      {isStudy(name) ? <div className="glass study-picker">
+        <button aria-label={'Previous ' + kind.toLowerCase()} onClick={() => setVariant((variant + variants.length - 1) % variants.length)}><Icon name="chevron"/></button>
+        <select aria-label={kind + ' style'} value={variant} onChange={event => setVariant(Number(event.target.value))}>
+          {variants.map((label, i) => <option key={label} value={i}>{isLeaf ? i+1 + ' · ' + label : label}</option>)}
         </select>
-        <button aria-label="Next leaf" onClick={() => setVariant((variant + 1) % variants.length)}><Icon name="chevron"/></button>
+        <button aria-label={'Next ' + kind.toLowerCase()} onClick={() => setVariant((variant + 1) % variants.length)}><Icon name="chevron"/></button>
       </div> : <div className="glass switcher">
         {variants.map((label, i) => <button key={label} aria-pressed={variant === i}
           onClick={() => setVariant(i)}>{label}</button>)}
       </div>}
       {name === 'Silverfrond' && <button className="glass secondary" onClick={() => setFollowing(!following)}>{following ? 'Whole fern' : 'Follow curl'}</button>}
+      {stemCanSwapLeaf && <select className="glass stem-leaf" aria-label="Leaf on the stem" value={stemLeaf}
+        onChange={event => setStemLeaf(event.target.value as StemLeaf)}>
+        {stemLeaves.map(label => <option key={label}>{label}</option>)}
+      </select>}
     </div>}
     {unavailable ? <p className="error">This study needs WebGL 2. Try enabling hardware acceleration.</p> :
       <Growth key={name} family={name} hidden={hidden} variant={variant} lab={lab} close={back} seek={seek}
-        leafControls={leaf && <LeafControls key={species} leaf={leaf} silhouette={silhouette} toggle={() => setSilhouette(!silhouette)}
+        leafControls={isLeaf && leaf && <LeafControls key={species} leaf={leaf} silhouette={silhouette} toggle={() => setSilhouette(!silhouette)}
           change={next => setEdits({ ...edits, [species]: next })}
           reset={() => setEdits({ ...edits, [species]: leaves[species] })}/>}/>}
   </>

@@ -19,13 +19,13 @@ npm run preview -- --host 127.0.0.1 --port 4183 --strictPort
 
 Open [the local production preview](http://127.0.0.1:4183/tamaguchigarden/?living) while preview is running. Use a disposable browser profile for migration, clock and cache experiments. Let the service worker activate online before testing an offline reload.
 
-The local laboratory build has 81 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
+The local laboratory build has 124 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
 
 ## Entry points and clocks
 
 | URL at the project base | State and time |
 | --- | --- |
-| No query or `?gallery` | [Plants](lab-plants.png) is the local PWA start. Choose a portrait for an individual study or switch to Garden. |
+| No query or `?gallery` | [Plants](lab-studies.png) is the local PWA start. Choose Leaves, Stems, Flowers or a whole plant, or switch to Garden. |
 | `?garden` | [Garden](lab-bloom.png) runs 120 illustrative days. [Planting and timing](../src/botany/gardenStudy.ts) use a zero-based seed displayed as No. 1 onward. Playback uses absolute age independently of the date. |
 | `?edit` | Plant editor. **Grow** samples ages 0–72 in roughly 36 seconds for Moonveil or 24 for Silverfrond. Edits are temporary. |
 | `?gallery=…` | The [catalogue](../src/botany/catalogue.ts) defines the forms and age ranges. The [portraits](../public/plants/) are 240 px WebP captures from the detached viewer using `showPlant(name, 0, profile(name).portrait, 0)` and `thumbnail()`. |
@@ -34,7 +34,9 @@ The local laboratory build has 81 passing tests. The observation script runs 100
 | `?gallery=daisies` and `?gallery=globe` (local) | [Meadow study](../src/botany/meadowStudy.ts) builds the close-ups and lightweight field versions. [Meadow](../src/botany/meadow.ts) batches the flexible leaves and stalks and instances repeated flower parts across the clearing. |
 | `?gallery=sapling` and `?gallery=rosette` | [Sapling](../src/botany/sapling.ts) and [meadow](../src/botany/meadow.ts) share [unfolding poses](../src/botany/unfoldLeaf.ts) through instanced morph targets. Check the texture weights as well as the instance matrices on rewind. |
 | `?gallery=dewcap`, `?gallery=whispergrass` and `?gallery=velvetmoss` | [Undergrowth](../src/botany/undergrowth.ts) handles bell opening and grass development. [Forest floor](../src/botany/forestFloor.ts) prepares a growth function for the main rock after selecting a moss habit. |
-| `?gallery=leaf` (local) | [Leaf study](leaf-laboratory.md#local-review) uses [twelve recipes](../src/botany/leafRecipe.ts). Append `&leaf=maple` or `&leaf=grass` to select an initial style. The [closed blade grid](../src/botany/bladeStudy.ts) supports central ribs, [radial fans](../src/botany/fanBlade.ts), [basal growth](../src/botany/grassBlade.ts) and [openings](../src/botany/leafWindows.ts). [Compound leaves](../src/botany/compoundLeaf.ts) reuse individual blades and the fern coil. **Moonveil** opens the [paired study](../src/botany/leafStudy.ts). The selector keeps the illustrative age on changes. All twelve recipes use [surface traits](../src/rendering/leafSurface.ts) in the shared tissue shader. Willow, lilac and succulent use the optional fine vein network. Monstera window positions are signed gaps between adjacent lateral veins. Build a fresh grid if changing the window list. Pigment and network coordinates stay fixed during a seek. No storage or world clock is involved. |
+| `?gallery=leaf` (local) | Choose among fourteen recipes and the Moonveil comparison. Append `&leaf=maple` for a starting form. See [Organ studies](#organ-studies). |
+| `?gallery=stem` (local) | Compare 15 forms from shoot to maturity. Append `&stem=runner` for a starting form. See [Organ studies](#organ-studies). |
+| `?gallery=flower` (local) | Compare nine close views. Append `&flower=dandelion` for a starting form. See [Organ studies](#organ-studies). |
 | `?clearing` (local) | Repeatable clearing with the founders. Toggle the bud and bloom, inspect the forest floor or compare lights. |
 | [?mornings](https://abuursaminor.github.io/tamaguchigarden/?mornings) | Fourteen authored mornings with a fixed population. Starts over on entry. The second Moonveil comes from mutation seed `699604986`. |
 | [?living](https://abuursaminor.github.io/tamaguchigarden/?living) | Persistent day 1 onward. **Field notes** shows the current state. One step per new local date, including missed dates. |
@@ -49,6 +51,7 @@ The forecast includes today at offset zero. Playback advances the display by 1, 
 | Concern | Files and responsibilities |
 | --- | --- |
 | App and controls | [App](../src/App.tsx) keeps the editor and older garden modes. [Laboratory](../src/Laboratory.tsx) switches between individual plants and a numbered garden. [Plant gallery](../src/PlantGallery.tsx), [Siblings](../src/Gallery.tsx), [Growth](../src/Growth.tsx) and [LivingGarden](../src/LivingGarden.tsx) handle the studies, field notes, clock refresh and playback. |
+| Organ studies | [Organ study definitions](../src/botany/organStudies.ts) assign builders, stage overrides and display settings to stems and flowers. [Catalogue](../src/botany/catalogue.ts) provides default timelines and exhibit construction. [Leaf recipes](../src/botany/leafRecipe.ts) specify leaf forms. |
 | Laboratory DNA | [program](../src/botany/program.ts) defines the nine growth programs and their interpreter. [DNA controls](../src/Dna.tsx) edit copies in the laboratory. [The growth program notes](speculative-botany.md#growth-programs-in-the-laboratory) describe the graft slots. |
 | Inheritance and development | [genome](../src/botany/genome.ts) defines families, traits, seeded variation and crosses. [growth](../src/botany/growth.ts) samples organ poses. [unfurl](../src/botany/unfurl.ts) winds fern geometry. See [the design notes](speculative-botany.md). |
 | Plant geometry | [specimen](../src/botany/specimen.ts), [fern](../src/botany/fern.ts), [foliage](../src/botany/foliage.ts) and [surfaces](../src/botany/surfaces.ts) build stems, blades and flowers. |
@@ -56,6 +59,32 @@ The forecast includes today at offset zero. Playback advances the display by 1, 
 | Daily life | [world](../src/botany/world.ts) owns the population, weather, competition, reproduction, decay, validation and mapping from development to lab poses. [calendar](../src/botany/calendar.ts) resumes and forecasts. Both run without WebGL. [gardenStore](../src/gardenStore.ts) handles IndexedDB. |
 | Rendering | [viewer](../src/rendering/viewer.ts) manages cameras, input, lighting and rendering. [living](../src/rendering/living.ts) updates the scene from a world and disposes meshes. [tissue](../src/rendering/tissue.ts), [soil](../src/rendering/soil.ts) and [atmosphere](../src/rendering/atmosphere.ts) handle appearance. |
 | Offline app | [main](../src/main.tsx) registers the production worker. [Vite config](../vite.config.ts) sets the base, manifest, Workbox precache and navigation fallback. |
+
+## Organ studies
+
+The picker keeps the current illustrative age while changing forms. Pass the selected variant to `profile` to read its timeline.
+
+### Leaf study
+
+[Leaf study](leaf-laboratory.md#local-review) uses [fourteen recipes](../src/botany/leafRecipe.ts). Append `&leaf=maple` or `&leaf=grass` to select an initial style. The [closed blade grid](../src/botany/bladeStudy.ts) supports central ribs, [radial fans](../src/botany/fanBlade.ts), [basal growth](../src/botany/grassBlade.ts) and [openings](../src/botany/leafWindows.ts). [Compound leaves](../src/botany/compoundLeaf.ts) reuse individual blades and the fern coil. **Moonveil** opens the [paired study](../src/botany/leafStudy.ts).
+
+All fourteen recipes use [surface traits](../src/rendering/leafSurface.ts) in the shared tissue shader. Willow, lilac and succulent use the optional fine vein network. Monstera window positions are signed gaps between adjacent lateral veins. Build a fresh grid if changing the window list. Pigment and network coordinates stay fixed during a seek. No storage or world clock is involved.
+
+### Stem study
+
+[Stem plan](../src/botany/stemRecipe.ts) fixes each shoot's finished centre line, joints and timing. [Stem study](../src/botany/stemStudy.ts) reveals it from the tip, thickens older wood and attaches leaves. The shrub adds main stems at the crown. The [climber](../src/botany/climber.ts) uses the stake radius for the wrapping stem and the tangential approach of each gripping tendril. Only the searching tip sweeps away from its planned path. Nodes share pre-sampled [blade](../src/botany/bladeStudy.ts) or [compound leaf](../src/botany/compoundLeaf.ts) poses. Rose prickles follow fixed surface vertices on the arching cane and its four side shoots.
+
+[Stem forms](../src/botany/stemForms.ts) add expanding grass internodes, a runner that roots at its joints, a tulip with clasping leaves and five fern fronds with separate [coils](../src/botany/unfurl.ts). [Flower stalks](../src/botany/flowerStems.ts) rebuild the delicate stalk's centre line on each seek so it can bend without stretching and raise the posy in turn. [Tulip](../src/botany/flower.ts) bends six petals along measured sections in two rings. [Delicate](../src/botany/bell.ts) bends the ribs of one pleated tube. Posy uses the petal model from Tulip with a single ring of five fan-shaped blades. Each stalk has its own opening time. [Forget-me-not](forget-me-not-stem.png) uses the same bending stalk as Delicate with a moving curl. Each flower grows on a short stalk attached at a fixed distance along the curve.
+
+[Lilac](lilac-stem.png) uses opposite leaf pairs. After age 0.39 the leafy shoot stays fixed. The cluster uses two instanced meshes for 294 branch segments and 222 flowers. Allocate the morph texture at the full flower count before changing the draw count. [Clematis](clematis-stem.png) uses `petioleGrip` on a shoot alongside the stake. Each winding petiole carries one of the opposite leaves. Twining still uses `stake` for the whole stem. [Dandelion](dandelion-stem.png) uses the bending stalk and a rosette of backward-pointing lobes. Stem ages 0.4 to 1 cover the full head timeline.
+
+### Flower study
+
+[Flower study](flower-study.png) shares Tulip, Delicate, Posy, Forget-me-not, Rose, Lilac, Clematis and Dandelion with Stems. Append `&flower=delicate` for the [hanging bell](delicate-opening.png). The viewer reverses tilt for hanging flowers. The close view plays the opening from 0 to 1, corresponding to stem ages 0.8 to 1 for Tulip and Delicate. For `&flower=posy` the same range covers [one bloom](posy-opening.png). Each [Posy stalk](posy-stalks.png) starts opening 0.33 after it emerges and plays that motion over 0.16 of the stem timeline. For `&flower=forget-me-not` the [close view](forget-me-not-opening.png) uses the full petal grid. The spray integrates all the same bends and retains every other row and column. The youngest buds share one folded mesh.
+
+For `&flower=daisy`, [Daisy](../src/botany/daisy.ts) unbends two rings of rays. The 144 [disc florets](daisy-disc.png) share a tube mesh with individual opening weights. The whole plant and meadow still use their earlier models. For `&flower=rose`, [Rose](../src/botany/rose.ts) opens gaps between the sepals before their tips spread. Each petal passes through a cupped shape before its rim rolls back. The [Reveal stop](rose-reveal.png) belongs to this close-up. Rose starts at a lower viewing angle. The picker preserves a manually adjusted tilt. The [flowering cane](rose-cane.png) completes its leafy growth by age 0.62. Each of four short stalks follows a quadratic curve from a side shoot. Its tangent sets the orientation of a reduced mesh with the same five sepals and 32 petals. The first rose plays the close-up motion from 0.73 to 0.99. The remaining three start at 0.805, 0.89 and 0.96.
+
+For `&flower=lilac`, [Lilac](../src/botany/lilac.ts) samples seven poses of one tube with four folding lobes. Each flower in the cluster interpolates the same poses at lower resolution with its own colour, direction and timing. For `&flower=clematis`, [Clematis](../src/botany/clematis.ts) shares vertex positions between the differently coloured sides of each sepal. Both views integrate 48 bends along each rib. The stem version samples fewer points across each blade. For `&flower=dandelion`, [Dandelion](../src/botany/dandelion.ts) keeps one spiral index per floret. The fruit bases travel on the changing surface of the receptacle. Each tuft is a set of line segments at the tip of a slender beak. The full view uses 60 hairs per tuft and the whole plant uses 28. Both release their line buffers when switching studies. Drag down for a view along the flower axis.
 
 ## Protect existing gardens
 

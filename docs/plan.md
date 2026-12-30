@@ -1,6 +1,6 @@
 # Tamaguchi Garden project plan
 
-Updated 28 December 2026 · In review · Twelve leaf forms
+Updated 30 December 2026 · In review · Fifteen leaf choices, fifteen stems and nine flowers
 
 See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
@@ -47,12 +47,89 @@ See the [leaf laboratory research and study sequence](leaf-laboratory.md) for bo
 | Phase | What to build | What to show before moving on |
 | --- | --- | --- |
 | A · Leaves · in review | Develop the outline, veins, surface, individual leaflets and opening motion from a shared recipe. Start with the three silhouettes above, then cover the full reference set. | A single rule change that can be followed from the folded leaf to maturity. A new combination that works without adding a species-specific drawing. |
-| B · Stems | Grow successive nodes and attach leaves and side shoots. Vary taper, thickness, stiffness, texture and branching. | The same leaf on a soft tubular shoot, a woody branch and a twisting stem. An old joint stays put as new growth extends beyond it. |
-| C · Flowers | Reuse the blade and fold controls for petals. Separate petal count, rings, symmetry and opening order from the arrangement of many flowers on a stem. | Four, five, six and twenty petals, then a cluster of small flowers. Keep Moonveil's late bud and opening motion as the benchmark. |
+| B · Stems · expanding | Grow successive nodes and attach leaves and side shoots. Vary taper, thickness, stiffness, texture and branching across the stem studies below. | The same leaf on contrasting stems. Old joints stay put on tip-growing shoots. Stems that extend from below lift the material already above the growing section. |
+| C · Flowers · in review | Reuse the blade and fold controls for petals. Separate petal count, rings, symmetry and opening order from the arrangement of many flowers on a stem. | Four, five, six and twenty petals, then a cluster of small flowers. Keep Moonveil's late bud and opening motion as the benchmark. |
 | D · Inheritance | Try paired variants, linked traits, blending, dominance and hidden traits. Distinguish mutation, a deliberate laboratory graft and pollination between compatible parents. | Related siblings with visible differences, a hidden trait returning in a later generation and a foliage swap that preserves the bloom. |
 | E · Existing families | Express the nine studies with the shared instructions, one family at a time. Keep specialised motions and life cycles where needed. | Compare old and new at the same seed and ages, alone and in the garden. Check earlier saves and deterministic replay before switching over. |
 
 Keep the two laboratory views, the existing plants and the saved daily garden working throughout. The original eleven priorities still apply. The leaf references are studies of form within item 3. Adding whole new species remains item 4.
+
+## One growing stem
+
+**Local experiment, 28 December.** **Plants → Stem study** grows a [soft, woody and twining stem](stem-habits.png) from one set of rules. Young leaves ride the growing tip and settle at their joints. Side shoots rise from a leaf joint. All are illustrative studies with no change to garden plants or saves.
+
+**Reference revision, 28 December.** The customer supplied five pictures, of a spreading woody branch, birch twigs, a young plant, a hairy vine with a hooked tip and a spray of small flowers. The first [three habits](stem-habits-first.png) were revised towards the first four.
+
+- **Woody** has slender grey-brown limbs, leaf tufts at the twig ends and [drops leaves from older wood](stem-growth.png).
+- **Soft** is one smooth stem with alternate leaves and clear gaps between joints.
+- **Twining** has hairs, coiling tendrils and a [hooked tip with folded young leaves](stem-vine-tip.png).
+- Pear and birch join the leaf recipes. The stem study also offers lilac, willow, white oak and maple.
+
+The flower spray is held for Phase C. It shows several upright spikes, each crowded with small cream bells which open from the base while the tips stay in bud.
+
+The [original twining stem](stem-habits.png) grew without a support. The revision below adds a stake.
+
+### Stem types to study
+
+The customer asked to broaden the stem studies beyond Soft, Woody and Twining. Their eight suggestions lead the list. Use each example to isolate a growth motion, branching pattern or material that reads clearly in the gallery.
+
+**First set in the lab.** Grass, Shrub, Runner and Tulip are in the stem picker. Compare the [four mature plants](stem-forms.png) with the [earlier poses](stem-forms-growth.png). Grass extends below existing joints, the shrub branches from four main stems, the runner adds two rooted crowns, and the first tulip study ended with a closed bud. The picker retains the current age when changing stems.
+
+**Tulip review.** The customer noticed the leaves crossed through the stem. The leaf base now clasps the outer surface as it opens. See the [early, mature and side views](stem-tulip-clasp.png).
+
+**Rose cane in the lab.** Compare [three stages of the original leafy cane](stem-rose.png). The lower cane rises first. Four side shoots emerge in succession from established leaf joints as the top arches over. Each leaf opens two pairs of toothed leaflets and a terminal leaflet. Check that the hooks stay in place as the cane thickens. See Phase C below for the flowering cane.
+
+**Fern crown in the lab.** Compare [Early, Halfway and Mature](stem-fern.png). Each of the five fronds has a separate coil. The first stretch of stalk emerges before the lobed leaflets begin to open. The central frond opens last. Turn the mature fern sideways to see the shorter fronds arch forward.
+
+**Twining revision in the lab.** Compare [Early, Halfway and Mature](stem-twining.png). The tip sweeps sideways, then climbs around a wooden stake. Three tendrils grow towards the wood and coil around it. The side shoots and the tip above the stake have free curls. The illustration uses a fixed stake. A climbing vine finding its own way through a neighbouring plant remains a garden experiment. The customer called the vine gorgeous.
+
+**Flower stalks in the lab.** Compare [Delicate and Posy](stem-flower-stalks.png) at Halfway, Late and Mature. The delicate stalk rises upright, then the swelling bud bends the slender top over while the lower joints stay put. The posy sends up five short stalks in turn, with room between them to see each one. This early comparison shows the buds before the opening studies.
+
+**Studies in the lab, 29 December.** [Leaves, Stems and Flowers](lab-studies.png) share a row above the portraits. Compare a [close view of the tulip](flower-study.png) with the whole plant under Stems. Both use the same petal motion.
+
+**First Phase C flower, 29 December.** Compare [Tulip at Bud, Opening and Bloom](tulip-opening.png) and the [petals up close](tulip-petals.png). Three outer petals loosen before the three inner petals. The foot of each blade stays on the stem. Review the pause between rings and how much of the cup opens.
+
+**Second Phase C flower, 29 December.** Compare [Delicate up close](delicate-opening.png) and [on its stalk](delicate-stalk.png). A pleated tube opens into a five-pointed bell. The flower picker keeps the current opening stage when comparing the bell and the two rings of the tulip.
+
+**Third Phase C flower, 29 December.** Compare [one Posy bloom](posy-opening.png) and [five stalks opening in succession](posy-stalks.png). The same petal model can form Tulip’s two cups or Posy’s single ring of notched fans. The stalks control the order of flowering. At Opening, the first two are open, the third is unfolding and the final two are in bud.
+
+**Fourth Phase C flower, 29 December.** Compare [one Forget-me-not](forget-me-not-opening.png) and the [whole spray](forget-me-not-stem.png). A moving curl carries pink buds at the tip. Lower flowers open first as the stem straightens behind the curl. Check how the sequence reads alongside Posy’s five separate stalks.
+
+**Fifth Phase C flower, 29 December.** Compare [Daisy at Bud, Opening and Bloom](daisy-opening.png). The outer rays unfold first. Look down at the [disc](daisy-disc.png) to see the opening move from the outer spiral towards the centre. The customer liked the close-up. The whole plant and meadow still use their earlier models.
+
+**Sixth Phase C flower, revised 30 December.** Compare [Rose at Bud, Reveal, Opening and Bloom](rose-opening.png). The customer’s six photos show pink between the upright sepals before the green tips turn out. Follow [the revised sequence](rose-reveal.png) from those first narrow gaps through a rounded cup to the bloom. View [the spiral from above](rose-spiral.png) to judge how much of the centre stays wrapped when the outer petals roll back.
+
+**Rose on the cane, 30 December.** The customer approved the revised reveal. Compare [Buds, Opening and Bloom](rose-cane.png) in Stems. The leafy arch stays intact while the four side shoots carry roses at different angles and ages. Check the transition from the first two lower roses to the younger pair above them.
+
+**Seventh Phase C flower, 30 December.** Compare [one Lilac flower](lilac-opening.png) with [the whole cluster](lilac-stem.png). The [University of Minnesota description](https://trees.umn.edu/common-lilac-syringa-vulgaris) informed the opposite leaves, tubular flowers and tapering cluster. [Oregon State](https://landscapeplants.oregonstate.edu/syringa) describes four lobes and two stamens. The lower branches open first in this illustration. Check how well the darker buds stand out against the pale flowers when turning the plant.
+
+**Eighth Phase C flower, 30 December.** Compare [one Clematis opening](clematis-opening.png) with [the climbing shoot](clematis-stem.png). The [RHS description of ‘Nelly Moser’](https://www.rhs.org.uk/plants/57420/clematis-nelly-moser-el/details) informed the eight striped sepals and reddish stamens. [Kwantlen Polytechnic University](https://plantdatabase.kpu.ca/Plant/clnm) describes paired leaves with three leaflets and the use of leaf stalks for climbing. Check the grip during Climb and the three angles at Bloom.
+
+**Ninth Phase C flower, 30 December.** Compare [the yellow head and seed globe](dandelion-flower.png), [the opening tufts](dandelion-seeds.png) and [the stalk lifting the seeds](dandelion-stem.png). The [University of Maine description](https://extension.umaine.edu/signs-of-the-seasons/indicator-species/dandelion-fact-sheet/) informed the rosette and cluster of ray florets. The [Wisconsin guide](https://fruit.webhosting.cals.wisc.edu/wp-content/uploads/sites/36/2016/02/Weeds-of-the-Cranberry-Marsh-Colquhoun-et-al-2009-WCB.pdf#page=30) describes the green bracts closing over the developing fruits. The lab stops at the intact globe.
+
+**Suggested next study.** Revisit inheritance with the nine flower forms as references. Start with a visible comparison of two parents and their offspring at matching ages. Vary one inherited group at a time, beginning with the leaf outline and how it unfolds. Keep the existing studies as comparisons while adding stem and flower traits.
+
+| Study | What to watch as it grows |
+| --- | --- |
+| Grass-like | A tuft sends up slim shoots from the base. Leaf sheaths wrap the stalk and new length pushes the older blade upward. |
+| Vine | A searching tip reaches a support. Compare a stem that wraps around it with tendrils that curl after making contact. |
+| Bushy shrub | Several stems start low and branch again, filling out a broad crown from the inside. |
+| Delicate flower | A fine stalk rises and bends gently under a single flower or a few airy buds. Use it to compare flexibility and weight. |
+| Small flower | Several short stems rise in succession from a compact leafy base. Keep the stalks visible between the leaves. |
+| Tulip-like | One smooth, upright stem lifts a terminal bud above a few large leaves that clasp the stem. |
+| Rose or bramble | Long canes arch and send up shorter leafy shoots. Curved prickles follow the cane as it extends. |
+| Fern | Separate fiddleheads rise from a shared crown at staggered times. Each frond retains its own coil and unrolls along its stalk. |
+| Bamboo-like cane | Segments extend between prominent rings. Short leafy branches emerge at selected joints. |
+| Tree trunk and crown | A main trunk persists and thickens while branches divide into finer twigs. Compare its growth with the shrub's multiple stems. |
+| Ground runner | A strawberry-like stem creeps sideways, takes root at a joint and raises a new leafy crown. |
+| Underground runner | An iris-like rhizome travels sideways below the surface. New fans emerge at intervals. A soil cutaway makes the connection visible. |
+| Rosette and bare stalk | A compact dandelion-like crown keeps its leaves at ground level. A separate stalk rises through the centre. |
+| Flower spike or spray | An upright spike carries a sequence of short flower attachments. Repeating the spike on side branches gives the cream-bell spray from the reference. |
+| Succulent stem | Thick, fleshy segments extend between ribs or constrictions. A new segment starts as a small bud on an existing one. |
+| Arching or trailing stem | Long shoots spill over an edge. Compare how young tips rise while the older lengths hang under their own weight. |
+| Aquatic stem | A long submerged stem carries leaves towards the surface. Use it to study support from water and how the stem follows the current. |
+
+Use the shared recipe for spacing between joints, direction, branching depth, taper, stiffness and surface details. The growth point is a separate choice. A soft shoot can extend at the tip, a grass study can extend in short zones near the base, and a runner can make a new growing point where it roots. For botanical terms and reference diagrams, see the [NC State Extension guide to stems](https://content.ces.ncsu.edu/extension-gardener-handbook/3-botany) and [Washington State University's guide to stem forms](https://extension.wsu.edu/pnw-gardeners-handbook/basic-botany/). A fern frond's stalk is called a stipe. [Flora of Australia](https://www.dcceew.gov.au/sites/default/files/env/pages/c9f4fdbc-04a8-4929-84b1-62787e75362d/files/flora-australia-48-ferns-gymnosperrms-allies.pdf#page=30)
 
 ## What we have decided
 
@@ -102,7 +179,7 @@ Dewcap rims open from [bells](dewcap-bells.png) to show their [gills](dewcap-gil
 
 **Customer feedback.** Make the two main choices studying one plant and watching a garden grow together. Keep the [eleven priorities](#current-priorities) in the agreed order.
 
-**Local implementation of item 1.** The app opens on [nine portraits](lab-plants.png). Choose a plant for a [close-up](lab-fronds.png), or watch the [first bloom](lab-bloom.png) give way to a [second flower and tree blossom](lab-blossom.png). The numbered plantings are repeatable experiments. They use 120 illustrative days, a common viewpoint and a reversible clock. The editor remains available below the portraits. The persistent garden retains its separate calendar.
+**Local implementation of item 1.** The app opens on [three studies and nine portraits](lab-studies.png). Choose a plant for a [close-up](lab-fronds.png), or watch the [first bloom](lab-bloom.png) give way to a [second flower and tree blossom](lab-blossom.png). The numbered plantings are repeatable experiments. They use 120 illustrative days, a common viewpoint and a reversible clock. The editor remains available below the portraits. The persistent garden retains its separate calendar.
 
 **Next review.** Watch the first planting at normal speed and check whether the quieter transitions are readable before starting item 2.
 

@@ -10,7 +10,7 @@ The published links below open the earlier build.
 
 ## Plants
 
-Choose one of the [nine portraits](docs/lab-plants.png) to play its growth study. Tap a stage, pause and drag the slider, rotate the plant or zoom in. The arrows move to the previous or next plant. **Plants** returns to the portraits. The four corners hide the controls.
+The [Plants screen](docs/lab-studies.png) groups **Leaves**, **Stems** and **Flowers** under **Studies**. Choose one of the nine portraits under **Whole plants** to play its growth study. Tap a stage, pause and drag the slider, rotate the plant or zoom in. The arrows move to the previous or next plant. **Plants** returns to the portraits. The four corners hide the controls.
 
 The gallery, laboratory and garden share the reviewed plant movements. Try these stages in the gallery.
 
@@ -23,7 +23,7 @@ The gallery, laboratory and garden share the reviewed plant movements. Try these
 - **Whispergrass** (`?gallery=whispergrass`) adds blades one at a time. Seed heads follow the curved stalks.
 - **Rosette** (`?gallery=rosette`) unfolds from the centre. Look down at the plant to see where each leaf starts.
 
-Choose **Leaf study** below the portraits or open `?gallery=leaf` locally. Use the arrows or tap the leaf name to choose among [twelve leaf styles](docs/leaf-laboratory.md#local-review). Pause at **Unfold** or **Mature** to compare them at one age. Try **Silhouette** to see the outline.
+Choose **Leaves** above the portraits or open `?gallery=leaf` locally. Use the arrows or tap the leaf name to choose among [fourteen leaf styles](docs/leaf-laboratory.md#local-review), the last two being pear and birch. Pause at **Unfold** or **Mature** to compare them at one age. Try **Silhouette** to see the outline.
 
 - Open `?gallery=leaf&leaf=clover` and choose **Shape → Side veins**. Try **Crescent** to change the pale bands. The [twelve surface studies](docs/leaf-laboratory.md#surface-study) also have controls for mottling and sheen. Try **Fan veins** on ginkgo and **Strands** on grass or succulent. [Compare the last four studies](docs/leaf-laboratory.md#fern-grass-monstera-and-succulent).
 - Start with `?gallery=leaf&leaf=maple`. Compare the veins on maple, holly and ginkgo.
@@ -32,6 +32,38 @@ Choose **Leaf study** below the portraits or open `?gallery=leaf` locally. Use t
 - Try **Lilac → Shape → Willow teeth** and rewind. The edge changes while the stalk and fold stay in place. The reset arrow restores the current leaf. Leaving the study clears the edits.
 
 Choose **Moonveil** in the leaf study or **Plant editor → Gallery → Compare Moonveil leaf growth** for the [original comparison](docs/leaf-study.webp). The upper leaf scales up. The lower leaf extends its central vein and opens from the base toward the tip. Pause at **Unfold** and drag the slider to compare them.
+
+Choose **Stems** above the portraits or open `?gallery=stem` locally. Open the stem picker or use its arrows to compare forms at the same age. Swap the leaf on **Soft**, **Woody**, **Twining** and **Shrub** to compare how they branch. **Grass**, **Runner**, **Tulip**, **Rose**, **Fern**, **Delicate**, **Posy**, **Forget-me-not**, **Lilac**, **Clematis** and **Dandelion** use their own foliage.
+
+Open **Twining** (`?gallery=stem&stem=twining`) to see [the vine climb a wooden stake](docs/stem-twining.png). Scrub slowly from **Shoot** to **Early** to follow the first tendril. At **Mature** drag sideways to see where the stem passes behind the wood and which tendrils curl in the air.
+
+Try **Grass** at **Halfway** to watch the lower sections lift the older joints. **Runner** shows an established daughter plant by **Late** and a second one at **Mature**. [Compare the first four additions](docs/stem-forms.png).
+
+Choose **Flowers** (`?gallery=flower`) and pause at **Opening**. Tap the arrows or the flower name to compare [Tulip](docs/flower-study.png), [Delicate](docs/delicate-opening.png), [Posy](docs/posy-opening.png), [Forget-me-not](docs/forget-me-not-opening.png), [Daisy](docs/daisy-opening.png), [Rose](docs/rose-opening.png), [Lilac](docs/lilac-opening.png) and [Clematis](docs/clematis-opening.png) at the same stage. Drag down to look inside a flower, drag sideways to turn it and double-click to reset the view.
+
+Open **Flowers → Dandelion** (`?gallery=flower&flower=dandelion`) and compare [Bloom, Closed and Seeds](docs/dandelion-flower.png). Scrub slowly from **Closed** to **Seeds** to watch [the white tufts spread](docs/dandelion-seeds.png). **Stems → Dandelion** (`?gallery=stem&stem=dandelion`) shows [the whole plant](docs/dandelion-stem.png). The flower stalk rises from a rosette, nods as the head closes and lifts the seeds higher.
+
+Open **Flowers → Clematis** (`?gallery=flower&flower=clematis`) and follow [the eight striped sepals](docs/clematis-opening.png) from the pointed bud to the open star. In **Stems → Clematis** (`?gallery=stem&stem=clematis`), scrub towards **Climb** to see a folded leaf travel around the stake. Pause at **Opening** and turn [the vine](docs/clematis-stem.png) to compare the three flower stalks.
+
+Open **Flowers → Lilac** (`?gallery=flower&flower=lilac`) to see [one bud unfold into four lobes](docs/lilac-opening.png). Drag down to look inside the tube. In **Stems → Lilac** (`?gallery=stem&stem=lilac`), watch the leaves open in pairs, then follow [the branching cluster](docs/lilac-stem.png) from **Buds** to **Bloom**. Pause at **Opening** to compare the lower flowers with the darker buds near the tip.
+
+Open **Flowers → Rose** (`?gallery=flower&flower=rose`) and play from **Bud**. At **Reveal**, look for [narrow strips of pink between upright green sepals](docs/rose-reveal.png). Move slowly towards **Opening** to watch the sepals bend away at different times. Drag down to see the [inner spiral](docs/rose-spiral.png) while the outer petals peel off the cup.
+
+Open **Flowers → Daisy** (`?gallery=flower&flower=daisy`) and pause at **Opening**. Drag down to see the [spiral of tiny flowers](docs/daisy-disc.png). Scrub slowly towards **Bloom** and watch the gold spread from the rim to the centre. This close-up is separate from the whole-plant Daisies study.
+
+Open **Flowers → Delicate** (`?gallery=flower&flower=delicate`) and play from **Bud**. Follow the folds along the bell to see the five tips curl back. At **Bloom**, look up into the hanging bell to see the three branches at the centre.
+
+For the whole plant, open **Stems → Tulip** (`?gallery=stem&stem=tulip`) and compare [Bud, Opening and Bloom](docs/tulip-opening.png). Press play at **Bud** to see the outer three petals peel back first. At **Bloom**, drag down to look into the cup.
+
+Open **Stems → Rose** (`?gallery=stem&stem=rose`) to see [Buds, Opening and Bloom on one cane](docs/rose-cane.png). Watch the hooked prickles form as the cane arches. Four leafy shoots grow before the buds appear. At **Bloom**, turn the plant to compare the two open roses with the pink cup and the last green bud above them.
+
+Open **Fern** (`?gallery=stem&stem=fern`) to see [five fronds unroll from one crown](docs/stem-fern.png). Start at **Early** and follow the lowest coil. It becomes the tallest frond. Drag sideways at **Mature** to see how the two shorter fronds lean towards you.
+
+Open **Stems → Delicate** (`?gallery=stem&stem=delicate`) and scrub from **Leaves** to **Bloom** to watch [the stalk bow as the bell opens](docs/delicate-stalk.png).
+
+Open **Stems → Posy** (`?gallery=stem&stem=posy`) and pause at **Opening**. Look for [two open flowers, one unfolding and two buds](docs/posy-stalks.png). Press play to see which bud opens last. Choose **Flowers → Posy** (`?gallery=flower&flower=posy`) to follow one notched petal from the closed bud to the flat bloom.
+
+Open **Stems → Forget-me-not** (`?gallery=stem&stem=forget-me-not`) and play from **Buds** to follow the [curl at the end of the spray](docs/forget-me-not-stem.png). At **Bloom**, eight flowers have opened and the youngest buds are still pink. In **Flowers → Forget-me-not** (`?gallery=flower&flower=forget-me-not`), drag down to see the five pale markings around the gold centre.
 
 Switch between two Moonveils, three fern forms, four daisy colours and three moss habits at the same age. The Garden study shares these movements. In the persistent garden, moss, grass and rosettes retain their earlier daily behaviour. The study clock is separate from the local calendar. Opening the gallery pauses forecast playback and keeps your place.
 
@@ -115,7 +147,7 @@ npm ci
 npm run dev
 ```
 
-Run the tests with Node 22.20 or newer using `node --experimental-strip-types --test tests/genome.test.mjs tests/growth.test.mjs tests/forestFloor.test.mjs tests/mornings.test.mjs tests/world.test.mjs`. To observe 100 repeatable gardens, run `node --experimental-strip-types tests/observe.mjs`. For offline testing, run `npm run build` then `npm run preview`, open the preview once and reload with the browser offline.
+Run the tests with Node 22.20 or newer using `node --experimental-strip-types --test tests/*.test.mjs`. To observe 100 repeatable gardens, run `node --experimental-strip-types tests/observe.mjs`. For offline testing, run `npm run build` then `npm run preview`, open the preview once and reload with the browser offline.
 
 ## Build and deploy
 

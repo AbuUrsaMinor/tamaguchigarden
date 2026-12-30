@@ -12,11 +12,12 @@ import { daisyColours, meadow } from './meadow.ts'
 import { dewcap, secondMoonveil } from './mornings.ts'
 import { sapling } from './sapling.ts'
 import { specimen } from './specimen.ts'
+import { flowerForm, flowerNames, stemForm, stemNames, type Stages } from './organStudies.ts'
 import { dewcaps, whispergrass } from './undergrowth.ts'
 
 type Profile = {
   variants: readonly string[]
-  stages: readonly (readonly [number, string])[]
+  stages: Stages
   end: number
   portrait: number
   illustrative?: boolean
@@ -43,22 +44,53 @@ export const catalogue = {
   Rosette: { variants: [], end: 1, portrait: 1, illustrative: true,
     stages: [[0, 'Shoot'], [0.25, 'Leaves'], [0.6, 'Spread'], [1, 'Rosette']] },
 } as const satisfies Record<string, Profile>
-export type PlantName = keyof typeof catalogue | 'Leaf study'
-export const plantNames = Object.keys(catalogue) as PlantName[]
-export const profile = (name: PlantName): Profile => name === 'Leaf study' ? {
-  variants: [...leafNames, 'Moonveil'], end: 1, portrait: 1, illustrative: true,
-  stages: [[0, 'Shoot'], [0.2, 'Extend'], [0.4, 'Unfold'], [0.74, 'Settle'], [1, 'Mature']],
-} : catalogue[name]
+export type StudyName = keyof typeof studies
+export type WholePlantName = keyof typeof catalogue
+export type PlantName = WholePlantName | StudyName
+export const plantNames = Object.keys(catalogue) as WholePlantName[]
+const studies = {
+  'Leaf study': {
+    variants: [...leafNames, 'Moonveil'], end: 1, portrait: 1, illustrative: true,
+    stages: [[0, 'Shoot'], [0.2, 'Extend'], [0.4, 'Unfold'], [0.74, 'Settle'], [1, 'Mature']],
+  },
+  'Stem study': {
+    variants: stemNames, end: 1, portrait: 1, illustrative: true,
+    stages: [[0, 'Shoot'], [0.25, 'Early'], [0.5, 'Halfway'], [0.75, 'Late'], [1, 'Mature']],
+  },
+  'Flower study': {
+    variants: flowerNames, end: 1, portrait: 1, illustrative: true,
+    stages: [[0, 'Bud'], [0.45, 'Opening'], [1, 'Bloom']],
+  },
+} satisfies Record<string, Profile>
+export const isStudy = (name: PlantName): name is StudyName => name in studies
+export function profile(name: PlantName, variant = 0): Profile {
+  if (!isStudy(name)) return catalogue[name]
+  const study = studies[name]
+  const stages = name === 'Flower study' ? flowerForm(variant)?.stages
+    : name === 'Stem study' ? stemForm(variant)?.stages : undefined
+  return stages ? { ...study, stages } : study
+}
 
 // The gallery samples isolated representatives. Only the two laboratory
 // families use thirst. None of these clocks advance a saved world.
 export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study, program?: Program) {
+  if (name === 'Flower study') {
+    const form = flowerForm(variant)
+    const { head, seek } = form.grow()
+    // Centre the cup on the rotation axis and fill the studio lighting area.
+    head.scale.setScalar(form.scale)
+    if (form.hangs) head.rotation.set(0, 0.38, Math.PI, 'YXZ')
+    head.position.y = (form.hangs ? 1 : -1) * form.centre * head.scale.y
+    clock.seek = seek
+    return head
+  }
   if (name === 'Leaf study') {
     if (variant === leafReference) return leafStudy(veins, light, clock)
     const recipe: LeafRecipe = leaves[leafNames[variant]]
     const grow = recipe.coiled ? dividedFrond : recipe.division ? compoundLeaf : bladeStudy
     return grow(recipe, veins, light, clock)
   }
+  if (name === 'Stem study') return stemForm(variant).grow(veins, light, clock)
   if (name === 'Moonveil') return specimen(variant ? secondMoonveil : moonveil, veins, light, clock, program)
   if (name === 'Silverfrond') return specimen({ ...silverfrond, division: 2 - variant }, veins, light, clock, program)
   if (name === 'Daisies') return meadowStudy(clock, daisyColours[colours[variant]], false, program)
