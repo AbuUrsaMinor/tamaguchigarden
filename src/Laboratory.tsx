@@ -38,8 +38,11 @@ export default function Laboratory({ launch }: { launch: boolean }) {
     edit(key, genome) {
       setTraits(previous => ({ ...previous, [key]: genome }))
     },
-    update(name, next) {
-      setHistory(old => ({ ...old, [name]: next ? [...(old[name] ?? []), next] : [] }))
+    update(name, next, replace) {
+      setHistory(old => {
+        const history = old[name] ?? []
+        return { ...old, [name]: next ? [...(replace ? history.slice(0, -1) : history), next] : [] }
+      })
     },
     undo(name) {
       setHistory(old => ({ ...old, [name]: old[name]?.slice(0, -1) }))

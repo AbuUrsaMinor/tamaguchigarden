@@ -76,6 +76,51 @@ export const recipes = {
   Rosette: recipe({ foliage: { leaves: 10, rise: -24, turn: 138, cut: 8, span: 120, width: 54 },
     blooms: 1, hue: 98, organ: 'Leaves', count: 11, limit: 18, breadth: 65,
     reach: 103, lobes: 1, bite: 8, spread: 72, lift: 52, opening: 45, seed: 127 }),
+  Soft: recipe({ foliage: { leaves: 6, rise: 20, turn: 145, cut: 4, span: 114, width: 84 },
+    blooms: 1, hue: 113, organ: 'Nodes', count: 6, limit: 10, breadth: 89,
+    reach: 101, lobes: 2, bite: 4, spread: 40, lift: 47, opening: 45, seed: 787 }),
+  Woody: recipe({ foliage: { leaves: 8, rise: 27, turn: 135, cut: 9, span: 92, width: 76 },
+    blooms: 1, hue: 102, organ: 'Nodes', count: 7, limit: 10, breadth: 81,
+    reach: 94, lobes: 4, bite: 8, spread: 74, lift: 58, opening: 37, seed: 727 }),
+  Twining: recipe({ foliage: { leaves: 10, rise: 30, turn: 138, cut: 20, span: 98, width: 68 },
+    blooms: 1, hue: 109, organ: 'Nodes', count: 9, limit: 12, breadth: 72,
+    reach: 109, lobes: 3, bite: 7, spread: 75, lift: 69, opening: 32, seed: 347 }),
+  Shrub: recipe({ foliage: { leaves: 6, rise: 21, turn: 132, cut: 7, span: 103, width: 87 },
+    blooms: 1, hue: 101, organ: 'Nodes', count: 5, limit: 8, breadth: 96,
+    reach: 98, lobes: 4, bite: 5, spread: 59, lift: 53, opening: 43, seed: 521 }),
+  Grass: recipe({ foliage: { leaves: 4, rise: 48, turn: 150, cut: 1, span: 141, width: 25 },
+    blooms: 1, hue: 98, organ: 'Shoots', count: 5, limit: 8, breadth: 37,
+    reach: 132, lobes: 1, bite: 3, spread: 37, lift: 73, opening: 30, seed: 941 }),
+  Runner: recipe({ foliage: { leaves: 6, rise: -14, turn: 137, cut: 19, span: 80, width: 98 },
+    blooms: 1, hue: 97, organ: 'Fans', count: 3, limit: 5, breadth: 128,
+    reach: 81, lobes: 7, bite: 10, spread: 78, lift: 42, opening: 33, seed: 439 }),
+  Fern: recipe({ foliage: { leaves: 10, rise: 24, turn: 32, cut: 96, span: 139, width: 92 },
+    blooms: 1, hue: 116, organ: 'Leaflet pairs', count: 15, limit: 22, breadth: 77,
+    reach: 91, lobes: 7, bite: 29, spread: 69, lift: 51, opening: 26, seed: 647 }),
+  Tulip: recipe({ foliage: { leaves: 4, rise: 50, turn: 149, cut: 2, span: 124, width: 44 },
+    blooms: 1, hue: 346, organ: 'Tepals', count: 6, limit: 10, breadth: 107,
+    reach: 130, lobes: 1, bite: 4, spread: 32, lift: 86, opening: 67, seed: 211 }),
+  Rose: recipe({ foliage: { leaves: 8, rise: 26, turn: 137, cut: 39, span: 99, width: 69 },
+    blooms: 3, hue: 342, organ: 'Petals', count: 32, limit: 48, breadth: 132,
+    reach: 94, lobes: 3, bite: 6, spread: 67, lift: 61, opening: 72, seed: 709 }),
+  Delicate: recipe({ foliage: { leaves: 6, rise: -14, turn: 137, cut: 9, span: 86, width: 95 },
+    blooms: 1, hue: 246, organ: 'Lobes', count: 5, limit: 8, breadth: 74,
+    reach: 118, lobes: 5, bite: 19, spread: 53, lift: 39, opening: 69, seed: 569 }),
+  Posy: recipe({ foliage: { leaves: 6, rise: -20, turn: 138, cut: 5, span: 89, width: 84 },
+    blooms: 3, hue: 15, organ: 'Petals', count: 5, limit: 8, breadth: 113,
+    reach: 86, lobes: 2, bite: 11, spread: 89, lift: 41, opening: 62, seed: 107 }),
+  'Forget-me-not': recipe({ foliage: { leaves: 6, rise: 23, turn: 138, cut: 4, span: 98, width: 72 },
+    blooms: 3, hue: 222, organ: 'Petals', count: 5, limit: 8, breadth: 117,
+    reach: 84, lobes: 2, bite: 12, spread: 84, lift: 49, opening: 53, seed: 419 }),
+  Lilac: recipe({ foliage: { leaves: 8, rise: 18, turn: 90, cut: 4, span: 108, width: 97 },
+    blooms: 3, hue: 278, organ: 'Lobes', count: 4, limit: 7, breadth: 98,
+    reach: 91, lobes: 1, bite: 7, spread: 81, lift: 47, opening: 58, seed: 131 }),
+  Clematis: recipe({ foliage: { leaves: 6, rise: 26, turn: 90, cut: 16, span: 104, width: 75 },
+    blooms: 3, hue: 326, organ: 'Sepals', count: 8, limit: 12, breadth: 82,
+    reach: 121, lobes: 3, bite: 8, spread: 93, lift: 35, opening: 66, seed: 853 }),
+  Dandelion: recipe({ foliage: { leaves: 10, rise: -23, turn: 137, cut: 85, span: 130, width: 66 },
+    blooms: 1, hue: 49, organ: 'Florets', count: 204, limit: 310, breadth: 49,
+    reach: 132, lobes: 5, bite: 15, spread: 85, lift: 38, opening: 61, seed: 673 }),
 }
 export type Species = keyof typeof recipes
 
@@ -199,13 +244,19 @@ function forks(shape: Blade) {
 }
 
 const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x))
+function minimumCount(species: Species) {
+  if (species === 'Moonveil') return 4
+  if (species === 'Silverfrond') return 9
+  return Math.ceil(recipes[species].limit*0.34)
+}
+
 export function express(species: Species, program?: Program, nativeCount = recipes[species].count) {
   if (program && program.species !== species) throw new RangeError('Graft a compatible branch first')
   const base = recipes[species]
   const { repeat, spread, lift } = program?.axis ?? base
   const { shape } = repeat
   const count = nativeCount + Math.round((repeat.density - base.repeat.density) * base.limit / 100)
-  const minimum = species === 'Moonveil' ? 4 : species === 'Silverfrond' ? 9 : Math.ceil(base.limit*0.34)
+  const minimum = minimumCount(species)
   const original = base.repeat.shape
   // Warp each organ's release inside its own time window. A late organ
   // cannot appear before its joint, and the mature pose stays fixed.
@@ -214,6 +265,14 @@ export function express(species: Species, program?: Program, nativeCount = recip
   // the original portraits and historical variants are exactly reproducible.
   const unchanged = !shape.child && shape.edge.lobes === original.edge.lobes && shape.edge.bite === original.edge.bite
   return {
+    hue: (repeat.hue - base.repeat.hue)/360,
+    foliage: {
+      length: (repeat.foliage.span - base.repeat.foliage.span)/200,
+      width: (repeat.foliage.width - base.repeat.foliage.width)/155,
+      turn: (repeat.foliage.turn - base.repeat.foliage.turn)/180,
+      rise: (repeat.foliage.rise - base.repeat.foliage.rise)/120,
+      cut: (repeat.foliage.cut - base.repeat.foliage.cut)/200,
+    },
     count: clamp(count, minimum, base.limit),
     width: clamp(shape.breadth / original.breadth, 0.45, 2.2),
     length: clamp(1 + (shape.reach - original.reach)/180, 0.62, 1.37),
@@ -228,6 +287,33 @@ export function express(species: Species, program?: Program, nativeCount = recip
   }
 }
 export type Expression = ReturnType<typeof express>
+
+// Expose the instructions in the host's units. A manual adjustment edits
+// the current generation, so grafts and the next mutation inherit the edit.
+export function programTraits(plant: Program) {
+  const { species, axis: { repeat } } = plant
+  const { organ, limit } = recipes[species]
+  const { shape } = repeat
+  function trait(key: string, label: string, min: number, max: number, value: number,
+    write: (target: Repeat, value: number) => void) {
+    return { key, spec: [label, min, max, 1] as const, value,
+      adjust(next: number) {
+        const copy = structuredClone(plant)
+        write(copy.axis.repeat, clamp(Math.round(next), min, max))
+        return copy
+      },
+    }
+  }
+  return [
+    trait('count', organ, minimumCount(species), limit, express(species, plant).count,
+      (r, n) => { r.density = 100*n/limit }),
+    trait('breadth', 'Breadth', 35, 145, shape.breadth, (r, n) => { r.shape.breadth = n }),
+    trait('reach', 'Reach', 50, 140, shape.reach, (r, n) => { r.shape.reach = n }),
+    trait('lobes', 'Edge lobes', 1, 7, shape.edge.lobes, (r, n) => { r.shape.edge.lobes = n }),
+    trait('bite', 'Edge depth', 2, 45, shape.edge.bite, (r, n) => { r.shape.edge.bite = n }),
+    trait('pace', 'Opening pace', 10, 90, repeat.opening, (r, n) => { r.opening = n }),
+  ]
+}
 
 // The saved genome supplies the founder. Apply changes relative to the lab
 // reference so the second bloom and seeded garden individuals keep their traits.

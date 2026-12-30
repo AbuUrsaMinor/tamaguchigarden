@@ -12,7 +12,7 @@ The published links below open the earlier build.
 
 [Plants](docs/stock-gallery.png) is an alphabetical gallery of 24 stock plants. Tap a portrait to watch it grow. Pause, choose a stage, scrub the timeline, rotate or zoom. The arrows move through the stock. **Plants** returns to the same scroll position.
 
-On nine plants, tap **Flower** to watch the bloom open in close-up. **Whole plant** returns to the age you left. Try **Rose** and **Dandelion**. On Moonveil and Silverfrond, **DNA → Traits** lets you [edit the selected form](docs/stock-traits.png) while watching it grow. Experiments last for the session and the portraits show the original stock.
+On nine plants, tap **Flower** to watch the bloom open in close-up. **Whole plant** returns to the age you left. Try **Rose** and **Dandelion**. Every plant has **DNA → Traits**. Try changing the [petal count on Forget-me-not](docs/stock-petals.png). Moonveil and Silverfrond keep their [variant controls](docs/stock-traits.png). Experiments last for the session and the portraits show the original stock.
 
 The gallery, laboratory and garden share the reviewed plant movements. Try these stages in the gallery.
 
@@ -73,12 +73,15 @@ Switch between two Moonveils, three fern forms, four daisy colours and three mos
 
 ## Plant DNA
 
-Open one of the original nine plants and tap **DNA**. During playback this pauses at its portrait age. Pause first to work at another stage. You can scrub the timeline with the panel open.
+Open any plant or flower close-up and tap **DNA**. During playback this pauses at its portrait age. Pause first to work at another stage. You can scrub the timeline with the panel open.
 
+- **Traits** adjusts the current plant. On Rose you can set the petal count, breadth, reach, edge lobes, edge depth and opening pace. **Revert** cancels the current visit. **Done** groups those adjustments into one undo step. Moonveil and Silverfrond have their own variant sliders with **Reset traits**.
 - **Mutate** produces a new generation. Tap **Undo** and mutate again in the same panel to try a sibling.
 - **Fractal +** repeats the current shape at a smaller scale. Try it twice on [Sapling](docs/dna-sapling.png) and compare [one extra fork](docs/dna-forks.png) with [two](docs/dna-forks-twice.png).
 - **Graft** copies instructions from the selected plant, including its current edits. **Pattern** transfers relative density, opening pace and shape. **Shape** carries its outline and any smaller copies. **Edge only** replaces the outer contour rule. **Side branch** puts the donor shape beneath the host shape. Each plant interprets that pattern in its own anatomy.
-- **Reset** clears the growth program edits and the current form’s trait adjustments. **Done** brings back playback. Growth program edits follow the species across variants and numbered gardens. The trait sliders apply to the selected gallery form. The portrait grid always shows founders.
+- **Reset** clears the growth program edits and the current form’s trait adjustments. **Done** brings back playback. The whole plant and its flower share a program. The numbered garden uses edits for the nine species it grows. Moonveil and Silverfrond variant sliders apply to the selected gallery form. The portrait grid always shows founders.
+
+**Try Rose.** Tap **Mutate**, then **Done → Flower → DNA**. The first mutation takes Rose from 32 to 42 petals. Compare [the cane before and after the change and its flower](docs/stock-dna.webp). **Undo** in either view updates both.
 
 **Try Moonveil.** Tap **Mutate** once. Choose **Silverfrond → Foliage → Graft** to change the leaves while keeping the new blossoms. Compare [the mutation](docs/moonveil-mutation.png) with [the foliage graft](docs/moonveil-foliage.png). Jump to **Stem** to see how the plant grows before the flowers appear. **Reset** and try **Fractal +** twice to grow [seven blooms](docs/moonveil-forks.png).
 

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Program } from './program.ts'
+import { express, type Program } from './program.ts'
 import { forestFloor, mossForms } from './forestFloor.ts'
 import { moonveil, silverfrond, type Genome } from './genome.ts'
 import { milestones, type Study } from './growth.ts'
@@ -78,10 +78,12 @@ export function startingGenome(name: 'Moonveil' | 'Silverfrond', variant: number
 
 // The gallery samples isolated representatives. Only the two laboratory
 // families use thirst. None of these clocks advance a saved world.
-export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study, program?: Program, edited?: Genome) {
+export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study, program?: Program, edited?: Genome, parentVariant = 0) {
   if (name === 'Flower study') {
     const form = flowerForm(variant)
-    const { head, seek } = form.grow()
+    const species = form.name === 'Daisy' ? 'Daisies' : form.name
+    const pigment = species === 'Daisies' ? daisyColours[colours[parentVariant]] : undefined
+    const { head, seek } = form.grow(express(species, program), pigment)
     // Centre the cup on the rotation axis and fill the studio lighting area.
     head.scale.setScalar(form.scale)
     if (form.hangs) head.rotation.set(0, 0.38, Math.PI, 'YXZ')
@@ -95,7 +97,10 @@ export function exhibit(name: PlantName, variant: number, veins: T.Texture, ligh
     const grow = recipe.coiled ? dividedFrond : recipe.division ? compoundLeaf : bladeStudy
     return grow(recipe, veins, light, clock)
   }
-  if (name === 'Stem study') return stemForm(variant).grow(veins, light, clock)
+  if (name === 'Stem study') {
+    const stem = stemForm(variant)
+    return stem.grow(veins, light, clock, express(stem.name, program))
+  }
   if (name === 'Moonveil' || name === 'Silverfrond') {
     const genome = edited?.family === name ? edited : startingGenome(name, variant)
     return specimen(genome, veins, light, clock, program)

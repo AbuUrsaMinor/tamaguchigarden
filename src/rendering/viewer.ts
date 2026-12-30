@@ -327,7 +327,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       study.seek(day, 0)
       display(group)
     },
-    showPlant(name: PlantName, variant: number, day: number, thirst: number, program?: Program, edited?: Genome) {
+    showPlant(name: PlantName, variant: number, day: number, thirst: number, program?: Program, edited?: Genome, parentVariant?: number) {
       const keepCamera = name === studyName
       const keepFollowing = keepCamera && !!follow
       clearPlant()
@@ -348,7 +348,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       if (!keepCamera) reset()
       resize()
       plant = new T.Group()
-      plant.add(exhibit(name, variant, veins, intensity, study, program, edited))
+      plant.add(exhibit(name, variant, veins, intensity, study, program, edited, parentVariant))
       if (name !== 'Leaf study' && name !== 'Flower study' && name !== 'Velvetmoss') {
         const earth = soil()
         if (lowStudy) earth.scale.x = 1.53

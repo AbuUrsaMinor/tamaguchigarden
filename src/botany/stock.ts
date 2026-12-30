@@ -1,9 +1,11 @@
 import { plantNames, type StudyName, type WholePlantName } from './catalogue.ts'
+import type { Species } from './program.ts'
 import { flowerNames, stemNames } from './organStudies.ts'
 
 // Stock entries describe the original models. A session's changes belong to
 // the specimen in the viewer, so they never create or replace gallery items.
 export type StockPlant = {
+  species: Species
   label: string
   slug: string
   model: WholePlantName | 'Stem study'
@@ -12,10 +14,10 @@ export type StockPlant = {
 }
 export type Selection = StockPlant | StudyName
 
-function entry(model: WholePlantName | 'Stem study', form: string, label = form): StockPlant {
+function entry(model: WholePlantName | 'Stem study', form: Species, label: string = form): StockPlant {
   const flower = flowerNames.indexOf(form === 'Daisies' ? 'Daisy' : form)
   return {
-    label,
+    species: form, label,
     slug: form.toLowerCase().replace(' ', '-'),
     model,
     stem: model === 'Stem study' ? stemNames.indexOf(form) : undefined,
@@ -25,7 +27,7 @@ function entry(model: WholePlantName | 'Stem study', form: string, label = form)
 
 // Only include forms selected for the gallery. Prototypes can still be
 // developed through direct links before they get a stock portrait.
-function specimen(form: string, label = form) {
+function specimen(form: Species, label: string = form) {
   return entry('Stem study', form, label)
 }
 

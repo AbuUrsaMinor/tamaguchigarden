@@ -216,3 +216,21 @@
 **Plant details.** [Rose and the gallery](stock-gallery.png) show the return from a flower to its parent plant. The detail uses its own opening timeline. The controls restore the whole plant's age on return. The [trait sliders](stock-traits.png) edit Moonveil and Silverfrond per variant, alongside their existing DNA controls. Only program edits carry through to the numbered garden. The stock portraits are stable.
 
 **Checks.** All 129 tests, lint, type check and production build passed. The 100-garden results matched through day 1,095. Both portrait sizes loaded all 24 images in isolated desktop Chromium. At 390 × 844 I checked Rose and Dandelion, the return to a plant and paging. At 320 × 640 I changed Moonveil to five petals, reopened and reset it, switched into the daisy close-up and returned, and opened Garden. The local preview served the final build. Physical phone testing and review of the stock selection are pending.
+
+## 30 December 2026 · Shared genetics for the existing stock
+
+**Customer feedback.** The customer was delighted with the roster and reminded me that Rose is already present. They want one genetic algorithm and a comparable level of detail and structure for every plant before continuing.
+
+**Assessment and decision.** My earlier suggestion to add Rose overlooked the flowering cane in the gallery. The underlying gap was that 15 of the 24 plants bypassed the DNA system. I made local checkpoint `68b61dc`, retained every entry and used the existing version 2 interpreter across the roster. A stem node, petal, leaflet pair or floret can occupy the same role in the program. The model determines how that organ grows. I kept the extra Moonveil and Silverfrond controls for their existing variant genomes.
+
+**Review.** [Rose before and after mutation](stock-dna.webp) shows the change from 32 to 42 petals on the cane and in close-up. The [Forget-me-not slider](stock-petals.png) shows the same bloom with a sixth petal. I compared a mutation of each stock model. I refined the folded surfaces on Velvetmoss, Rosette and Whispergrass and carried the selected daisy colour into its flower. A late render check caught a stale reference in the fern's colour update. I restored the per-frond pigment and rechecked the models.
+
+**Verification.** Lint, type checking, 132 tests and the production build passed. Observations of 100 gardens through day 1,095 matched the previous run. In isolated desktop Chromium I checked Rose mutation, close-up and grouped slider undo at 390 × 844, and Forget-me-not editing, revert and a Grass graft at 320 × 640. These were desktop viewports. Visual approval and physical phone testing are open. No push or deployment.
+
+## 30 December 2026 · Breeding status
+
+**Customer question.** How far do genetics, mutation and hybrids work, and what should come next?
+
+**Review.** Confirmed the local preview is reachable and reran the focused checks. Mutation and grafting cover all 24 gallery entries. The separate leaf experiment supports successive crosses and a hidden smooth margin reappearing in grandchildren. The living garden has same-family inheritance for Moonveil and Silverfrond. The gallery has no two-parent breeding control for whole plants yet.
+
+**Suggestion.** Start with two Rose variants and four offspring. Compare inherited traits and growth, then cross two siblings to check whether hidden traits return. This is a proposal for discussion.

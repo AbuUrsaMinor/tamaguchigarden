@@ -1,24 +1,27 @@
 import { useRef, useState } from 'react'
 import { traitValues, type Genome } from './botany/genome'
+import { stock } from './botany/stock'
 import { startingGenome } from './botany/catalogue'
-import { depth, duplicate, express, founder, graft, maxDepth, moonveilPlan, mutate, recipes,
+import { depth, duplicate, express, founder, graft, maxDepth, moonveilPlan, mutate, programTraits, recipes,
   type Program, type Programs, type Slot, type Species } from './botany/program'
 
 export type Experiments = {
   plants: Programs
   traits: Record<string, Genome | undefined>
   edit: (key: string, genome?: Genome) => void
-  update: (name: Species, next?: Program) => void
+  update: (name: Species, next?: Program, replace?: boolean) => void
   undo: (name: Species) => void
 }
 
 export default function Dna({ name, variant, lab, done }: { name: Species, variant: number, lab: Experiments, done: () => void }) {
-  const sources = (Object.keys(recipes) as Species[]).filter(key => key !== name)
-  const [source, setSource] = useState(sources[0])
+  const sources = stock.filter(item => item.species !== name)
+  const label = stock.find(item => item.species === name)?.label
+  const [source, setSource] = useState(sources.find(item => item.species === 'Moonveil')?.species ?? sources[0].species)
   const [slot, setSlot] = useState<Slot>('repeat')
   const [editing, setEditing] = useState(false)
   const [traitIndex, setTraitIndex] = useState(0)
   const sibling = useRef(0)
+  const [adjusted, setAdjusted] = useState(false)
   const plant = lab.plants[name] ?? founder(name)
   const donor = lab.plants[source] ?? founder(source)
   const full = depth(donor.axis.repeat.shape) >= maxDepth
@@ -31,14 +34,22 @@ export default function Dna({ name, variant, lab, done }: { name: Species, varia
   const plan = genome?.family === 'Moonveil' ? moonveilPlan(genome, plant) : undefined
   const count = express(name, plant, genome?.family === 'Silverfrond' ? genome.pairs : undefined).count
   const organ = name === 'Silverfrond' && variant === 2 ? 'Lobes' : recipes[name].organ
-  if (editing && genome) {
+  if (editing) {
     // The animation sets the opening angle and the variant buttons select subdivision.
-    const options = traitValues(genome).filter(trait => !['unfold', 'division'].includes(trait.key))
-    const { key: trait, value, spec: [label, min, max, step] } = options[traitIndex]
+    const options = genome ? traitValues(genome)
+      .filter(trait => !['unfold', 'division'].includes(trait.key))
+      .map(trait => ({ ...trait, adjust: undefined }))
+      : programTraits(plant)
+    const option = options[traitIndex]
+    const { key: trait, value, spec: [title, min, max, step] } = option
     return <div className="dna" role="region" aria-label="Plant traits">
       <div>
-        <h2>{name}</h2>
-        <button disabled={!lab.traits[key]} onClick={() => lab.edit(key)}>Reset traits</button>
+        <h2>{label}</h2>
+        {genome ? <button disabled={!lab.traits[key]} onClick={() => lab.edit(key)}>Reset traits</button>
+          : <button disabled={!adjusted} onClick={() => {
+            lab.undo(name)
+            setAdjusted(false)
+          }}>Revert</button>}
         <button onClick={() => setEditing(false)}>Done</button>
       </div>
       <div>
@@ -47,13 +58,20 @@ export default function Dna({ name, variant, lab, done }: { name: Species, varia
         </select>
         <output>{value}</output>
       </div>
-      <input type="range" aria-label={label} min={min} max={max} step={step} value={value}
-        onChange={event => lab.edit(key, { ...genome, [trait]: Number(event.target.value) })}/>
+      <input type="range" aria-label={title} min={min} max={max} step={step} value={value}
+        onChange={event => {
+          const value = Number(event.target.value)
+          if (option.adjust) {
+            // All slider changes in one visit make a single undo step.
+            lab.update(name, option.adjust(value), adjusted)
+            setAdjusted(true)
+          } else if (genome) lab.edit(key, { ...genome, [trait]: value })
+        }}/>
     </div>
   }
   return <div role="region" className="dna" aria-label="Plant DNA">
     <div>
-      <h2>{name} <small>Gen {plant.generation}</small></h2>
+      <h2>{label} <small>Gen {plant.generation}</small></h2>
       <button disabled={!lab.plants[name]} onClick={() => lab.undo(name)}>Undo</button>
       <button disabled={!lab.plants[name] && !lab.traits[key]} onClick={() => {
         lab.update(name)
@@ -67,7 +85,10 @@ export default function Dna({ name, variant, lab, done }: { name: Species, varia
       <span>›</span> Depth {levels}
     </p>
     <div>
-      {genome && <button className="glass" onClick={() => setEditing(true)}>Traits</button>}
+      <button className="glass" onClick={() => {
+        setAdjusted(false)
+        setEditing(true)
+      }}>Traits</button>
       <button className="primary" onClick={() => lab.update(name, mutate(plant, sibling.current++))}>Mutate</button>
       <button className="glass" disabled={levels >= maxDepth}
         onClick={() => lab.update(name, duplicate(plant))}>Fractal +</button>
@@ -78,7 +99,7 @@ export default function Dna({ name, variant, lab, done }: { name: Species, varia
           if (slot === 'branch' && depth((lab.plants[key] ?? founder(key)).axis.repeat.shape) >= maxDepth) setSlot('repeat')
           setSource(key)
         }}>
-        {sources.map(key => <option key={key} value={key}>{key}{lab.plants[key] ? ' · G'+lab.plants[key]?.generation : ''}</option>)}
+        {sources.map(({ species: key, label }) => <option key={key} value={key}>{label}{lab.plants[key] ? ' · G'+lab.plants[key]?.generation : ''}</option>)}
       </select>
       <select aria-label="DNA branch" value={slot} onChange={e => setSlot(e.target.value as Slot)}>
         <option value="repeat">Pattern</option>

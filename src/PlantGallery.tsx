@@ -101,18 +101,18 @@ export function Player({ selected, change, back, garden, lab }: {
   const leaf = stemCanSwapLeaf ? leaves[stemLeaf] : isLeaf && species ? edits[species] ?? leaves[species] : undefined
   const [following, setFollowing] = useState(false)
   const [hidden, setHidden] = useState(false)
-  const program = !isStudy(name) ? lab?.plants[name] : undefined
+  const program = plant ? lab?.plants[plant.species] : undefined
   const edited = lab?.traits[name + variant]
   const index = plant ? stock.indexOf(plant) : -1
   useLayoutEffect(() => {
     // The paired Moonveil comparison is laid out for a front view.
     if (name === 'Leaf study' && variant === leafReference) view.current?.reset()
-    view.current?.showPlant(name, variant, age.current[0], age.current[1], program, edited)
-  }, [name, variant, view, program, edited])
+    view.current?.showPlant(name, variant, age.current[0], age.current[1], program, edited, choice)
+  }, [name, variant, view, program, edited, choice])
   useLayoutEffect(() => {
     if (leaf) view.current?.shapeLeaf(leaf, silhouette, age.current[0])
     // A change of stem rebuilds the study, so the chosen leaf is applied again.
-  }, [leaf, silhouette, variant, view])
+  }, [leaf, silhouette, variant, view, program])
   useLayoutEffect(() => {
     if (name === 'Silverfrond') view.current?.followCurl(following)
   }, [name, following, view])
@@ -173,7 +173,7 @@ export function Player({ selected, change, back, garden, lab }: {
       </select>}
     </div>}
     {unavailable ? <p className="error">This study needs WebGL 2. Try enabling hardware acceleration.</p> :
-      <Growth key={plant ? plant.slug + closeup : name} family={name} hidden={hidden} variant={variant} lab={lab}
+      <Growth key={plant ? plant.slug + closeup : name} family={name} species={plant?.species} hidden={hidden} variant={variant} lab={lab}
         initialDay={closeup ? undefined : wholeDay} close={plant ? undefined : back} seek={seek}
         comparison={plant && {
           caption: isStudy(name) ? plant.label + (closeup ? ' · Flower' : '') : undefined,

@@ -1,3 +1,4 @@
+import { express, type Expression } from './program.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { idleClock, type Study } from './growth.ts'
@@ -67,17 +68,17 @@ function tube(small: boolean) {
 
 // A bud folds the tips together around a common axis. Follow the same
 // lengths of tissue as the folds release, first at the rim, then the throat.
-function lobe(index: number, age: number, small: boolean) {
-  const phase = index*PI/2
+function lobe(form: Expression, index: number, age: number, small: boolean) {
+  const phase = index*2*PI/form.count
   const open = smoothstep(age, 0.028*(1+sin(index*4)), 0.94 + 0.038*cos(index*5))
   const rows = 40
   const line = [new V(0, throat, mouth)]
   for (let i = 0; i < rows; i++) {
     const t = (i+0.5)/rows
     const closed = 0.88-2.2*t
-    const flat = 0.88 + 0.66*(1-exp(-8*t)) + 0.37*sin(5*t+1.6*index)*t + 0.36*t**6
+    const flat = 0.88 + 0.4*form.spread - 0.46*form.lift + 0.66*(1-exp(-8*t)) + 0.37*sin(5*t+1.6*index)*t + 0.36*t**6
     const angle = lerp(closed, flat, smoothstep(open, 0.12*(1-t), 1-0.12*t))
-    const length = lerp(mouth*2.2/(cos(0.88)-cos(1.32)), 0.727 + 0.021*sin(phase), open)
+    const length = lerp(mouth*2.2/(cos(0.88)-cos(1.32)), (0.727 + 0.021*sin(phase))*form.length*form.size(index), open)
     line.push(line[i].clone().add(new V(0, cos(angle), sin(angle)).multiplyScalar(length/rows)))
   }
   const geo = blade((t, x) => {
@@ -85,8 +86,8 @@ function lobe(index: number, age: number, small: boolean) {
     const seam = (0.13*x**8 + 0.048*x*x)*sin(PI*t)*(1-open)
     const r = z*(1-seam)
     const spread = smoothstep(open, 0, 0.87)*smoothstep(t, 0, 0.27)
-    const width = (0.108 + 0.237*(1-exp(-4*t)))*(1-t**2.64)**0.56
-    const a = x*PI/4
+    const width = Math.sqrt(form.width)*form.outline(t, small ? 10 : rows)*(0.108 + 0.237*(1-exp(-4*t)))*(1-t**2.64)**0.56
+    const a = x*PI/form.count
     const side = lerp(r*sin(a), width*x, spread)
     const reach = lerp(r*cos(a), r - 0.08*x*x*width, spread)
     const fold = t*(1-open)*0.63 + 0.11*t*open
@@ -94,16 +95,17 @@ function lobe(index: number, age: number, small: boolean) {
     return new V(side, y + lift, reach).applyAxisAngle(up, phase + fold)
   }, small ? 6 : 40, small ? 10 : rows)
   const root = new T.Color(0xffefd9), violet = new T.Color(0xac71d6), edge = new T.Color(0xe9ceff)
+  if (form.hue) for (const colour of [violet, edge]) colour.offsetHSL(form.hue, 0, 0)
   return colour(geo, (t, x) => root.clone().lerp(violet, smoothstep(t, 0, 0.24+0.07*cos(7*x)))
     .lerp(edge, 0.7*t + 0.22*x**6)
     .multiplyScalar(0.89 + 0.062*sin(17*x+2*t) + 0.04*cos(48*x+t) + 0.06*cos(phase)))
 }
 
 const bud = new T.Color(0xd898df), bloom = new T.Color(0xfffaff)
-function corolla(small: boolean) {
+function corolla(form: Expression, small: boolean) {
   const fixed = tube(small)
   const samples = Array.from({ length: steps+1 }, (_, step) => {
-    const lobes = Array.from({ length: 4 }, (_, i) => lobe(i, step/steps, small))
+    const lobes = Array.from({ length: form.count }, (_, i) => lobe(form, i, step/steps, small))
     return mergeGeometries([...fixed, ...lobes])!
   })
   const geometry = poses(samples[0], ...samples.slice(1))
@@ -111,7 +113,7 @@ function corolla(small: boolean) {
   const flower = new T.Mesh(geometry, silk)
   flower.name = 'Lilac floret'
   function pose(age: number, pigment: T.Color) {
-    const time = age*steps
+    const time = form.open(age)*steps
     const next = Math.min(steps, Math.floor(time)+1)
     const weights = flower.morphTargetInfluences!
     weights.fill(0)
@@ -122,9 +124,9 @@ function corolla(small: boolean) {
   return { flower, pose }
 }
 
-export function lilacFlower() {
+export function lilacFlower(form = express('Lilac')) {
   const head = new T.Group()
-  const { flower, pose } = corolla(false)
+  const { flower, pose } = corolla(form, false)
   flower.rotation.y = 0.52
   head.add(flower)
   return { head, seek: (age: number) => pose(age, flower.material.color) }
@@ -211,15 +213,15 @@ function panicle(base: T.Vector3) {
   return { stalks, sites }
 }
 
-export function lilacStem(veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function lilacStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Lilac')) {
   const shoots = stemPlan(twig)
   const wood = idleClock()
-  const plant = stemStudy(twig, foliage, veins, light, wood, shoots)
+  const plant = stemStudy(twig, foliage, veins, light, wood, shoots, form)
   const { stalks, sites } = panicle(shoots[0].path.getPointAt(1))
   const branches = new T.InstancedMesh(new T.CylinderGeometry(0.8, 1, 1, 6).translate(0, 0.5, 0),
     new T.MeshLambertMaterial({ color: 0x82924c }), stalks.length)
   branches.name = 'Lilac branches'
-  const { flower, pose } = corolla(true)
+  const { flower, pose } = corolla(form, true)
   const florets = new T.InstancedMesh(flower.geometry, flower.material, sites.length)
   florets.name = 'Lilac florets'
   // Three allocates the morph texture from the count on the first write.

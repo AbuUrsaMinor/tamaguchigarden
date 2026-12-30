@@ -119,11 +119,13 @@ test('Whispergrass adds separate rooted blades before the stalks and seeds', () 
   seek(0.2)
   const early = pos.array.slice()
   let visible = 0
-  for (let i = 0; i < pos.count; i += 30) {
+  const stride = pos.count/57
+  assert.ok(stride >= 3*40)
+  for (let i = 0; i < pos.count; i += stride) {
     assert.deepEqual(early.slice(i*3,i*3+9), mature.slice(i*3,i*3+9))
-    if (pos.getY(i+28) > 0) visible++
+    if (pos.getY(i+stride-2) > 0) visible++
   }
-  assert.ok(visible > 0 && visible < pos.count/30)
+  assert.ok(visible > 0 && visible < pos.count/stride)
   assert.equal(ear.visible, false)
   seek(0.6)
   assert.ok(ear.visible && stem.geometry.drawRange.count > 0)

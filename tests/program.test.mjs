@@ -2,15 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { Texture } from 'three'
-import { catalogue, exhibit } from '../src/botany/catalogue.ts'
+import { stock } from '../src/botany/stock.ts'
+import { disposeMeshes } from '../src/rendering/living.ts'
+import { profile, exhibit } from '../src/botany/catalogue.ts'
 import { depth, duplicate, express, founder, graft, maxDepth, mutate, recipes } from '../src/botany/program.ts'
 import { fortnight } from '../src/botany/fortnight.ts'
 import { planting } from '../src/botany/gardenStudy.ts'
 
-const names = Object.keys(catalogue)
+const names = Object.keys(recipes)
 
 test('every study has a bounded, reproducible genome and independently seeded siblings', () => {
-  assert.deepEqual(Object.keys(recipes), names)
+  assert.deepEqual(stock.map(item => item.species).sort(), [...names].sort())
   for (const name of names) {
     const parent = founder(name)
     assert.equal(express(name).count, recipes[name].count)
@@ -66,6 +68,8 @@ function geometry(root) {
     const points = mesh.geometry.attributes.position.array
     assert.ok(points.every(Number.isFinite), mesh.name)
     digest.update(points)
+    if (mesh.morphTargetInfluences) digest.update(new Float32Array(mesh.morphTargetInfluences))
+    for (const pose of mesh.geometry.morphAttributes.position ?? []) digest.update(pose.array)
     digest.update(new Float32Array(mesh.matrixWorld.elements))
     if (mesh.isInstancedMesh) {
       assert.ok(mesh.count <= mesh.instanceMatrix.count, mesh.name)
@@ -77,21 +81,27 @@ function geometry(root) {
   return digest.digest('hex')
 }
 
-test('mutation and recursive pattern grafts change real geometry in all nine studies and survive rewind', () => {
-  for (const name of names) {
-    const { portrait } = catalogue[name]
+test('mutation and recursive pattern grafts change real geometry in every stock plant and flower detail and survive rewind', () => {
+  const views = stock.flatMap(({ species, model, stem, flower }) => [
+    { name: species, model, variant: stem ?? 0 },
+    ...flower === undefined ? [] : [{ name: species, model: 'Flower study', variant: flower }],
+  ])
+  for (const { name, model, variant } of views) {
+    const portrait = name === 'Dandelion' ? (model === 'Flower study' ? 0.4 : 0.64) : profile(model).portrait
     function study(program) {
       const clock = {}
-      const plant = exhibit(name, 0, new Texture(), { value: 1 }, clock, program)
+      const plant = exhibit(model, variant, new Texture(), { value: 1 }, clock, program)
       clock.seek(portrait, 0)
       const hash = geometry(plant)
       clock.seek(0, 0)
       clock.seek(portrait, 0)
       assert.equal(geometry(plant), hash, name)
+      disposeMeshes(plant)
       return hash
     }
     const p = founder(name)
     const initial = study(p)
+    assert.equal(study(), initial, name)
     assert.notEqual(study(mutate(p)), initial, name)
     const divided = study(duplicate(p))
     assert.notEqual(divided, initial, name)

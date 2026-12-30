@@ -1,6 +1,6 @@
 # Tamaguchi Garden project plan
 
-Updated 30 December 2026 · In review · 24 stock portraits
+Updated 30 December 2026 · In review · Shared genetics for 24 stock plants
 
 See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
@@ -10,14 +10,16 @@ Our first big test is whether that moment works in one small patch of forest. Co
 
 ## Current priorities
 
-**Customer direction, 30 December.** Gather existing stock in one quiet lab gallery. Open growth, flower details and available edits on the plant itself. Keep individual experiments behind development links. The stock gallery may become the shop under item 10. [Gallery and rose](stock-gallery.png) · [Trait controls](stock-traits.png)
+**Current request, 30 December.** The customer likes the roster, including Rose. Keep it fixed while checking that all 24 use the same genetic algorithm and have comparable structure and detail. The [Rose comparison](stock-dna.webp) and [Forget-me-not controls](stock-petals.png) show the local update. Review visual consistency before resuming the inheritance experiment.
+
+**Gallery direction, 30 December.** Gather existing stock in one quiet lab gallery. Open growth, flower details and available edits on the plant itself. Keep individual experiments behind development links. The stock gallery may become the shop under item 10. [Gallery and rose](stock-gallery.png) · [Trait controls](stock-traits.png)
 
 The customer set this order on 27 December 2026. Items 1 and 2 are in the local build. Item 3 is underway. The earlier milestones below record development history.
 
 1. **Simplify the laboratory.** Offer two choices, study one plant or watch plants grow together. Start with a sparse clearing, play through growth and decay, pause, rewind, change speed and try another planting.
 2. **Improve the remaining plants.** Review the sapling, moss, grass, rosettes and Dewcaps. Check how each adds new parts and ages.
-3. **Explore inheritance.** Start with [one growing leaf](#one-growing-leaf). Build a shared way to describe how organs develop, then use it to explore variation, mutation, hybrids and cross-pollination. The [nine existing studies](speculative-botany.md#growth-programs-in-the-laboratory) give us working examples to compare against.
-4. **Expand the plant catalogue.** Research plant categories and growth references on the web when this stage begins. Try roses, camellias, dandelions, rhubarb, raspberries, lilacs, forget-me-nots and clematis. Refine the existing approach with each new growth habit.
+3. **Explore inheritance.** Start with [one growing leaf](#one-growing-leaf). Build a shared way to describe how organs develop, then use it to explore variation, mutation, hybrids and cross-pollination. All 24 plants now use [the same laboratory growth program](speculative-botany.md#growth-programs-in-the-laboratory).
+4. **Expand the plant catalogue.** Research plant categories and growth references on the web when this stage begins. Rose, Dandelion, Lilac, Forget-me-not and Clematis already have stock entries. Camellia, rhubarb and raspberry remain future candidates. Refine the existing approach with each new growth habit.
 5. **Improve rendering in groups.** Focus on the shadows that plants cast on one another.
 6. **Design biomes.** Keep woodland, pond, sunny, dry and volcanic settings in mind for later.
 7. **Bring in small animals.** Include insects, worms, beetles and fireflies.

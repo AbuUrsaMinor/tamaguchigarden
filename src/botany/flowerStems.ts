@@ -1,3 +1,5 @@
+import { inheritedLeaf } from './inheritedLeaf.ts'
+import { express, type Expression } from './program.ts'
 import * as T from 'three'
 import { bladeStudy } from './bladeStudy.ts'
 import { idleClock, type Study } from './growth.ts'
@@ -17,16 +19,16 @@ const upright = new V(0, 1, 0)
 const ground = -1.72
 // A whole leaf held by the foot of its stalk, leaning out from a joint or
 // crown. Leaves to either side roll their upper face towards the viewer.
-function mountedLeaf(recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, index: number,
+function mountedLeaf(form: Expression, recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, index: number,
   yaw: number, tilt: number, size: number, born: number) {
   const clock = idleClock()
-  const leaf = bladeStudy(recipe, veins, light, clock, index, 96)
+  const leaf = bladeStudy(inheritedLeaf(recipe, form), veins, light, clock, index, 96)
   leaf.position.set(0.15, 2.35, 0)
   const face = new T.Group()
   face.rotation.y = PI + 0.6*sin(yaw)
   face.add(leaf)
   const mount = new T.Group()
-  mount.rotation.set(tilt, yaw, 0, 'YXZ')
+  mount.rotation.set(tilt - 0.37*form.foliage.rise, yaw + index*0.26*form.foliage.turn, 0, 'YXZ')
   mount.add(face)
   let lastUnfold = -1
   return {
@@ -37,7 +39,7 @@ function mountedLeaf(recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<num
       mount.scale.setScalar(size*(0.3 + 0.7*smoothstep(age, born, born + 0.4)))
       const unfold = smoothstep(age, born - 0.08, born + 0.4)
       if (unfold === lastUnfold) return
-      clock.seek(unfold, 0)
+      clock.seek(form.open(unfold), 0)
       lastUnfold = unfold
     },
   }
@@ -124,7 +126,7 @@ function bendingStalk(material: T.Material, habit: StalkHabit) {
   return { mesh, seek, at, angle, tip, length: () => length }
 }
 
-export function delicateStem(veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function delicateStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Delicate')) {
   const group = new T.Group()
   const stalk = bendingStalk(new T.MeshLambertMaterial({ color: 0x7e9c4b }), nodding)
   stalk.mesh.name = 'Delicate stalk'
@@ -132,19 +134,19 @@ export function delicateStem(veins: T.Texture, light: T.IUniform<number>, clock:
   // Round leaves at the soil and narrow ones higher up, as on a harebell.
   const basal = Array.from({ length: 6 }, (_, i) => {
     const yaw = 0.4 + 2.4*i
-    const leaf = mountedLeaf(harebellLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
+    const leaf = mountedLeaf(form, harebellLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
       0.23 - 0.012*i, -0.2 + 0.055*i)
     leaf.mount.position.y = ground - 0.02
     group.add(leaf.mount)
     return leaf
   })
   const joints = [[0.62, 1.75, 0.2], [1.16, -1.35, 0.3], [1.66, 1.1, 0.4]].map(([distance, yaw, born], i) => {
-    const leaf = mountedLeaf(leaves.Willow, veins, light, i, yaw, 0.78, 0.2 - 0.025*i, born)
+    const leaf = mountedLeaf(form, leaves.Willow, veins, light, i, yaw, 0.78, 0.2 - 0.025*i, born)
     leaf.mount.name = 'Stalk leaf ' + i
     group.add(leaf.mount)
     return { distance, leaf }
   })
-  const { head: bud, seek: bloom } = delicateFlower()
+  const { head: bud, seek: bloom } = delicateFlower(form)
   bud.name = 'Nodding bud'
   group.add(bud)
   clock.seek = age => {
@@ -174,11 +176,11 @@ const posyStalks = [
 const budTime = 0.33
 const bloomTime = 0.16
 
-export function posyStem(veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function posyStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Posy')) {
   const group = new T.Group()
   const foliage = Array.from({ length: 11 }, (_, i) => {
     const yaw = 2.4*i
-    const leaf = mountedLeaf(posyLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
+    const leaf = mountedLeaf(form, posyLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
       0.31 - 0.009*i, i < 3 ? -0.2 + 0.05*i : 0.047*(i - 2))
     leaf.mount.position.set(0.05*sin(2.4*i), ground, 0.05*cos(2.4*i))
     group.add(leaf.mount)
@@ -196,7 +198,7 @@ export function posyStem(veins: T.Texture, light: T.IUniform<number>, clock: Stu
       parent: -1, joint: 0, rank: i }
     const tube = shootTube({ ...stems.Soft, taper: 0.28 }, shoot, 0.037, green)
     tube.mesh.name = 'Posy stalk ' + i
-    const { head: bud, seek: bloom } = posyFlower()
+    const { head: bud, seek: bloom } = posyFlower(form)
     bud.name = 'Posy bud ' + i
     group.add(tube.mesh, bud)
     return { shoot, tube, bud, bloom }
@@ -240,7 +242,7 @@ const softBlade = calm({
 const sprayJoints = [2.13, 2.32, 2.65, 2.86, 3.14, 3.39, 3.64, 3.94, 4.13, 4.28, 4.43, 4.55]
 const openCount = 8
 
-export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Forget-me-not')) {
   const group = new T.Group()
   const green = new T.MeshLambertMaterial({ color: 0x749e57 })
   const stalk = bendingStalk(green, hooked)
@@ -248,12 +250,12 @@ export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clo
   group.add(stalk.mesh)
   const foliage = [0, 0.05, 0.1, 0.29, 0.6, 0.92, 1.18, 1.53].map((distance, i) => {
     const yaw = (i < 3 ? -1.6 : 0.86) + i*2.61
-    const leaf = mountedLeaf(softBlade, veins, light, i, yaw, i < 3 ? 1.12 + 0.32*cos(yaw) : 0.96,
+    const leaf = mountedLeaf(form, softBlade, veins, light, i, yaw, i < 3 ? 1.12 + 0.32*cos(yaw) : 0.96,
       0.277 - 0.015*i, i < 3 ? -0.16 + 0.1*i : 0.015 + distance*0.12)
     group.add(leaf.mount)
     return { leaf, distance }
   })
-  const { head: tip, seek: bud } = forgetMeNotFlower('spray')
+  const { head: tip, seek: bud } = forgetMeNotFlower('spray', form)
   bud(0)
   const flowers = sprayJoints.map((distance, i) => {
     const joint = new T.Group()
@@ -270,7 +272,7 @@ export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clo
       end.clone().addScaledVector(facing, -0.12), end)
     const pedicel = new T.Mesh(new T.TubeGeometry(path, 20, 0.015, 6), green)
     // Buds beyond the last open flower can share the tip's folded geometry.
-    const flower = i < openCount ? forgetMeNotFlower('spray') : undefined
+    const flower = i < openCount ? forgetMeNotFlower('spray', form) : undefined
     const head = flower?.head ?? tip.clone()
     head.name = 'Forget-me-not ' + i
     joint.add(pedicel, head)
@@ -311,10 +313,10 @@ export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clo
 
 // The arch keeps its leafy tip. Each upright lateral finishes in a short
 // green stalk that turns from the shoot's tangent towards the light.
-export function roseStem(veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function roseStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Rose')) {
   const shoots = stemPlan(roseCane)
   const wood = idleClock()
-  const plant = stemStudy(roseCane, roseLeaf, veins, light, wood, shoots)
+  const plant = stemStudy(roseCane, roseLeaf, veins, light, wood, shoots, form)
   const green = new T.MeshStandardMaterial({ color: 0x658237, roughness: 0.93 })
   const settled = 0.62
   // Lower shoots flower first. Leave the last bud at its first pink seam.
@@ -334,7 +336,7 @@ export function roseStem(veins: T.Texture, light: T.IUniform<number>, clock: Stu
     const segments = 48, sides = 8
     const stalk = new T.Mesh(new T.TubeGeometry(curve, segments, 0.017, sides), green)
     stalk.name = 'Rose stalk '+rank
-    const { head, seek } = roseFlower('cane')
+    const { head, seek } = roseFlower('cane', form)
     head.name = 'Rose '+rank
     plant.add(stalk, head)
     const axis = new V()
@@ -371,12 +373,12 @@ const dandelionLeaf: LeafRecipe = {
   margin: { count: 28, depth: 0.046, peak: 0.23 },
 }
 
-export function dandelionStem(veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function dandelionStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Dandelion')) {
   const plant = new T.Group()
   const leaves = Array.from({ length: 11 }, (_, i) => {
     const yaw = 0.75 + i*2.4
     const tilt = 1.31 + 0.196*cos(yaw) - 0.36*(i/10)**2 + 0.065*sin(5*i)
-    const leaf = mountedLeaf(dandelionLeaf, veins, light, i, yaw, tilt, 0.36+0.042*sin(3.5*i), 0.047*i-0.09)
+    const leaf = mountedLeaf(form, dandelionLeaf, veins, light, i, yaw, tilt, 0.36+0.042*sin(3.5*i), 0.047*i-0.09)
     leaf.mount.name = 'Dandelion leaf '+i
     leaf.mount.position.set(0.06*sin(yaw), ground, 0.06*cos(yaw))
     plant.add(leaf.mount)
@@ -391,7 +393,7 @@ export function dandelionStem(veins: T.Texture, light: T.IUniform<number>, clock
     },
   })
   stalk.mesh.name = 'Dandelion scape'
-  const { head, seek } = dandelionFlower(true)
+  const { head, seek } = dandelionFlower(true, form)
   head.name = 'Dandelion head'
   const scape = new T.Group()
   scape.rotation.y = -0.75

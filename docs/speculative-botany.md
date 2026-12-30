@@ -36,6 +36,8 @@ With each subdivision the shape repeats at a smaller scale. Alternating organs r
 | --- | --- | --- |
 | ![Original flowering tree](dna-sapling.png) | ![One additional fork](dna-forks.png) | ![Two additional forks](dna-forks-twice.png) |
 
+All 24 stock plants use this interpreter. A graft carries proportions relative to the host. A rose has a spiral of petals, a bell has lobes on a joined tube and a dandelion keeps one site per floret through seed formation. The largest frond sets the leaflet pair count for a fern crown. On a runner the count is fans per crown, on a shrub it is main stem nodes. The same program also supplies the detailed flower view. Compare [Rose before and after mutation](stock-dna.webp).
+
 The laboratory reads one program per species. To add a species, define its repeated organ, founder values and safe limits in the recipe table. Apply the expressed instructions where the plant makes its organs and opens them. Share that implementation between the single study and the garden. Keep the existing attachment paths, local shape, colour and life cycle specific to the host. The [program tests](../tests/program.test.mjs) exercise every catalogue entry.
 
 The persistent garden and separate editor still use the version 1 genomes. Open questions include which plants can pollinate each other, which combinations are fertile and how the environment should select among their offspring.

@@ -15,6 +15,7 @@ export type LeafSurface = {
 }
 
 export type LeafRecipe = {
+  outline?: (t: number, samples: number) => number
   surface?: LeafSurface
   petiole?: number
   asymmetry?: number
@@ -206,7 +207,7 @@ export function bladeSection(g: LeafRecipe, t: number, side: number) {
   // A short projecting tip beyond the rounded shoulders of a fleshy leaf.
   const beak = g.wax ? 1 - 0.87*Math.exp(-((1-t)**2)/0.00094) : 1
   const base = g.windows ? 1 - Math.exp(-((t*76)**1.55)) : 1
-  const radius = 0.5 * g.breadth * envelope * asymmetry * (1 + spike) * beak * base
+  const radius = 0.5 * g.breadth * envelope * asymmetry * (1 + spike) * beak * base * (g.outline?.(t, 52) ?? 1)
   const { count, depth, peak } = g.margin
   const tooth = (t * count + 0.16 * side + 1) % 1
   const edge = Math.min(tooth / peak, (1 - tooth) / (1 - peak)) * depth * envelope

@@ -1,3 +1,5 @@
+import type { Expression } from './program.ts'
+import { inheritedLeaf } from './inheritedLeaf.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { compoundLeaf } from './compoundLeaf.ts'
@@ -217,7 +219,7 @@ function tendril(shoot: Shoot, node: number, yaw: number, material: T.Material, 
 }
 
 export function stemStudy(g: StemRecipe, recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study,
-  shoots = stemPlan(g)) {
+  shoots = stemPlan(g), form?: Expression) {
   const group = new T.Group()
   // Stand the lowest joint on the laboratory soil and leave headroom
   // below the controls for the tallest crown.
@@ -227,7 +229,8 @@ export function stemStudy(g: StemRecipe, recipe: LeafRecipe, veins: T.Texture, l
   if (stake) group.add(gardenStake(stake))
   const bark = new T.MeshLambertMaterial({ vertexColors: true })
   const thread = new T.MeshLambertMaterial({ color: 0xb5ca64, emissive: 0x1c2209 })
-  let template = leafPoses(recipe, veins, light)
+  const posesFor = (leaf: LeafRecipe) => leafPoses(form ? inheritedLeaf(leaf, form) : leaf, veins, light)
+  let template = posesFor(recipe)
   let current = recipe
 
   const radii: number[] = []
@@ -285,7 +288,7 @@ export function stemStudy(g: StemRecipe, recipe: LeafRecipe, veins: T.Texture, l
           open: nods ? 0.44 : nearHook ? young + 0.05 : 1,
           droop: nods ? 0.75 + 0.3*pair : 0,
           spread: g.opposite ? 1.18 : nods ? 0.75 : tip ? 1.05 - 0.36*pair : 1.08,
-          size: g.leaf * [0.25, 0.22, 0.2][shoot.depth] * young * (nods ? 0.65 : 1) * (g.opposite ? 1 : 1 - 0.18*pair),
+          size: g.leaf * (form?.size(node-1) ?? 1) * [0.25, 0.22, 0.2][shoot.depth] * young * (nods ? 0.65 : 1) * (g.opposite ? 1 : 1 - 0.18*pair),
         })
       }
     }
@@ -300,7 +303,12 @@ export function stemStudy(g: StemRecipe, recipe: LeafRecipe, veins: T.Texture, l
     if (grip) grip.visible = leaf.visible
     if (!leaf.visible) return
     const progress = clamp((age - born)/min(recipe.division || g.stake ? 0.265 : 0.36, 1 - born), 0, 1)
-    const unfolded = grip ? smoothstep(progress, 0.48, 1) : min(progress, open)
+    const phase = form ? form.open(progress) : progress
+    const unfolded = grip ? smoothstep(phase, 0.48, 1) : min(phase, open)
+    if (form) {
+      spread += 0.35*form.spread - 0.44*form.lift - 0.4*form.foliage.rise
+      yaw += 0.32*node*form.foliage.turn
+    }
     const reach = extension(shoot, age)
     const u = min(node/shoot.nodes, reach)
     leaf.position.copy(g.stake ? searchingPoint(shoot, u, reach) : shoot.path.getPointAt(u))
@@ -358,7 +366,7 @@ export function stemStudy(g: StemRecipe, recipe: LeafRecipe, veins: T.Texture, l
   clock.shapeLeaf = next => {
     if (next === current) return
     const old = template
-    template = leafPoses(next, veins, light)
+    template = posesFor(next)
     current = next
     for (const { blade, support } of nodes) {
       blade.geometry = template.blade.geometry

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { isStudy, profile, type PlantName } from './botany/catalogue'
+import type { Species } from './botany/program'
+import { profile, type PlantName } from './botany/catalogue'
 import { season } from './botany/gardenStudy'
 import type { Study } from './botany/growth'
 import Icon from './Icon'
@@ -12,6 +13,7 @@ type Props = {
   close?: () => void
   hidden: boolean
   initialDay?: number
+  species?: Species
   lab?: Experiments
   variant?: number
   comparison?: { caption?: string, controls: React.ReactNode }
@@ -19,7 +21,7 @@ type Props = {
 
 const speeds = [1, 2, 4, 0.5]
 
-export default function Growth({ family, seek, close, leafControls, hidden, initialDay, lab, variant = 0, comparison }: Props) {
+export default function Growth({ family, seek, close, leafControls, hidden, initialDay, lab, species, variant = 0, comparison }: Props) {
   const [dna, setDna] = useState(false)
   const [day, setDay] = useState(initialDay ?? 0)
   const [rate, setRate] = useState(0)
@@ -59,8 +61,8 @@ export default function Growth({ family, seek, close, leafControls, hidden, init
   }
   const action = finished ? 'Replay' : playing ? 'Pause' : 'Play'
   return <footer className="timeline" hidden={hidden} aria-label="Growth study">
-    {dna && lab && family !== 'Garden' && !isStudy(family)
-      ? <Dna name={family} variant={variant} lab={lab} done={() => setDna(false)}/>
+    {dna && lab && species && family !== 'Garden'
+      ? <Dna name={species} variant={variant} lab={lab} done={() => setDna(false)}/>
       : <div className={leafControls ? 'time-actions leaf-actions' : 'time-actions'}>
       <button className="primary" aria-label={action} title={action} onClick={() => {
         if (finished) setDay(0)
@@ -75,9 +77,9 @@ export default function Growth({ family, seek, close, leafControls, hidden, init
         <button className="glass speed" aria-label={`Playback speed, ${speeds[rate]}×`}
           onClick={() => setRate((rate + 1) % speeds.length)}>{speeds[rate]}×</button>
       </>}
-      {lab && family !== 'Garden' && !isStudy(family) ? <button className="glass dna-button"
+      {lab && species && family !== 'Garden' ? <button className="glass dna-button"
         onClick={() => {
-          if (playing || finished) jump(profile(family).portrait)
+          if (playing || finished) jump(species === 'Dandelion' ? (family === 'Flower study' ? 0.4 : 0.64) : profile(family).portrait)
           setDna(true)
         }}>DNA</button> : leafControls ?? (close && <button className="glass" aria-label="Close growth study" onClick={close}><Icon name="close"/></button>)}
     </div>}

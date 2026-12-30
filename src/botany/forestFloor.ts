@@ -103,7 +103,7 @@ function root(points: number[][], width: number) {
 }
 
 // Small clusters have dark, overlapping bases and lighter pointed tips.
-function shoots(form: Expression) {
+function shoots(form: Expression, close: boolean) {
   const rand = randomSequence(504)
   const positions = [], colours = []
   for (let i = 0; i < form.count; i++) {
@@ -111,6 +111,33 @@ function shoots(form: Expression) {
     const h = (1.48 - r + 0.36 * rand()) * form.size(i) * form.length * (1 + form.lift)
     const width = 0.16 * form.width * form.outline(i/form.count, form.count)
     const offset = 0.21 * rand()
+    if (close) {
+      // The laboratory exposes the keel and folded sides of each tiny
+      // shoot. Keep the two-triangle silhouette for distant carpets.
+      function point(t: number, x: number) {
+        const w = width * sin(Math.PI*t)**0.78
+        const reach = offset*(1-t) + r*t**1.25 + 0.41*w*Math.abs(x)
+        const side = w*x
+        const tint = (0.27 + t)*(x === 0 ? 1.16 : 0.88)
+        positions.push(reach*cos(a) - side*sin(a), -0.28 + (h+0.28)*t, reach*sin(a) + side*cos(a))
+        colours.push(tint, tint, tint*0.9)
+      }
+      for (const x of [-1, 1]) {
+        point(0, 0)
+        point(0.39, x)
+        point(0.39, 0)
+        point(0.39, 0)
+        point(0.39, x)
+        point(0.72, x)
+        point(0.39, 0)
+        point(0.72, x)
+        point(0.72, 0)
+        point(0.72, 0)
+        point(0.72, x)
+        point(1, 0)
+      }
+      continue
+    }
     for (const [radius, y, side, tint] of [[offset, -0.28, 0, 0.27], [r * 0.64, h * 0.68, -width, 0.82],
       [r, h, 0, 1.3], [offset, -0.28, 0, 0.27], [r, h, 0, 1.3], [r * 0.64, h * 0.68, width, 0.75]]) {
       positions.push(radius * cos(a) - side * sin(a), y, radius * sin(a) + side * cos(a))
@@ -167,7 +194,7 @@ export function forestFloor(rockOnly = false, program?: Program) {
   const wood = substrate(true), mineral = substrate(false)
   const patches: ((form: MossForm) => void)[] = []
   const moss = express('Velvetmoss', program)
-  const carpet = new T.InstancedMesh(shoots(moss), material, 7800)
+  const carpet = new T.InstancedMesh(shoots(moss, rockOnly), material, 7800)
   carpet.name = 'Velvetmoss'
   const tuft = new T.Object3D()
   let used = 0

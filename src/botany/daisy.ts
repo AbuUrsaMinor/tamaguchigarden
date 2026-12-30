@@ -1,3 +1,4 @@
+import { express, type Expression } from './program.ts'
 import * as T from 'three'
 import { blade, joinSeam, poses } from './surfaces.ts'
 
@@ -97,10 +98,9 @@ function involucre(head: T.Group) {
 }
 
 const rows = 36, columns = 24
-const ringSize = 13
 // A folded ray follows a circular arc. Unbend equal lengths, keeping the
 // base seated just outside the disc. The outer ring loosens first.
-function ray(head: T.Group, material: T.Material, i: number) {
+function ray(form: Expression, pigment: number, head: T.Group, material: T.Material, i: number) {
   const inner = i%2
   const phase = turn*i
   const geo = new T.PlaneGeometry(1, 1, columns, rows)
@@ -109,12 +109,13 @@ function ray(head: T.Group, material: T.Material, i: number) {
   geo.setAttribute('color', colour)
   const petal = new T.Mesh(geo, material)
   petal.name = 'Ray '+i
-  petal.rotation.y = PI*i/ringSize + 0.12
+  petal.rotation.y = 2*PI*i/form.count + 0.12
   head.add(petal)
   const start = 0.07 + 0.079*inner + 0.028*(1+sin(phase))
   const radius = 0.312 - 0.026*inner
   const step = radius*2.07/rows
-  const cream = new T.Color(0xfff9fa), blush = new T.Color(0xe292a0)
+  const size = form.size(i)*form.length
+  const cream = new T.Color(pigment), blush = new T.Color(0xe292a0)
   const throat = new T.Color(0xe6ba60), tint = new T.Color()
   let previous = -1
   return (age: number) => {
@@ -126,14 +127,15 @@ function ray(head: T.Group, material: T.Material, i: number) {
       const t = j/rows
       const release = smoothstep(progress, 0.16*(1-t), 1-0.18*t)
       const fold = 0.5 - 2.07*(j-0.5)/rows
-      const out = 1.31 + 0.19*t + 0.29*sin(PI*t) - 0.15*inner + 0.078*sin(phase) + 0.082*cos(phase)*t
+      const out = 1.31 + 0.43*form.spread - 0.46*form.lift + 0.19*t + 0.29*sin(PI*t) - 0.15*inner + 0.078*sin(phase) + 0.082*cos(phase)*t
       const angle = lerp(fold, out, release)
       if (j) {
-        r += step*sin(angle)
-        y += step*cos(angle)
+        const span = step*lerp(1, size, release)
+        r += span*sin(angle)
+        y += span*cos(angle)
       }
       const width = 0.033 + (0.082 + 0.006*cos(phase))*sin(2.24*t**1.45)**0.74
-      const arc = lerp(0.265, Math.min(0.265, width/r), release)
+      const arc = lerp(0.265, Math.min(0.265, form.width*form.outline(t, rows)*width/r), release)
       const pink = smoothstep(t, 0.49, 1)*(0.93 - 0.87*progress)
       for (let k = 0; k <= columns; k++) {
         const x = 2*k/columns - 1
@@ -155,15 +157,15 @@ function ray(head: T.Group, material: T.Material, i: number) {
   }
 }
 
-export function daisyFlower() {
+export function daisyFlower(form = express('Daisies'), pigment = 0xfff9fa) {
   const head = new T.Group()
   const cup = involucre(head)
   const centre = disc(head)
   const silk = new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, roughness: 0.88, emissive: 0x28202a })
-  const rays = Array.from({ length: 2*ringSize }, (_, i) => ray(head, silk, i))
+  const rays = Array.from({ length: form.count }, (_, i) => ray(form, pigment, head, silk, i))
   function seek(age: number) {
     cup(age)
-    rays.forEach(update => update(age))
+    rays.forEach(update => update(form.open(age)))
     centre(age)
   }
   return { head, seek }

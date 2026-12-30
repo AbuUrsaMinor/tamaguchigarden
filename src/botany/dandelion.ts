@@ -1,3 +1,4 @@
+import { express, type Expression } from './program.ts'
 import * as T from 'three'
 import { blade, poses } from './surfaces.ts'
 
@@ -5,20 +6,19 @@ const V = T.Vector3
 const { sin, cos, PI, sqrt } = Math
 const { smoothstep, lerp } = T.MathUtils
 const turn = PI*(3-Math.sqrt(5))
-const count = 204
 const disc = new V(0.221, 0.06, 0.221)
 const ball = new V(0.12, 0.12, 0.12)
 const centre = new V(0, 0.038, 0)
 
 // One spiral index per floret, retained through fruiting. The outer rays
 // open first and ultimately occupy the underside of the seed head.
-const sites = Array.from({ length: count }, (_, i) => {
-  const q = (i+0.5)/count
+const spiral = (form: Expression) => Array.from({ length: form.count }, (_, i) => {
+  const q = (i+0.5)/form.count
   const r = sqrt(q)
   const a = i*turn
   const angle = Math.asin(0.94*r)
   const foot = new V(sin(angle)*sin(a), cos(angle), sin(angle)*cos(a)).multiply(disc).add(centre)
-  return { r, a, foot, angle, polar: Math.acos(1-1.91*q), length: 0.258 + 0.59*q + 0.042*cos(i*7) }
+  return { r, a, foot, angle, polar: Math.acos(1-1.91*q), length: form.size(i)*form.length*(0.258 + 0.59*q + 0.042*cos(i*7)) }
 })
 
 function bracts(head: T.Group) {
@@ -76,17 +76,18 @@ function bracts(head: T.Group) {
 }
 
 // A long grooved strap on a short tubular foot. Five teeth at the rim.
-function strap(open: boolean) {
+function strap(open: boolean, form: Expression) {
   return blade((t, x) => {
     const teeth = 0.029*(0.5 + 0.5*cos(5*PI*x))*t**16
-    const width = (0.008 + 0.052*(1-(1-t)**2)*(1-0.09*t**8))*(open ? 1 : 0.43)
+    const width = (0.008 + 0.052*(1-(1-t)**2)*(1-0.09*t**8))*(open ? form.width*form.outline(t, 10) : 0.43)
     const curl = open ? 0.11*t*t - 0.104*t**5 : -0.048*t**3
     return new V(x*width, t-teeth-0.041*x*x*t**5, curl - 0.017*x*x*t + 0.003*cos(5*PI*x)*t)
   }, 10, 10)
 }
 
-function florets(head: T.Group) {
-  const geometry = poses(strap(false), strap(true))
+function florets(head: T.Group, form: Expression, sites: ReturnType<typeof spiral>) {
+  const count = sites.length
+  const geometry = poses(strap(false, form), strap(true, form))
   const gold = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.94, emissive: 0x793100 })
   const rays = new T.InstancedMesh(geometry, gold, count)
   rays.name = 'Dandelion rays'
@@ -99,6 +100,7 @@ function florets(head: T.Group) {
   curls.name = 'Dandelion styles'
   head.add(rays, curls)
   const sun = new T.Color(0xffde23), amber = new T.Color(0xff9300)
+  if (form.hue) for (const colour of [sun, amber, gold.emissive]) colour.offsetHSL(form.hue, 0, 0)
   const dry = new T.Color(0x905324), tint = new T.Color()
   return (age: number) => {
     rays.visible = age < 0.736
@@ -112,7 +114,7 @@ function florets(head: T.Group) {
       const spread = smoothstep(age, start, start+0.17)
       const close = smoothstep(age, 0.446+0.032*r, 0.59+0.03*r)
       const open = spread*(1-close)
-      const tilt = open*(0.085 + 1.49*r**1.05 + 0.12*sin(2.83*i)) - (1-open)*r*(0.24 + 0.085*spent)
+      const tilt = open*(0.085 + r*(0.4*form.spread - 0.45*form.lift) + 1.49*r**1.05 + 0.12*sin(2.83*i)) - (1-open)*r*(0.24 + 0.085*spent)
       const height = lerp(0.34+0.065*r, length, spread) - 0.18*close*r
       sample.position.copy(foot)
       sample.rotation.set(tilt, a, 0.075*sin(i*9)*open, 'YXZ')
@@ -139,7 +141,7 @@ function florets(head: T.Group) {
 
 // The slender beak ends at a crown of fine, individually curved hairs.
 // Their tips spread as each seed turns out of the bundle.
-function parachutes(head: T.Group, small: boolean) {
+function parachutes(head: T.Group, small: boolean, count: number) {
   const hairs = small ? 28 : 60
   const segments = 3
   const geometry = new T.BufferGeometry()
@@ -173,14 +175,15 @@ function parachutes(head: T.Group, small: boolean) {
   return { fluff, fill }
 }
 
-function fruits(head: T.Group, core: T.Mesh, small: boolean) {
+function fruits(head: T.Group, core: T.Mesh, small: boolean, sites: ReturnType<typeof spiral>) {
+  const count = sites.length
   const seeds = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6),
     new T.MeshStandardMaterial({ color: 0x996541, roughness: 1 }), count)
   seeds.name = 'Dandelion fruits'
   const beaks = new T.InstancedMesh(new T.CylinderGeometry(0.0017, 0.0026, 1, 5).translate(0, 0.5, 0),
     new T.MeshBasicMaterial({ color: 0xe0d5be, transparent: true, opacity: 0.54, depthWrite: false }), count)
   beaks.name = 'Dandelion beaks'
-  const { fluff, fill } = parachutes(head, small)
+  const { fluff, fill } = parachutes(head, small, count)
   head.add(seeds, beaks)
   const frame = new T.Object3D(), axis = new V()
   return (age: number) => {
@@ -218,14 +221,15 @@ function fruits(head: T.Group, core: T.Mesh, small: boolean) {
   }
 }
 
-export function dandelionFlower(small = false) {
+export function dandelionFlower(small = false, form = express('Dandelion')) {
   const head = new T.Group()
   const base = new T.Mesh(new T.SphereGeometry(1, 40, 20), new T.MeshStandardMaterial({ color: 0x829346 }))
   const core = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.MeshStandardMaterial({ color: 0xe6ca8c }))
   base.name = 'Dandelion cup'
   core.name = 'Dandelion receptacle'
   head.add(base, core)
-  const wrap = bracts(head), flower = florets(head), seed = fruits(head, core, small)
+  const sites = spiral(form)
+  const wrap = bracts(head), flower = florets(head, form, sites), seed = fruits(head, core, small, sites)
   function seek(age: number) {
     const ripe = smoothstep(age, 0.692, 0.89)
     // Keep the bract bases seated until the last tips have turned down.
@@ -235,7 +239,7 @@ export function dandelionFlower(small = false) {
     core.position.y = centre.y+0.092*ripe
     core.scale.lerpVectors(disc, ball, ripe)
     wrap(age)
-    flower(age)
+    flower(age < 0.4 ? 0.4*form.open(age/0.4) : age)
     seed(age)
   }
   return { head, seek }

@@ -14,6 +14,7 @@ const { smoothstep, clamp, lerp } = T.MathUtils
 // bending blade, with the old outer blades carrying more weight.
 export function whispergrass(single = false, program?: Program) {
   const form = express('Whispergrass', program)
+  const rows = single ? 48 : 9
   const rand = randomSequence(430)
   const extraBlades = randomSequence(431)
   const grass = new T.Group()
@@ -38,11 +39,11 @@ export function whispergrass(single = false, program?: Program) {
       const twist = (sample() - 0.5) * 2.07
       const tone = (r > 0.82 && sample() < 0.29 ? straw : spring).clone().multiplyScalar(lightLevel * (0.32 + sample() * 0.46))
       if (i >= blades) continue
-      for (let j = 0; j <= 9; j++) {
-        const t = j / 9
+      for (let j = 0; j <= rows; j++) {
+        const t = j / rows
         const reach = 0.11 * r + length * sweep * pow(t, 1.65)
         const y = length * t * (1 - 0.76 * sweep * t * t)
-        const w = width * form.width * form.outline(t, 9) * (1.04 - t ** 1.72)
+        const w = width * form.width * form.outline(t, rows) * (1.04 - t ** 1.72)
         const c = shadow.clone().lerp(tone, t ** 0.86)
         for (const k of [-1, 0, 1]) {
           const b = a + t * twist
@@ -76,16 +77,16 @@ export function whispergrass(single = false, program?: Program) {
       // until the folded edges part behind it. The rooted row never moves.
       for (let i = 0; i < blades; ++i) {
         const birth = (i*0.618034 % 1)*0.39
-        const reach = 9*smoothstep(time, birth, birth+0.38)
-        const unfurl = reach + 2*smoothstep(time, birth+0.38, birth+0.46)
-        for (let row = 1; row <= 9; ++row) {
+        const reach = rows*smoothstep(time, birth, birth+0.38)
+        const unfurl = reach + (rows/9)*2*smoothstep(time, birth+0.38, birth+0.46)
+        for (let row = 1; row <= rows; ++row) {
           const t = Math.min(row, reach)
           const ring = Math.floor(t)
-          const from = (i*10 + ring)*3 + 1
-          const to = (i*10 + row)*3 + 1
+          const from = (i*(rows+1) + ring)*3 + 1
+          const to = (i*(rows+1) + row)*3 + 1
           spine.fromArray(positions, from*3)
           if (t > ring) spine.lerp(point.fromArray(positions, (from+3)*3), t-ring)
-          const release = form.open(smoothstep(unfurl-row, 0, 1.5))
+          const release = form.open(smoothstep(unfurl-row, 0, 1.5*(rows/9)))
           for (const side of [-1, 0, 1]) {
             point.fromArray(positions, (to+side)*3).lerp(spine, 1-release)
             pos.setXYZ(to+side, point.x, point.y, point.z)

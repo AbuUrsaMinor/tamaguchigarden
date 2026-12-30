@@ -79,7 +79,7 @@ function pinna(strips: Leaflets, anatomy: number[], g: LeafRecipe, foot: T.Vecto
       const u = j/2
       const phase = s*lobes + 0.22*u + 0.088*sin(17*s + station*11)
       const cut = Math.abs(sin(PI*phase))**4 * (1 - smoothstep(s, 0.72, 1))
-      const x = width*u*(1 - g.lobes*cut) * (1 + 0.06*sin(31*s + side*u))
+      const x = width*(g.outline?.(s, rows) ?? 1)*u*(1 - g.lobes*cut) * (1 + 0.06*sin(31*s + side*u))
       const sweep = Math.abs(x)*(0.35 + 0.53*s)
       point.copy(foot).addScaledVector(along, s*reach + sweep)
         .addScaledVector(across, x + side*0.072*sin(PI*s)*reach)

@@ -1,3 +1,4 @@
+import { express, type Expression } from './program.ts'
 import * as T from 'three'
 import { blade } from './surfaces.ts'
 
@@ -14,7 +15,6 @@ function budRadius(t: number) {
 }
 
 type PetalRing = {
-  count: number
   offset: number
   scale: number
   start: number
@@ -40,8 +40,8 @@ type FlowerRecipe = {
 
 const tulip: FlowerRecipe = {
   rings: [
-    { count: 3, offset: 0.48, scale: 1, start: 0, end: 0.83, inclination: 0.12, flare: 0.78 },
-    { count: 3, offset: 0.48 + PI/3, scale: 0.9, start: 0.29, end: 1, inclination: 0.12, flare: 0.52 },
+    { offset: 0.48, scale: 1, start: 0, end: 0.83, inclination: 0.12, flare: 0.78 },
+    { offset: 0.48, scale: 0.9, start: 0.29, end: 1, inclination: 0.12, flare: 0.52 },
   ],
   outline: 'rounded', breadth: 0.375, fold: 0.026, notch: 0,
   bud: 0xbd6452, glow: 0x6a1913, throat: 0xffb640, cheek: 0xdf3834, rim: 0xff9982,
@@ -49,7 +49,7 @@ const tulip: FlowerRecipe = {
 
 const posy: FlowerRecipe = {
   rings: [
-    { count: 5, offset: 0.18, scale: 1, start: 0, end: 0.93, inclination: 1.49, flare: 0.19 },
+    { offset: 0.18, scale: 1, start: 0, end: 0.93, inclination: 1.49, flare: 0.19 },
   ],
   outline: 'fan', breadth: 0.54, fold: 0.038, notch: 0.092,
   bud: 0xf1ba4a, glow: 0x542a02, throat: 0xc74709, cheek: 0xffc138, rim: 0xffe6a1,
@@ -57,7 +57,7 @@ const posy: FlowerRecipe = {
 
 const forgetMeNot: FlowerRecipe = {
   rings: [
-    { count: 5, offset: 0.43, scale: 1, start: 0, end: 0.95, inclination: 1.46, flare: 0.08 },
+    { offset: 0.43, scale: 1, start: 0, end: 0.95, inclination: 1.46, flare: 0.08 },
   ],
   outline: 'fan', breadth: 0.635, fold: 0.019, notch: 0, roundness: 0.81,
   bud: 0xe681a0, glow: 0x102451, throat: 0x484ec5, cheek: 0x3989e6, rim: 0x96caff, guide: 0xfff9e1,
@@ -76,7 +76,7 @@ const sections = Array.from({ length: rows }, (_, i) => {
   return { length: Math.hypot(dr, dy), angle: Math.atan2(dr, dy) }
 })
 
-function petalBlade(recipe: FlowerRecipe, ring: PetalRing, phase: number, stride: 1 | 2) {
+function petalBlade(form: Expression, index: number, recipe: FlowerRecipe, ring: PetalRing, phase: number, stride: 1 | 2) {
   const columns = 48/stride
   const geo = new T.PlaneGeometry(1, 1, columns, rows/stride)
   const { position } = geo.attributes
@@ -89,6 +89,10 @@ function petalBlade(recipe: FlowerRecipe, ring: PetalRing, phase: number, stride
   // A fan-shaped lip keeps its width near the tip. Opposite edges of each
   // blade tuck over and under their neighbours in a single whorl.
   const fan = recipe.outline === 'fan'
+  // Keep the folded seams overlapping even when there are fewer petals.
+  const seam = Math.max(0.67, 1.05*PI/form.count)
+  const size = form.size(index)*form.length
+  if (form.hue) for (const colour of [blush, cheek, edge]) colour.offsetHSL(form.hue, 0, 0)
   const start = ring.start + 0.023*(1+sin(phase))
   let previous = -1
   function seek(age: number) {
@@ -109,16 +113,17 @@ function petalBlade(recipe: FlowerRecipe, ring: PetalRing, phase: number, stride
       if (i) {
         const part = sections[i-1]
         const angle = ring.inclination + (1.09-ring.inclination)*(1-t)**3 + ring.flare*t**3 + 0.022*sin(phase + 5*t)
-        const bend = lerp(part.angle, angle, release)
-        y += part.length*cos(bend)
-        r += part.length*sin(bend)
+        const bend = lerp(part.angle, angle + 0.42*form.spread - 0.46*form.lift, release)
+        const span = part.length*lerp(1, size, release)
+        y += span*cos(bend)
+        r += span*sin(bend)
       }
       // Small flowers use every other row, but integrate every bend so
       // their profile and opening motion match the full-size study.
       if (i%stride) continue
       const width = recipe.breadth * Math.max(0.00001, sin(PI*t**1.25))**0.49
-      const arc = fan ? lerp(0.67, recipe.breadth, smoothstep(t, 0.48, 1)) : Math.min(0.86, width/r)
-      const spread = lerp(0.67, arc, release*smoothstep(t, 0, 0.22))
+      const arc = fan ? lerp(seam, recipe.breadth, smoothstep(t, 0.48, 1)) : Math.min(0.86, width/r)
+      const spread = lerp(seam, arc * Math.sqrt(form.width) * form.outline(t, rows/stride), release*smoothstep(t, 0, 0.22))
       closed.copy(green).lerp(blush, smoothstep(t, 0.24, 0.77))
       opened.copy(throat).lerp(cheek, smoothstep(t, 0.06, 0.48)).lerp(edge, smoothstep(t, 0.76, 1))
       for (let j = 0; j <= columns; j++) {
@@ -190,14 +195,19 @@ function tulipCentre() {
   return centre
 }
 
-function openingFlower(recipe: FlowerRecipe, centre: T.Group, stride: 1 | 2 = 1) {
+function openingFlower(form: Expression, recipe: FlowerRecipe, centre: T.Group, stride: 1 | 2 = 1) {
   const head = new T.Group()
   head.add(centre)
   const material = new T.MeshStandardMaterial({ vertexColors: true, emissive: recipe.glow, roughness: 0.82, side: T.DoubleSide })
-  const petals = recipe.rings.flatMap((ring, rank) =>
+  // Share extra petals between whorls, giving the outer whorl the odd one.
+  const rings = recipe.rings.map((ring, i) => ({
+    ...ring, count: Math.ceil((form.count - i)/recipe.rings.length),
+  }))
+  const petals = rings.flatMap((ring, rank) =>
     Array.from({ length: ring.count }, (_, i) => {
-      const angle = ring.offset + i*2*PI/ring.count
-      const blade = petalBlade(recipe, ring, angle, stride)
+      const offset = rank ? rings[0].offset + PI/rings[0].count : ring.offset
+      const angle = offset + i*2*PI/ring.count
+      const blade = petalBlade(form, i+rank, recipe, ring, angle, stride)
       const petal = new T.Mesh(blade.geo, material)
       petal.name = 'Petal '+rank+'.'+i
       petal.rotation.y = angle
@@ -207,17 +217,17 @@ function openingFlower(recipe: FlowerRecipe, centre: T.Group, stride: 1 | 2 = 1)
     }))
   function seek(age: number) {
     material.emissiveIntensity = smoothstep(age, 0, 0.66)
-    petals.forEach(p => p.seek(age))
+    petals.forEach(p => p.seek(form.open(age)))
   }
   return { head, seek }
 }
 
-export function tulipFlower() {
-  return openingFlower(tulip, tulipCentre())
+export function tulipFlower(form = express('Tulip')) {
+  return openingFlower(form, tulip, tulipCentre())
 }
 
 // The little green cup stays attached as the petals spread above it.
-export function posyFlower() {
+export function posyFlower(form = express('Posy')) {
   const centre = new T.Group()
   const ball = new T.SphereGeometry(1, 16, 10)
   const green = new T.MeshStandardMaterial({ color: 0x75963f, roughness: 0.87, side: T.DoubleSide })
@@ -237,7 +247,8 @@ export function posyFlower() {
     const radius = 0.067 + 0.226*t - 0.033*x*x*(1-t)
     return new V(0.094*x*(1-t)**0.67, -0.044 + 0.081*t + 0.012*x*x*(1-t), radius)
   }, 8, 12)
-  const { count, offset } = posy.rings[0]
+  const { count } = form
+  const { offset } = posy.rings[0]
   for (let i = 0; i < count; i++) {
     const a = offset + (i+0.5)*2*PI/count
     const leaf = new T.Mesh(sepal, green)
@@ -252,11 +263,11 @@ export function posyFlower() {
     anther.rotation.set(0.22, a, 0.24*sin(5+i), 'YXZ')
     centre.add(leaf, filament, anther)
   }
-  return openingFlower(posy, centre)
+  return openingFlower(form, posy, centre)
 }
 
 // Five raised golden scales surround the dark opening of the throat.
-export function forgetMeNotFlower(size: 'study' | 'spray' = 'study') {
+export function forgetMeNotFlower(size: 'study' | 'spray' = 'study', form = express('Forget-me-not')) {
   const centre = new T.Group()
   const stride = size === 'spray' ? 2 : 1
   const ball = new T.SphereGeometry(1, 20/stride, 12/stride)
@@ -273,7 +284,8 @@ export function forgetMeNotFlower(size: 'study' | 'spray' = 'study') {
   collar.position.y = 0.049
   centre.add(foot, collar, throat)
   const sepal = blade((t, x) => new V(0.06*x*(1-t)**0.8, -0.08 + 0.124*t, 0.066 + 0.225*t), 8, 10)
-  const { count, offset } = forgetMeNot.rings[0]
+  const { count } = form
+  const { offset } = forgetMeNot.rings[0]
   for (let i = 0; i < count; i++) {
     const a = offset + i*2*PI/count
     const leaf = new T.Mesh(sepal, green)
@@ -284,5 +296,5 @@ export function forgetMeNotFlower(size: 'study' | 'spray' = 'study') {
     scale.position.set(0.105*sin(a), 0.121, 0.105*cos(a))
     centre.add(leaf, scale)
   }
-  return openingFlower(forgetMeNot, centre, stride)
+  return openingFlower(form, forgetMeNot, centre, stride)
 }

@@ -1,3 +1,4 @@
+import { express, type Expression } from './program.ts'
 import * as T from 'three'
 import { blade, joinSeam } from './surfaces.ts'
 
@@ -73,7 +74,7 @@ function bellCentre({ lobes }: BellRecipe) {
 
 // A single pleated tube. Measure a rib of the closed bud, then change the
 // direction of each section from the lip back towards the fixed shoulder.
-function bell(recipe: BellRecipe) {
+function bell(form: Expression, recipe: BellRecipe) {
   const { lobes, length, flare, curl, cleft } = recipe
   const head = new T.Group()
   const rows = 60, sides = 36*lobes
@@ -88,6 +89,7 @@ function bell(recipe: BellRecipe) {
   head.add(calyx(recipe), bellCentre(recipe), tube)
   const base = new T.Color(recipe.throat), cheek = new T.Color(recipe.cheek), rim = new T.Color(recipe.rim)
   const tint = new T.Color(), bud = new T.Color(0x7062a8)
+  if (form.hue) for (const colour of [base, cheek, rim, bud]) colour.offsetHSL(form.hue, 0, 0)
   const ribs = Array.from({ length: rows }, (_, i) => {
     const t = (i+1)/rows
     const dr = shoulder(t) - shoulder(i/rows)
@@ -97,6 +99,7 @@ function bell(recipe: BellRecipe) {
   const radii = new Float64Array(rows+1), heights = new Float64Array(rows+1)
   let previous = -1
   function seek(age: number) {
+    age = form.open(age)
     if (previous === age) return
     previous = age
     const pigment = smoothstep(age, 0, 0.68)
@@ -122,11 +125,13 @@ function bell(recipe: BellRecipe) {
       // The valleys stop earlier on the same curve as the tips, so they
       // cannot fold back through the bell when the tips curl out.
       const notch = cleft*(1-lobe)*smoothstep(progress, 0.29, 0.91)
+      const margin = form.outline(j/sides, sides)
       for (let i = 0; i <= rows; i++) {
         const u = i/rows
         const t = u - notch*smoothstep(u, 0.51, 1)
         const row = t*rows, lo = Math.min(rows-1, Math.floor(row))
-        const radius = lerp(radii[lo], radii[lo+1], row-lo)*(1 + 0.055*fold*smoothstep(t, 0.12, 0.7))
+        const width = lerp(1, Math.sqrt(form.width)*margin, progress*smoothstep(t, 0.28, 1))
+        const radius = width*lerp(radii[lo], radii[lo+1], row-lo)*(1 + 0.055*fold*smoothstep(t, 0.12, 0.7))
         const height = lerp(heights[lo], heights[lo+1], row-lo)
         const a = azimuth + (0.54 - 0.35*progress)*t*t + 0.038*sin(lobes*azimuth)*t
         const k = (rows-i)*(sides+1)+j
@@ -145,6 +150,7 @@ function bell(recipe: BellRecipe) {
   return { head, seek }
 }
 
-export function delicateFlower() {
-  return bell(delicate)
+export function delicateFlower(form = express('Delicate')) {
+  return bell(form, { ...delicate, lobes: form.count, length: delicate.length*form.length,
+    flare: delicate.flare + 0.42*form.spread - 0.28*form.lift })
 }

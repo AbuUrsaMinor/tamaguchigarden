@@ -1,3 +1,4 @@
+import { express, type Expression } from './program.ts'
 import * as T from 'three'
 import { idleClock, type Study } from './growth.ts'
 import { leaves, type LeafRecipe } from './leafRecipe.ts'
@@ -12,7 +13,7 @@ const turn = PI*(3-Math.sqrt(5))
 
 // The same eight sepals enclose the bud and form the star. The outward
 // face has a green keel. The carmine bar is on the folded inner face.
-function sepal(head: T.Group, i: number, small: boolean, inside: T.Material, outside: T.Material) {
+function sepal(form: Expression, head: T.Group, i: number, small: boolean, inside: T.Material, outside: T.Material) {
   // Both views integrate the same bends along the rib. Only the number
   // of samples across each sepal changes on the vine.
   const rows = 48, columns = small ? 16 : 48
@@ -31,10 +32,12 @@ function sepal(head: T.Group, i: number, small: boolean, inside: T.Material, out
   back.name = 'Clematis keel '+i
   const inner = i%2
   const phase = i*turn
-  back.rotation.y = face.rotation.y = i*PI/4 + 0.21
+  back.rotation.y = face.rotation.y = i*2*PI/form.count + 0.21
   head.add(face, back)
   const ivory = new T.Color(0xffdeee), silk = new T.Color(0xd3a6e5), stripe = new T.Color(0xae124e)
   const green = new T.Color(0x77904f), blush = new T.Color(0xeab6d3), tint = new T.Color()
+  if (form.hue) for (const colour of [silk, stripe, blush]) colour.offsetHSL(form.hue, 0, 0)
+  const size = form.size(i)*form.length
   const foot = 0.084 - 0.009*inner
   let previous = foot
   const ribs = Array.from({ length: rows+1 }, (_, j) => {
@@ -42,7 +45,7 @@ function sepal(head: T.Group, i: number, small: boolean, inside: T.Material, out
     const radius = (foot + (0.193-0.017*inner)*(1-exp(-10*t)))*(1-t**1.95)
     const dr = radius-previous, dy = j ? 0.88/rows : 0
     previous = radius
-    const width = (0.297 + 0.011*sin(phase) - 0.008*inner)*sin(PI*t)**0.91*(0.92+0.12*t)
+    const width = Math.sqrt(form.width)*form.outline(t, rows)*(0.297 + 0.011*sin(phase) - 0.008*inner)*sin(PI*t)**0.91*(0.92+0.12*t)
     const span = Math.hypot(dr, dy)
     for (let k = 0; k <= columns; k++) {
       const x = 2*k/columns-1
@@ -56,7 +59,7 @@ function sepal(head: T.Group, i: number, small: boolean, inside: T.Material, out
         .multiplyScalar(0.82 + vein - 0.26*x**8 + 0.12*t)
       backing.setXYZ(index, tint.r, tint.g, tint.b)
     }
-    const flat = 1.51 - 0.17*inner + 0.38*t**3 + 0.063*sin(6*t+phase) - 0.29*exp(-9*t)
+    const flat = 1.51 + 0.37*form.spread - 0.44*form.lift - 0.17*inner + 0.38*t**3 + 0.063*sin(6*t+phase) - 0.29*exp(-9*t)
     return { t, width, span, flat, closed: Math.atan2(dr, dy) }
   })
   let last = -1
@@ -69,13 +72,14 @@ function sepal(head: T.Group, i: number, small: boolean, inside: T.Material, out
     ribs.forEach(({ t, width, span, closed, flat }, j) => {
       const open = smoothstep(time, 0.08*(1-t), 1-0.19*t)
       const angle = lerp(closed, flat, open)
-      r += span*sin(angle)
-      y += span*cos(angle)
+      const length = span*lerp(1, size, open)
+      r += length*sin(angle)
+      y += length*cos(angle)
       const unfold = smoothstep(time, 0.04*(1-t), 0.67)*smoothstep(t, 0, 0.18)
       const twist = (0.17*(1-open) + 0.048*open*sin(phase))*t
       for (let k = 0; k <= columns; k++) {
         const x = 2*k/columns-1
-        const a = 0.418*x
+        const a = 0.418*x*8/form.count
         const edge = 0.017*x**4*sin(29*t+phase+2*x) + 0.012*sin(8*t+phase)*x
         const pleat = (0.024*x*x + 0.022*(1-exp(-22*x*x)) - 0.005*(1-cos(14*x)) + edge)*sin(PI*t)
         const lift = pleat*unfold
@@ -129,17 +133,17 @@ function stamens(head: T.Group, small: boolean) {
   }
 }
 
-export function clematisFlower(small = false) {
+export function clematisFlower(small = false, form = express('Clematis')) {
   const head = new T.Group()
   const seat = new T.Mesh(new T.SphereGeometry(1, 20, 12), new T.MeshStandardMaterial({ color: 0x9ca653 }))
   seat.scale.set(0.094, 0.058, 0.094)
   head.add(seat)
   const inside = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.87, side: T.BackSide, emissive: 0x311020 })
   const outside = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 })
-  const blades = Array.from({ length: 8 }, (_, i) => sepal(head, i, small, inside, outside))
+  const blades = Array.from({ length: form.count }, (_, i) => sepal(form, head, i, small, inside, outside))
   const centre = stamens(head, small)
   function seek(age: number) {
-    for (const update of blades) update(age)
+    for (const update of blades) update(form.open(age))
     centre(age)
   }
   return { head, seek }
@@ -156,10 +160,10 @@ const foliage: LeafRecipe = {
   surface: { ...leaves.Pear.surface!, pigment: [0.16, 0.35, 0.12], midrib: 0.56, sideVeins: 0.32 },
 }
 
-export function clematisStem(veins: T.Texture, light: T.IUniform<number>, clock: Study) {
+export function clematisStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Clematis')) {
   const shoots = stemPlan(vine)
   const wood = idleClock()
-  const plant = stemStudy(vine, foliage, veins, light, wood, shoots)
+  const plant = stemStudy(vine, foliage, veins, light, wood, shoots, form)
   const green = new T.MeshLambertMaterial({ color: 0x82944c })
   const flowers = [
     { node: 5, end: [-0.87, 0.99, 0.5], direction: [-0.36, 0.37, 1], size: 0.83, born: 0.56, opens: 0.71 },
@@ -174,7 +178,7 @@ export function clematisStem(veins: T.Texture, light: T.IUniform<number>, clock:
     const segments = 80, sides = 8
     const stalk = new T.Mesh(new T.TubeGeometry(path, segments, 0.017, sides), green)
     stalk.name = 'Clematis stalk '+node
-    const { head, seek } = clematisFlower(true)
+    const { head, seek } = clematisFlower(true, form)
     head.name = 'Clematis '+node
     plant.add(stalk, head)
     const tangent = new V()

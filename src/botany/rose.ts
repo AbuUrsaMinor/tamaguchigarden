@@ -1,9 +1,10 @@
+import { express } from './program.ts'
 import * as T from 'three'
 
 const { PI, cos, sin } = Math
 const { clamp, lerp, smoothstep } = T.MathUtils
 const turn = PI*(3 - Math.sqrt(5))
-const rose = { sepals: 5, petals: 32, heart: 0xdf667c, cheek: 0xf77e9c, rim: 0xffcedf }
+const rose = { sepals: 5, heart: 0xdf667c, cheek: 0xf77e9c, rim: 0xffcedf }
 
 type Fold = {
   radius: number
@@ -148,19 +149,21 @@ function calyx(head: T.Group, onCane: boolean) {
 
 // Keep all 32 petals at plant scale, with a coarser mesh and a short socket
 // where the curved flower stalk enters the green cup.
-export function roseFlower(view: 'study' | 'cane' = 'study') {
+export function roseFlower(view: 'study' | 'cane' = 'study', form = express('Rose')) {
   const onCane = view === 'cane'
   const head = new T.Group()
   const sepals = calyx(head, onCane)
   const silk = new T.MeshStandardMaterial({ emissive: 0x783c50, roughness: 0.87, side: T.DoubleSide, vertexColors: true })
   const heart = new T.Color(rose.heart), cheek = new T.Color(rose.cheek), rim = new T.Color(rose.rim)
+  if (form.hue) for (const colour of [heart, cheek, rim, silk.emissive]) colour.offsetHSL(form.hue, 0, 0)
   const centre = new T.Mesh(new T.SphereGeometry(1, 16, 10),
-    new T.MeshStandardMaterial({ color: rose.heart, roughness: 0.95 }))
+    new T.MeshStandardMaterial({ color: heart, roughness: 0.95 }))
   centre.scale.set(0.103, 0.081, 0.103)
   centre.position.y = 0.085
   head.add(centre)
-  const petals = Array.from({ length: rose.petals }, (_, i) => {
-    const depth = i/(rose.petals-1)
+  const petals = Array.from({ length: form.count }, (_, i) => {
+    const depth = i/(form.count-1)
+    const size = form.size(i)*form.length
     const phase = 0.42 + i*turn
     const start = 0.30 + 0.404*depth + 0.013*sin(phase)
     const end = 0.688 + 0.312*depth
@@ -171,7 +174,7 @@ export function roseFlower(view: 'study' | 'cane' = 'study') {
       const radius = (0.102 + 0.158*(1-Math.exp(-12*u)) - 0.17*smoothstep(u, 0.28, 1) - 0.013*u**10)*(1-0.94*depth)
       const height = 0.016 + (0.598 + 0.025*sin(PI*depth) - 0.102*depth**3 + 0.02*cos(phase))*u
       const azimuth = phase + 0.74*u + x*(1.21 + 0.68*depth)
-      const flare = (1-depth)**1.62
+      const flare = (1-depth)**1.62 * (1 + form.spread*0.42 - form.lift*0.41)
       // One edge of a cupped petal winds into the heart while the other
       // laps over its neighbour. The innermost petals stay tightly rolled.
       const lap = 0.034 + 0.102*smoothstep(depth, 0.08, 0.62)
@@ -180,8 +183,9 @@ export function roseFlower(view: 'study' | 'cane' = 'study') {
       const lift = 0.078*x - 0.18*x*x + 0.054*sin(phase+4*x)
       const roll = 1.16 + 0.23*cos(phase) + 0.27*sin(6*x+phase) - 0.63*x*x
       const inclination = 0.009 + flare*(1.24 - 0.23*(1-t)**3) + lift*(1-depth) - 0.18*x*depth*(1-depth**3)
-        + roll*smoothstep(t, 0.69, 1)*(1-depth**2) + 0.032*sin(12*x+phase+5*t)*t*(1-depth)
-      const spread = phase + 0.65*t + x*(1.04 + 1.47*depth**1.6)*(0.89+0.11*sin(PI*t))
+        + roll*smoothstep(t, 0.69, 1)*(1-depth**2) + 0.032*sin(12*x+phase+5*t)*t*(1-depth) + (size-1)*t
+      const width = Math.sqrt(form.width) * form.outline(t, onCane ? 16 : 32)
+      const spread = phase + 0.65*t + x*width*(1.04 + 1.47*depth**1.6)*(0.89+0.11*sin(PI*t))
       const pigment = heart.clone().lerp(cheek, (1-0.54*depth)*smoothstep(t, 0.15, 0.88))
         .lerp(rim, (0.96 - 0.41*depth)*smoothstep(t, 0.69, 1))
         .multiplyScalar(0.89 + 0.065*sin(phase) + 0.051*sin(34*x+3*t+phase) + 0.025*cos(72*x+3*t))
@@ -190,7 +194,7 @@ export function roseFlower(view: 'study' | 'cane' = 'study') {
   })
   function seek(age: number) {
     for (const update of sepals) update(age)
-    for (const update of petals) update(age)
+    for (const update of petals) update(form.open(age))
   }
   return { head, seek }
 }

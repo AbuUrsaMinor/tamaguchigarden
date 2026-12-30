@@ -128,18 +128,21 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
   const path = new T.CubicBezierCurve3(new T.Vector3(), new T.Vector3(0, 0.67, 0.26),
     new T.Vector3(0, 1.21, 0.61), new T.Vector3(0, 0.87, 1))
   const geometry = blade((t, x) => {
-    const width = form.width * form.outline(t, sample ? 28 : 9) * 0.084 * sin(PI*t)**0.86
+    const width = form.width * form.outline(t, sample ? 72 : 9) * 0.084 * sin(PI*t)**0.86
     const tangent = path.getTangent(t)
-    const fold = width * (Math.abs(x)*0.43 + x*0.4*sin(5*t))
+    // A raised rib and fine pleats follow the same fold as the blade.
+    const rib = sample ? 0.108*Math.exp(-32*x*x) + 0.016*sin(23*x + t) : 0
+    const fold = width * (Math.abs(x)*0.43 + x*0.4*sin(5*t) + rib)
     return path.getPoint(t).add(new T.Vector3(x*width, tangent.z*fold, -tangent.y*fold))
-  }, sample ? 6 : 2, sample ? 28 : 9)
+  }, sample ? 32 : 2, sample ? 72 : 9)
   const { uv } = geometry.attributes
   const colours = []
   for (let i = 0; i < uv.count; ++i) {
     const t = uv.getY(i)
     const side = Math.abs(uv.getX(i) - 0.5)
     const value = (0.24 + 0.76*t + 0.19*sin(t*PI)) * (side === 0 ? 1.35 : side === 0.5 ? 1.18 : 0.93)
-    colours.push(value, value, value)
+    const vein = sample ? 0.08*Math.cos(55*side - 3*t) + 0.04*sin(101*side + 4*t) : 0
+    colours.push(value + vein, value + vein, value + 0.5*vein)
   }
   geometry.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   const { leaves: rosettes, unfold } = unfoldingInstances(geometry, path, material, (sample ? 1 : 75)*form.count)
