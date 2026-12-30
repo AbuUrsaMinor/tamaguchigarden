@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Program } from './program.ts'
 import { forestFloor, mossForms } from './forestFloor.ts'
-import { moonveil, silverfrond } from './genome.ts'
+import { moonveil, silverfrond, type Genome } from './genome.ts'
 import { milestones, type Study } from './growth.ts'
 import { compoundLeaf, dividedFrond } from './compoundLeaf.ts'
 import { bladeStudy } from './bladeStudy.ts'
@@ -71,9 +71,14 @@ export function profile(name: PlantName, variant = 0): Profile {
   return stages ? { ...study, stages } : study
 }
 
+export function startingGenome(name: 'Moonveil' | 'Silverfrond', variant: number): Genome {
+  if (name === 'Moonveil') return variant ? secondMoonveil : moonveil
+  return { ...silverfrond, division: 2 - variant }
+}
+
 // The gallery samples isolated representatives. Only the two laboratory
 // families use thirst. None of these clocks advance a saved world.
-export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study, program?: Program) {
+export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study, program?: Program, edited?: Genome) {
   if (name === 'Flower study') {
     const form = flowerForm(variant)
     const { head, seek } = form.grow()
@@ -91,8 +96,10 @@ export function exhibit(name: PlantName, variant: number, veins: T.Texture, ligh
     return grow(recipe, veins, light, clock)
   }
   if (name === 'Stem study') return stemForm(variant).grow(veins, light, clock)
-  if (name === 'Moonveil') return specimen(variant ? secondMoonveil : moonveil, veins, light, clock, program)
-  if (name === 'Silverfrond') return specimen({ ...silverfrond, division: 2 - variant }, veins, light, clock, program)
+  if (name === 'Moonveil' || name === 'Silverfrond') {
+    const genome = edited?.family === name ? edited : startingGenome(name, variant)
+    return specimen(genome, veins, light, clock, program)
+  }
   if (name === 'Daisies') return meadowStudy(clock, daisyColours[colours[variant]], false, program)
   if (name === 'Purple globe') return meadowStudy(clock, undefined, false, program)
   if (name === 'Sapling') {

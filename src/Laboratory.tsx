@@ -1,35 +1,43 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { plantNames, type PlantName, type StudyName } from './botany/catalogue'
+import { stock, type Selection } from './botany/stock'
 import { useStudyViewer } from './useStudyViewer'
 import { Modes, PlantGrid, Player } from './PlantGallery'
 import Growth from './Growth'
+import Inheritance from './Inheritance'
 import Icon from './Icon'
+import type { Genome } from './botany/genome'
 import type { Experiments } from './Dna'
 import type { Program, Programs, Species } from './botany/program'
 import './Laboratory.css'
 
-const studyLinks = [
-  { name: 'Leaf study', query: 'leaf', label: 'Leaves', icon: 'fern' },
-  { name: 'Stem study', query: 'stem', label: 'Stems', icon: 'sprout' },
-  { name: 'Flower study', query: 'flower', label: 'Flowers', icon: 'flower' },
-] as const satisfies readonly { name: StudyName, query: string, label: string, icon: React.ComponentProps<typeof Icon>['name'] }[]
-
-function initialStudy() {
+function initialStudy(): Selection | 'Garden' | 'Inheritance' | undefined {
   const params = new URLSearchParams(location.search)
   if (params.has('garden')) return 'Garden'
   const name = params.get('gallery')
-  if (name === 'globe') return 'Purple globe'
-  return studyLinks.find(study => study.query === name)?.name
-    ?? plantNames.find(plant => plant.toLowerCase().replace(' ', '-') === name)
+  if (name === 'inheritance') return 'Inheritance'
+  if (name === 'leaf') return 'Leaf study'
+  if (name === 'stem') return 'Stem study'
+  if (name === 'flower') return 'Flower study'
+  return stock.find(plant => plant.slug === (name === 'globe' ? 'purple-globe' : name))
 }
 
-export default function Laboratory({ launch, edit }: { launch: boolean, edit: () => void }) {
-  const [study, setStudy] = useState<PlantName | 'Garden' | undefined>(launch ? initialStudy : undefined)
+export default function Laboratory({ launch }: { launch: boolean }) {
+  const [study, setStudy] = useState(launch ? initialStudy : undefined)
+  const scroll = useRef(0)
+  const gallery = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (gallery.current) gallery.current.scrollTop = scroll.current
+  }, [study])
   const [seed, setSeed] = useState(0)
   const [history, setHistory] = useState<Partial<Record<Species, Program[]>>>({})
+  const [traits, setTraits] = useState<Record<string, Genome | undefined>>({})
   const programs = Object.fromEntries(Object.entries(history).map(([key, line]) => [key, line[line.length-1]]))
   const lab: Experiments = {
     plants: programs,
+    traits,
+    edit(key, genome) {
+      setTraits(previous => ({ ...previous, [key]: genome }))
+    },
     update(name, next) {
       setHistory(old => ({ ...old, [name]: next ? [...(old[name] ?? []), next] : [] }))
     },
@@ -39,7 +47,11 @@ export default function Laboratory({ launch, edit }: { launch: boolean, edit: ()
   }
   const gardenDay = useRef<number | undefined>(undefined)
   const plants = () => setStudy(undefined)
-  const garden = () => setStudy('Garden')
+  function open(next: Selection | 'Garden') {
+    if (gallery.current) scroll.current = gallery.current.scrollTop
+    setStudy(next)
+  }
+  const garden = () => open('Garden')
   useEffect(() => {
     const back = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setStudy(undefined)
@@ -48,26 +60,16 @@ export default function Laboratory({ launch, edit }: { launch: boolean, edit: ()
     return () => window.removeEventListener('keydown', back)
   }, [])
   if (study === 'Garden') return <GardenPlayer programs={programs} seed={seed} change={setSeed} plants={plants} lastDay={gardenDay}/>
+  if (study === 'Inheritance') return <Inheritance back={plants}/>
   if (study) return <main className="plant-view">
-    <Player name={study} change={setStudy} back={plants} garden={garden} lab={lab}/>
+    <Player selected={study} change={setStudy} back={plants} garden={garden} lab={lab}/>
   </main>
 
-  return <main className="laboratory">
+  return <main ref={gallery} className="laboratory">
     <div className="catalogue">
       <div className="lab-name"><Icon name="flower"/><h1>Tamaguchi Garden</h1></div>
       <Modes garden={garden}/>
-      <section aria-labelledby="studies">
-        <h2 id="studies">Studies</h2>
-        <div className="lab-links">
-          {studyLinks.map(({ name, label, icon }) =>
-            <button key={name} onClick={() => setStudy(name)}><Icon name={icon}/>{label}</button>)}
-        </div>
-      </section>
-      <section aria-labelledby="whole-plants">
-        <h2 id="whole-plants">Whole plants</h2>
-        <PlantGrid choose={setStudy}/>
-      </section>
-      <button className="edit-link" onClick={edit}><Icon name="tune"/>Plant editor</button>
+      <PlantGrid choose={open}/>
     </div>
   </main>
 }

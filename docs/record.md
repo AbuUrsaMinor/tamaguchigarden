@@ -204,3 +204,15 @@
 **Agent proposal.** Checkpoint the completed studies before starting Phase D. Give two plants of one fictional family contrasting willow-like and lilac-like leaves. Compare both parents and four siblings at the same age. Start with outline, edge and unfolding. Let a hidden smooth edge return in the grandchildren. Judge whether the family resemblance reads with labels hidden. This is a proposal for review.
 
 **Customer direction.** Push the completed laboratory to main first, then continue with the inheritance experiment.
+
+## 30 December 2026 · One stock gallery
+
+**Checkpoint.** Pushed [fff1fe9](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/fff1fe9) to main before work on the leaf inheritance prototype. It uses paired traits in one imaginary family and a shared growth slider. The prototype remains accessible at `?gallery=inheritance`. The user paused this work to discuss simplifying the lab.
+
+**Customer feedback.** The user wanted to tone down the UI and unify the studies, gallery and editor. They agreed to start with the gallery and clarified that it should show existing stock. It may become a shop in future.
+
+**Decisions.** I included all 24 growing models, counting the flowering cane, flowering shoots and the two generic shoot forms as stock. I kept single organs and crosses outside the list. An alphabetical grid lets a person find a known name with no extra filters. The lab keeps its Garden switch. The new portraits come from the 3D models. I widened the framing after the first capture cropped Lilac and Rose. The top-level studies and editor links are gone. Development URLs and the older specimen reader remain available.
+
+**Plant details.** [Rose and the gallery](stock-gallery.png) show the return from a flower to its parent plant. The detail uses its own opening timeline. The controls restore the whole plant's age on return. The [trait sliders](stock-traits.png) edit Moonveil and Silverfrond per variant, alongside their existing DNA controls. Only program edits carry through to the numbered garden. The stock portraits are stable.
+
+**Checks.** All 129 tests, lint, type check and production build passed. The 100-garden results matched through day 1,095. Both portrait sizes loaded all 24 images in isolated desktop Chromium. At 390 × 844 I checked Rose and Dandelion, the return to a plant and paging. At 320 × 640 I changed Moonveil to five petals, reopened and reset it, switched into the daisy close-up and returned, and opened Garden. The local preview served the final build. Physical phone testing and review of the stock selection are pending.

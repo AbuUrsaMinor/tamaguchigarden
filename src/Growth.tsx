@@ -14,11 +14,12 @@ type Props = {
   initialDay?: number
   lab?: Experiments
   variant?: number
+  comparison?: { caption?: string, controls: React.ReactNode }
 }
 
 const speeds = [1, 2, 4, 0.5]
 
-export default function Growth({ family, seek, close, leafControls, hidden, initialDay, lab, variant = 0 }: Props) {
+export default function Growth({ family, seek, close, leafControls, hidden, initialDay, lab, variant = 0, comparison }: Props) {
   const [dna, setDna] = useState(false)
   const [day, setDay] = useState(initialDay ?? 0)
   const [rate, setRate] = useState(0)
@@ -31,7 +32,8 @@ export default function Growth({ family, seek, close, leafControls, hidden, init
   const name = stages.reduce((active, [at, label]) => at <= day ? label : active, stages[0][1])
   const date = illustrative ? 'Illustration' : 'Day ' + Math.floor(day)
   const caption = !garden && (leafControls || family === 'Flower study')
-    ? profile(family).variants[variant] : family + ' · ' + date
+    ? profile(family).variants[variant]
+    : illustrative ? family : family + ' · ' + date
   const speed = garden ? speeds[rate] : family === 'Moonveil' ? 2 : lastDay === 72 ? 3 : lastDay / 14
   const adjusting = thirst !== Number(dry)
   useEffect(() => {
@@ -64,7 +66,8 @@ export default function Growth({ family, seek, close, leafControls, hidden, init
         if (finished) setDay(0)
         setPlaying(finished || !playing)
       }}><Icon name={finished ? 'reset' : playing ? 'pause' : 'play'}/></button>
-      <div className="time-title"><small>{caption}</small><h2>{name}</h2></div>
+      <div className="time-title"><small>{comparison?.caption ?? caption}</small><h2>{name}</h2></div>
+      {comparison?.controls}
       {(family === 'Moonveil' || family === 'Silverfrond') && <button className="glass drought" title={dry ? 'Restore moisture' : 'Simulate drought'}
         onClick={() => setDry(!dry)}><Icon name="drop"/>{dry ? 'Water' : 'Dry out'}</button>}
       {garden && <>

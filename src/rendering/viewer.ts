@@ -1,11 +1,13 @@
 import type { LeafRecipe } from '../botany/leafRecipe'
+import { bladeStudy } from '../botany/bladeStudy'
+import { inheritedBlade, leafAge, type LeafIndividual } from '../botany/leafInheritance'
 import * as T from 'three'
 import type { Program, Programs } from '../botany/program'
 import { randomSequence, moonveil, silverfrond, type Genome } from '../botany/genome'
 import { exhibit, isStudy, type PlantName } from '../botany/catalogue'
 import { flowerForm, stemForm } from '../botany/organStudies'
 import { specimen } from '../botany/specimen'
-import type { Study } from '../botany/growth'
+import { idleClock, type Study } from '../botany/growth'
 import { soil } from './soil'
 import { defaultMoss, forestFloor, ground, type MossForm } from '../botany/forestFloor'
 import { dewcaps, whispergrass } from '../botany/undergrowth'
@@ -85,6 +87,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let comparison: PlantName | undefined
   let studyName: PlantName | undefined
   let lowStudy = false
+  let familyLayout: ((width: number, height: number) => void) | undefined
   let hanging = false
   let flowerTilt = 0
   let isFern = false
@@ -105,7 +108,11 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (garden) height = Math.max(preview || living ? 6.85 : 5.85, 3.46 / aspect)
     // Leave room above the flowering crown on short portrait screens.
     if (season) height = Math.max(height, 6.23 / (1 - Math.min(0.28, 144 / h)))
-    if (comparison === 'Flower study') {
+    if (familyLayout) {
+      height = 5.6
+      studyOffset = 0
+      familyLayout(w, h)
+    } else if (comparison === 'Flower study') {
       // Frame the widest open cup, leaving space for the timeline below.
       height = Math.max(4.5 / aspect, 4.4 / Math.max(0.42, 1 - 265 / h))
       studyOffset = -height * Math.min(0.1, 16 / h)
@@ -257,6 +264,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   canvas.addEventListener('dblclick', reset)
   function clearPlant() {
     comparison = studyName = undefined
+    familyLayout = undefined
     hanging = false
     lowStudy = false
     season = undefined
@@ -281,7 +289,45 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   return {
     reset,
     pause(value: boolean) { paused = value },
-    showPlant(name: PlantName, variant: number, day: number, thirst: number, program?: Program) {
+    showLeafFamily(members: readonly LeafIndividual[], day: number) {
+      clearPlant()
+      comparison = 'Leaf study'
+      reset()
+      const group = new T.Group()
+      const inspecting = members.length === 1
+      const clocks = members.map(({ genes }) => {
+        const clock = idleClock()
+        group.add(bladeStudy(inheritedBlade(genes), veins, intensity, clock, 0, inspecting ? 228 : 120))
+        return clock
+      })
+      study = {
+        seek(age) {
+          clocks.forEach((clock, i) => clock.seek(leafAge(members[i].genes, age), 0))
+        },
+      }
+      familyLayout = (width, pixels) => {
+        // The labels occupy the bottom of each cell. Keep a common scale
+        // and a fixed stalk base so differences in length remain visible.
+        const columns = inspecting ? 1 : 2
+        const rows = inspecting ? 1 : 3
+        const cellWidth = width / columns
+        const cellHeight = pixels / rows
+        const label = inspecting ? 0 : 30
+        const units = height / pixels
+        const scale = Math.min(cellWidth / 3.95, (cellHeight - label) / 5.45) * units
+        group.children.forEach((leaf, i) => {
+          const x = (i % columns + 0.5) * cellWidth - width / 2
+          const y = pixels / 2 - (Math.floor(i / columns) + 1) * cellHeight + label
+          leaf.scale.setScalar(scale)
+          leaf.position.set(x * units, y * units + 2.48 * scale, 0)
+        })
+      }
+      plant = group
+      resize()
+      study.seek(day, 0)
+      display(group)
+    },
+    showPlant(name: PlantName, variant: number, day: number, thirst: number, program?: Program, edited?: Genome) {
       const keepCamera = name === studyName
       const keepFollowing = keepCamera && !!follow
       clearPlant()
@@ -302,7 +348,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       if (!keepCamera) reset()
       resize()
       plant = new T.Group()
-      plant.add(exhibit(name, variant, veins, intensity, study, program))
+      plant.add(exhibit(name, variant, veins, intensity, study, program, edited))
       if (name !== 'Leaf study' && name !== 'Flower study' && name !== 'Velvetmoss') {
         const earth = soil()
         if (lowStudy) earth.scale.x = 1.53

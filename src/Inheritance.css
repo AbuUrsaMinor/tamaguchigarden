@@ -1,0 +1,64 @@
+main.inheritance {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; overflow: auto;
+  padding: max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 42% 0%, #17362c, transparent 66%), #041413;
+}
+.inheritance header, .inheritance .timeline {
+  position: static; transform: none; width: min(94vw, 500px); flex-shrink: 0;
+}
+.inheritance header { justify-content: space-between }
+.inheritance header button { width: auto; font-size: 13px; padding: 0 12px; min-height: 38px; gap: 6px }
+.inheritance header svg { width: 16px }
+.inheritance h1 { font: italic clamp(20px,5.6vw,27px) Georgia,serif; margin: 0 }
+.inheritance .paging { margin: 0; border-radius: 24px; min-width: 190px; justify-content: space-between }
+.inheritance .paging button { min-height: 36px }
+.family-stage {
+  width: min(100%, 500px); position: relative; flex: 1;
+  min-height: 320px; border-radius: 18px; overflow: hidden;
+}
+.family-stage canvas:first-child { opacity: .63 }
+.family-grid {
+  position: absolute; inset: 0;
+  display: grid; grid-template-columns: repeat(2,1fr); grid-template-rows: repeat(3,1fr);
+}
+.family-grid button {
+  position: relative; width: auto; height: auto; align-items: end; border-radius: 16px;
+  border: 1px solid transparent; margin: 1px 5px;
+}
+.family-grid button:focus-visible { outline-offset: -3px }
+.family-grid button span { display: flex; align-items: center; gap: 7px; height: 28px; font-size: 13px }
+.family-grid button:nth-child(-n+2) span { color: var(--gold); font: italic 18px Georgia,serif }
+.family-grid button b {
+  display: grid; place-items: center; font: 13px system-ui,sans-serif;
+  color: var(--gold); width: 21px; height: 21px; border-radius: 50%; border: var(--line);
+}
+.family-grid button[aria-pressed=true] { border-color: #f1d89eaf; background: #e7d58809 }
+.family-grid button[aria-pressed=true] b { color: #17231d; background: var(--gold) }
+.family-grid svg { width: 16px }
+.parent-cross {
+  position: absolute; left: 50%; top: 16%; transform: translate(-50%,-50%);
+  color: var(--gold); font: 26px Georgia,serif; pointer-events: none;
+}
+.family-grid::before {
+  content: ''; position: absolute; top: 33.333%; left: 4%; right: 4%; height: 1px;
+  background: linear-gradient(90deg, transparent, #f1d89e77, transparent);
+}
+.cross-hint { color: #cadad1; font-size: 13px }
+.inheritance .timeline .cross-pair, .inheritance .timeline .secondary { width: auto; padding: 0 14px; font-size: 13px }
+.cross-pair { color: var(--gold) }
+.cross-pair:enabled { color: #17231d; background: var(--gold) }
+.inherited-traits { width: min(86%,390px); font-size: 13px; display: grid; gap: 3px }
+.inherited-traits div { display: flex; justify-content: space-between }
+.inherited-traits span { color: #c1d5ca }
+.inherited-traits strong { font-weight: 500 }
+.inherited-traits p { color: var(--gold); margin-top: 3px }
+@media (max-width: 360px) {
+  .inheritance header button { padding: 0 8px }
+  .inheritance .timeline .cross-pair { padding: 0 10px }
+}
+@media (max-height: 670px) {
+  main.inheritance { gap: 4px; padding-block: 6px }
+  .inheritance .timeline { padding-block: 6px 0 }
+  .family-stage { min-height: 265px }
+}

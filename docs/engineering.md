@@ -19,16 +19,16 @@ npm run preview -- --host 127.0.0.1 --port 4183 --strictPort
 
 Open [the local production preview](http://127.0.0.1:4183/tamaguchigarden/?living) while preview is running. Use a disposable browser profile for migration, clock and cache experiments. Let the service worker activate online before testing an offline reload.
 
-The local laboratory build has 124 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
+The local laboratory build has 129 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
 
 ## Entry points and clocks
 
 | URL at the project base | State and time |
 | --- | --- |
-| No query or `?gallery` | [Plants](lab-studies.png) is the local PWA start. Choose Leaves, Stems, Flowers or a whole plant, or switch to Garden. |
+| No query or `?gallery` | [Plants](stock-gallery.png) opens the 24 stock portraits. Choose a plant or switch to Garden. |
 | `?garden` | [Garden](lab-bloom.png) runs 120 illustrative days. [Planting and timing](../src/botany/gardenStudy.ts) use a zero-based seed displayed as No. 1 onward. Playback uses absolute age independently of the date. |
 | `?edit` | Plant editor. **Grow** samples ages 0–72 in roughly 36 seconds for Moonveil or 24 for Silverfrond. Edits are temporary. |
-| `?gallery=…` | The [catalogue](../src/botany/catalogue.ts) defines the forms and age ranges. The [portraits](../public/plants/) are 240 px WebP captures from the detached viewer using `showPlant(name, 0, profile(name).portrait, 0)` and `thumbnail()`. |
+| `?gallery=…` | The [stock list](../src/botany/stock.ts) links portrait slugs to models, stem variants and flower close-ups. The [catalogue](../src/botany/catalogue.ts) defines the forms and age ranges. The [portraits](../public/plants/) are 240 px WebP captures from the detached viewer using `showPlant` and `thumbnail()`. Stem portraits use the selected stem index at age 1, except Dandelion at 0.64. For the new captures the square camera spans 5.38 units around y = 0.27, or −0.5 for Runner. |
 | `?gallery=moonveil` (local) | [Seedling](../src/botany/seedling.ts) hands off to the main stem at day 4. [Foliage](../src/botany/foliage.ts) sets the quarter turns and curved flower stalk for both still and moving [specimens](../src/botany/specimen.ts). |
 | `?gallery=silverfrond` (local) | [Fern](../src/botany/fern.ts) uses the [tight spiral](../src/botany/unfurl.ts) in all views. The rib keeps its length as the frond unrolls. |
 | `?gallery=daisies` and `?gallery=globe` (local) | [Meadow study](../src/botany/meadowStudy.ts) builds the close-ups and lightweight field versions. [Meadow](../src/botany/meadow.ts) batches the flexible leaves and stalks and instances repeated flower parts across the clearing. |

@@ -158,7 +158,7 @@ export default function App() {
     select(offspring(genome, crypto.getRandomValues(new Uint32Array(1))[0]))
   }
 
-  if (lab) return <Laboratory launch={lab === 'launch'} edit={() => setLab(undefined)}/>
+  if (lab) return <Laboratory launch={lab === 'launch'}/>
   return (
     <main>
       <canvas ref={backdrop} aria-hidden="true" />

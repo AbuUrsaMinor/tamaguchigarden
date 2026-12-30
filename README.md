@@ -10,7 +10,9 @@ The published links below open the earlier build.
 
 ## Plants
 
-The [Plants screen](docs/lab-studies.png) groups **Leaves**, **Stems** and **Flowers** under **Studies**. Choose one of the nine portraits under **Whole plants** to play its growth study. Tap a stage, pause and drag the slider, rotate the plant or zoom in. The arrows move to the previous or next plant. **Plants** returns to the portraits. The four corners hide the controls.
+[Plants](docs/stock-gallery.png) is an alphabetical gallery of 24 stock plants. Tap a portrait to watch it grow. Pause, choose a stage, scrub the timeline, rotate or zoom. The arrows move through the stock. **Plants** returns to the same scroll position.
+
+On nine plants, tap **Flower** to watch the bloom open in close-up. **Whole plant** returns to the age you left. Try **Rose** and **Dandelion**. On Moonveil and Silverfrond, **DNA → Traits** lets you [edit the selected form](docs/stock-traits.png) while watching it grow. Experiments last for the session and the portraits show the original stock.
 
 The gallery, laboratory and garden share the reviewed plant movements. Try these stages in the gallery.
 
@@ -23,7 +25,9 @@ The gallery, laboratory and garden share the reviewed plant movements. Try these
 - **Whispergrass** (`?gallery=whispergrass`) adds blades one at a time. Seed heads follow the curved stalks.
 - **Rosette** (`?gallery=rosette`) unfolds from the centre. Look down at the plant to see where each leaf starts.
 
-Choose **Leaves** above the portraits or open `?gallery=leaf` locally. Use the arrows or tap the leaf name to choose among [fourteen leaf styles](docs/leaf-laboratory.md#local-review), the last two being pear and birch. Pause at **Unfold** or **Mature** to compare them at one age. Try **Silhouette** to see the outline.
+## Development links for individual organs
+
+Open `?gallery=leaf` locally. Use the arrows or tap the leaf name to choose among [fourteen leaf styles](docs/leaf-laboratory.md#local-review), the last two being pear and birch. Pause at **Unfold** or **Mature** to compare them at one age. Try **Silhouette** to see the outline.
 
 - Open `?gallery=leaf&leaf=clover` and choose **Shape → Side veins**. Try **Crescent** to change the pale bands. The [twelve surface studies](docs/leaf-laboratory.md#surface-study) also have controls for mottling and sheen. Try **Fan veins** on ginkgo and **Strands** on grass or succulent. [Compare the last four studies](docs/leaf-laboratory.md#fern-grass-monstera-and-succulent).
 - Start with `?gallery=leaf&leaf=maple`. Compare the veins on maple, holly and ginkgo.
@@ -31,15 +35,15 @@ Choose **Leaves** above the portraits or open `?gallery=leaf` locally. Use the a
 - Open `?gallery=leaf&leaf=grass`. Try **Shape → Fold**. Compare the grass tip with the opening Monstera, then turn the succulent sideways to inspect its thickness.
 - Try **Lilac → Shape → Willow teeth** and rewind. The edge changes while the stalk and fold stay in place. The reset arrow restores the current leaf. Leaving the study clears the edits.
 
-Choose **Moonveil** in the leaf study or **Plant editor → Gallery → Compare Moonveil leaf growth** for the [original comparison](docs/leaf-study.webp). The upper leaf scales up. The lower leaf extends its central vein and opens from the base toward the tip. Pause at **Unfold** and drag the slider to compare them.
+Choose **Moonveil** in the leaf study or open `?gallery=leaf&leaf=moonveil` for the [original comparison](docs/leaf-study.webp). The upper leaf scales up. The lower leaf extends its central vein and opens from the base toward the tip. Pause at **Unfold** and drag the slider to compare them.
 
-Choose **Stems** above the portraits or open `?gallery=stem` locally. Open the stem picker or use its arrows to compare forms at the same age. Swap the leaf on **Soft**, **Woody**, **Twining** and **Shrub** to compare how they branch. **Grass**, **Runner**, **Tulip**, **Rose**, **Fern**, **Delicate**, **Posy**, **Forget-me-not**, **Lilac**, **Clematis** and **Dandelion** use their own foliage.
+Open `?gallery=stem` locally. Open the stem picker or use its arrows to compare forms at the same age. Swap the leaf on **Soft**, **Woody**, **Twining** and **Shrub** to compare how they branch. **Grass**, **Runner**, **Tulip**, **Rose**, **Fern**, **Delicate**, **Posy**, **Forget-me-not**, **Lilac**, **Clematis** and **Dandelion** use their own foliage.
 
 Open **Twining** (`?gallery=stem&stem=twining`) to see [the vine climb a wooden stake](docs/stem-twining.png). Scrub slowly from **Shoot** to **Early** to follow the first tendril. At **Mature** drag sideways to see where the stem passes behind the wood and which tendrils curl in the air.
 
 Try **Grass** at **Halfway** to watch the lower sections lift the older joints. **Runner** shows an established daughter plant by **Late** and a second one at **Mature**. [Compare the first four additions](docs/stem-forms.png).
 
-Choose **Flowers** (`?gallery=flower`) and pause at **Opening**. Tap the arrows or the flower name to compare [Tulip](docs/flower-study.png), [Delicate](docs/delicate-opening.png), [Posy](docs/posy-opening.png), [Forget-me-not](docs/forget-me-not-opening.png), [Daisy](docs/daisy-opening.png), [Rose](docs/rose-opening.png), [Lilac](docs/lilac-opening.png) and [Clematis](docs/clematis-opening.png) at the same stage. Drag down to look inside a flower, drag sideways to turn it and double-click to reset the view.
+Open the flower picker (`?gallery=flower`) and pause at **Opening**. Tap the arrows or the flower name to compare [Tulip](docs/flower-study.png), [Delicate](docs/delicate-opening.png), [Posy](docs/posy-opening.png), [Forget-me-not](docs/forget-me-not-opening.png), [Daisy](docs/daisy-opening.png), [Rose](docs/rose-opening.png), [Lilac](docs/lilac-opening.png) and [Clematis](docs/clematis-opening.png) at the same stage. Drag down to look inside a flower, drag sideways to turn it and double-click to reset the view.
 
 Open **Flowers → Dandelion** (`?gallery=flower&flower=dandelion`) and compare [Bloom, Closed and Seeds](docs/dandelion-flower.png). Scrub slowly from **Closed** to **Seeds** to watch [the white tufts spread](docs/dandelion-seeds.png). **Stems → Dandelion** (`?gallery=stem&stem=dandelion`) shows [the whole plant](docs/dandelion-stem.png). The flower stalk rises from a rosette, nods as the head closes and lifts the seeds higher.
 
@@ -69,12 +73,12 @@ Switch between two Moonveils, three fern forms, four daisy colours and three mos
 
 ## Plant DNA
 
-Open a plant and tap **DNA**. During playback this pauses at its portrait age. Pause first to work at another stage. You can scrub the timeline with the panel open.
+Open one of the original nine plants and tap **DNA**. During playback this pauses at its portrait age. Pause first to work at another stage. You can scrub the timeline with the panel open.
 
 - **Mutate** produces a new generation. Tap **Undo** and mutate again in the same panel to try a sibling.
 - **Fractal +** repeats the current shape at a smaller scale. Try it twice on [Sapling](docs/dna-sapling.png) and compare [one extra fork](docs/dna-forks.png) with [two](docs/dna-forks-twice.png).
 - **Graft** copies instructions from the selected plant, including its current edits. **Pattern** transfers relative density, opening pace and shape. **Shape** carries its outline and any smaller copies. **Edge only** replaces the outer contour rule. **Side branch** puts the donor shape beneath the host shape. Each plant interprets that pattern in its own anatomy.
-- **Reset** returns this species to its founder. **Done** brings back playback. Experiments follow the species across variants and numbered gardens until you reload or leave the laboratory for the separate plant editor. The portrait grid always shows founders.
+- **Reset** clears the growth program edits and the current form’s trait adjustments. **Done** brings back playback. Growth program edits follow the species across variants and numbered gardens. The trait sliders apply to the selected gallery form. The portrait grid always shows founders.
 
 **Try Moonveil.** Tap **Mutate** once. Choose **Silverfrond → Foliage → Graft** to change the leaves while keeping the new blossoms. Compare [the mutation](docs/moonveil-mutation.png) with [the foliage graft](docs/moonveil-foliage.png). Jump to **Stem** to see how the plant grows before the flowers appear. **Reset** and try **Fractal +** twice to grow [seven blooms](docs/moonveil-forks.png).
 
@@ -88,9 +92,9 @@ Choose **Garden** or open `?garden` locally. Watch 120 illustrative days in abou
 - Use the arrows around **No. 1** to change the planting. Pause first to compare two gardens at the same age. Returning to a number reproduces its plants.
 - Visit **Plants** to inspect a species. Return to **Garden** to find the same planting paused on the same day.
 
-## Plant editor
+## Earlier plant editor
 
-Open **Plant editor** under the portraits or use `?edit`. **Plants** returns to the grid.
+Open `?edit` directly to access previously saved specimens and sibling batches. **Plants** returns to the grid.
 
 Tap the specimen name to switch families, **View founders together** or open a plant under **Previously saved** if you have specimens from an earlier version. Drag to rotate, pinch or scroll to zoom, and double-click to reset the camera. Use **Lighting** to change the light and the corner frame button to hide the controls.
 

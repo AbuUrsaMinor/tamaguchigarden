@@ -1,11 +1,6 @@
 .plant-gallery.gallery-panel { width: min(94vw, 89dvh, 760px) }
 .plant-gallery .panel-title button { margin: 0 }
-.plant-gallery .leaf-link {
-  width: 100%; margin: 10px 0 12px; padding: 0 14px;
-  min-height: 42px; border-radius: 14px;
-  font-size: 13px; color: var(--gold); background: #19372c;
-}
-.leaf-link svg:last-child { transform: rotate(-90deg); margin-left: auto }
+.plant-view .timeline .flower-view { width: auto; font-size: 13px; padding: 0 12px; color: var(--gold) }
 .study-title { margin-left: auto; font: italic 21px Georgia, serif }
 .leaf-labels {
   position: absolute; pointer-events: none;
@@ -49,7 +44,6 @@ dialog.plant-view {
 }
 .plant-options .secondary { font-size: 13px }
 @media (max-width: 350px) {
-  .plant-gallery .leaf-link { font-size: 12px; padding: 0 9px; gap: 5px }
 }
 @media (max-width: 390px) {
   .plant-options .secondary, .plant-options .switcher button { padding: 0 7px; font-size: 11px }

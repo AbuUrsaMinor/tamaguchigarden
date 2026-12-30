@@ -8,7 +8,13 @@
 
 ## Where we left off
 
-**Local laboratory.** Plants has 15 leaf choices, 15 stems, nine flowers and nine whole plants. Garden plays a 120-day season with repeatable plantings. The editor can still open older specimens. See the [current controls](../README.md) and [development notes](engineering.md). Open the [local lab](http://127.0.0.1:4183/tamaguchigarden/) with preview running.
+**Customer direction, 30 December.** The gallery is the lab's existing stock and may eventually become a shop. Keep one entry per plant. The customer wanted a quieter interface with the plant, editing and close views together.
+
+**Local gallery.** The [local lab](http://127.0.0.1:4183/tamaguchigarden/) opens with Plants and Garden. The [24 portraits](stock-gallery.png) include the original nine plants and 15 specimens previously available in Stems. The rose is a flowering cane and lilac is one flowering shoot. Tap **Flower** on nine entries for the detailed bloom. **Whole plant** restores the age you left. The original nine have DNA controls. Moonveil and Silverfrond also have [inline trait editing](stock-traits.png) for the current variant. Experiments stay in memory. The older editor and saved specimens are accessible through `?edit`.
+
+**Source and verification.** The pre-inheritance checkpoint [fff1fe9](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/fff1fe9) is on main. The new gallery and the paused leaf inheritance prototype are local. Lint, the app type check, all 129 tests and the build passed. Observation results for 100 gardens matched through day 1,095. In isolated desktop Chromium, checked the gallery at 390 × 844 and 320 × 640, scroll restoration, rose, dandelion and daisy close-ups, Moonveil trait changes and Garden navigation. Real phone testing remains open.
+
+**Development links.** The [stock list](../src/botany/stock.ts) controls which specimens appear. The organ pickers and [leaf inheritance prototype](http://127.0.0.1:4183/tamaguchigarden/?gallery=inheritance) are available through direct links. The prototype was paused during browser review when the customer changed direction. Its visual review is pending.
 
 | Study | Where to start | Reference |
 | --- | --- | --- |
@@ -16,15 +22,11 @@
 | Stems | [Twining](http://127.0.0.1:4183/tamaguchigarden/?gallery=stem&stem=twining) and [Clematis](http://127.0.0.1:4183/tamaguchigarden/?gallery=stem&stem=clematis) | [Vine](stem-twining.png) and [climbing leaf stalk](clematis-stem.png) |
 | Flowers | [Rose](http://127.0.0.1:4183/tamaguchigarden/?gallery=flower&flower=rose) and [Dandelion](http://127.0.0.1:4183/tamaguchigarden/?gallery=flower&flower=dandelion) | [Rose reveal](rose-reveal.png), [bloom and seed head](dandelion-flower.png) and [the whole Dandelion](dandelion-stem.png) |
 
-**Customer feedback, 30 December.** The customer liked Clematis, agreed to finish the series with Dandelion and asked for cleanup before the next study. Earlier feedback, visual comparisons and test results are in the [review archive](study-history.md). The [log](record.md) records work and customer decisions by session.
+Earlier feedback, visual comparisons and test results are in the [review archive](study-history.md). The [log](record.md) records work and customer decisions by session.
 
-**Where to extend the studies.** [The organ study definitions](../src/botany/organStudies.ts) give each stem and flower its builder, stage overrides and display settings. The [catalogue](../src/botany/catalogue.ts) connects them to playback. This checkpoint includes the series and cleanup before inheritance.
+## Suggested follow-up
 
-**Cleanup checks.** Lint, the application type check, all 124 tests and the production build passed. The results matched the previous build for 100 simulated gardens through day 1,095. In isolated desktop Chromium the Plants screen matched at 390 × 844 and 320 × 640, and Dandelion at Seeds matched with WebGL enabled at 390 × 844.
-
-## Suggested next study
-
-Compare two parents and their offspring at matching ages, starting with the leaf outline and how it unfolds. The nine whole plants already have [editable growth programs](speculative-botany.md#growth-programs-in-the-laboratory) with mutation, subdivision and grafting. The customer found the visible changes on Moonveil too subtle, so the existing [foliage graft comparison](study-history.md#moonveil-genetics-review) is a useful starting point. The [project plan](plan.md#current-priorities) keeps the wider roadmap.
+Review the stock selection and the plant detail controls. The customer wants to complete the existing plants and unify their genetics before introducing breeding through the gallery. The earlier inheritance proposal was to compare two parents and their offspring at matching ages, starting with the leaf outline and how it unfolds. The nine whole plants already have [editable growth programs](speculative-botany.md#growth-programs-in-the-laboratory) with mutation, subdivision and grafting. The customer found the visible changes on Moonveil too subtle, so the existing [foliage graft comparison](study-history.md#moonveil-genetics-review) is a useful starting point. The [project plan](plan.md#current-priorities) keeps the wider roadmap.
 
 Physical phone performance and long-term retention still need review. Use the [phone checklist](engineering.md#phone-check).
 

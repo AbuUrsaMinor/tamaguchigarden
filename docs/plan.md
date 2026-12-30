@@ -1,6 +1,6 @@
 # Tamaguchi Garden project plan
 
-Updated 30 December 2026 · In review · Fifteen leaf choices, fifteen stems and nine flowers
+Updated 30 December 2026 · In review · 24 stock portraits
 
 See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
@@ -9,6 +9,8 @@ See the [session handoff](handoff.md) for the latest review and the [engineering
 Our first big test is whether that moment works in one small patch of forest. Compare [the morning before](daylight-bud.png) with [the first bloom](daylight.png). The rock, roots and neighbouring plants stay in place.
 
 ## Current priorities
+
+**Customer direction, 30 December.** Gather existing stock in one quiet lab gallery. Open growth, flower details and available edits on the plant itself. Keep individual experiments behind development links. The stock gallery may become the shop under item 10. [Gallery and rose](stock-gallery.png) · [Trait controls](stock-traits.png)
 
 The customer set this order on 27 December 2026. Items 1 and 2 are in the local build. Item 3 is underway. The earlier milestones below record development history.
 
