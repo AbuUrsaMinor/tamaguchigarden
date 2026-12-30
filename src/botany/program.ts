@@ -10,15 +10,18 @@ type Foliage = {
   leaves: number, rise: number, turn: number, cut: number, span: number, width: number
 }
 type Repeat = {
-  op: 'repeat', foliage: Foliage, blooms: number, hue: number,
+  op: 'repeat', foliage: Foliage, blooms: number, hue: number, ivory?: boolean,
   density: number, opening: number, shape: Blade
 }
+export type Axis = { op: 'grow', spread: number, lift: number, repeat: Repeat }
 export type Program = {
   version: 2
   species: Species
   generation: number
   seed: number
-  axis: { op: 'grow', spread: number, lift: number, repeat: Repeat }
+  axis: Axis
+  // Only a two-parent cross has a recorded pair of inherited instructions.
+  alleles?: [Axis, Axis]
 }
 export type Programs = Partial<Record<Species, Program>>
 export type Slot = 'repeat' | 'shape' | 'edge' | 'branch' | 'foliage'
@@ -265,6 +268,7 @@ export function express(species: Species, program?: Program, nativeCount = recip
   // the original portraits and historical variants are exactly reproducible.
   const unchanged = !shape.child && shape.edge.lobes === original.edge.lobes && shape.edge.bite === original.edge.bite
   return {
+    ivory: repeat.ivory === true,
     hue: (repeat.hue - base.repeat.hue)/360,
     foliage: {
       length: (repeat.foliage.span - base.repeat.foliage.span)/200,

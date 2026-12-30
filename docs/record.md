@@ -234,3 +234,13 @@
 **Review.** Confirmed the local preview is reachable and reran the focused checks. Mutation and grafting cover all 24 gallery entries. The separate leaf experiment supports successive crosses and a hidden smooth margin reappearing in grandchildren. The living garden has same-family inheritance for Moonveil and Silverfrond. The gallery has no two-parent breeding control for whole plants yet.
 
 **Suggestion.** Start with two Rose variants and four offspring. Compare inherited traits and growth, then cross two siblings to check whether hidden traits return. This is a proposal for discussion.
+
+## 30 December 2026 · First whole-plant Rose families
+
+**Customer direction.** The customer agreed to cross two Rose variants, inspect four siblings and choose two for another generation. They asked to continue during verification. The results are still awaiting their review.
+
+**Decisions.** I made local checkpoint `1be3293` for the shared genetics work. I put Breed inside Rose DNA and kept the stock list fixed. I chose three pollen parents and a simplified recessive ivory trait to make inheritance visible. A cross keeps paired instructions inside the same version 2 program. The seed makes a family reproducible. **Use rose** brings an offspring back to the lab with both copies. The experiment is temporary and restricted to roses.
+
+**Review.** [The two generations](rose-cross.webp) show four coloured carriers and an ivory grandchild from the first two siblings. [Its whole plant and flower](rose-child.webp) use the same inherited program. I softened the ivory highlights and replaced raw shape numbers in the inspector with the inheritance result. I would compare growth before bloom as well as petal colour before extending this experiment.
+
+**Verification.** All 136 tests passed, including four focused breeding tests. Lint, the app type check and production build passed. Observations of 100 gardens through day 1,095 matched the previous run. In isolated desktop Chromium at 390 × 844 and 320 × 640 I checked the gallery entry, the three donor options, crossing, undo, inspection, growth, adoption and restoring the prior lab rose. Physical phone testing is pending. No push or deployment.

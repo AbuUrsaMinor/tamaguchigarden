@@ -87,6 +87,17 @@ Open any plant or flower close-up and tap **DNA**. During playback this pauses a
 
 Moonveil shows the number of main stem leaves, blooms and petals per ring. The other studies show organ count and relative breadth × reach. Depth counts nested shapes. See [the comparison and growth rules](docs/speculative-botany.md#growth-programs-in-the-laboratory).
 
+## Breed roses
+
+Choose **Rose → DNA → Breed** or open `?gallery=breeding` locally. The top row pairs the current lab rose with Ivory, Apricot or Plum. Change the pollen parent with the dropdown. The four flowers below are their offspring. Play or scrub the timeline to compare how they open at the same age.
+
+1. With the original pink rose and Ivory, select **1** and **2**. Both carry a hidden copy of ivory.
+2. Tap **Cross 1 × 2**. In [the next generation](docs/rose-cross.webp), rose 4 has inherited ivory from both parents. The arrow beside Cross returns to the previous generation.
+3. Select **4 → Inspect → Whole plant**. Watch [the cane grow and the buds open](docs/rose-child.webp). The arrows move between the six roses. **Compare** returns to the family.
+4. **Use rose** makes that offspring your lab rose. You can edit, mutate or breed it again. **DNA → Undo** brings back the previous specimen.
+
+This is a simplified inheritance experiment within Rose. Each pair produces a repeatable family. Changing the lab rose starts a new family the next time you open Breed. Crosses stay in this tab and leave the gallery portraits and living garden unchanged.
+
 ## Garden
 
 Choose **Garden** or open `?garden` locally. Watch 120 illustrative days in about two minutes. The [mossy clearing](docs/lab-soil.png) fills with shoots, the [first Moonveil flowers](docs/lab-bloom.png), and a later plant opens under the [blossoming tree](docs/lab-blossom.png). This is a staged growth study with its own clock.

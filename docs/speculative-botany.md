@@ -42,6 +42,14 @@ The laboratory reads one program per species. To add a species, define its repea
 
 The persistent garden and separate editor still use the version 1 genomes. Open questions include which plants can pollinate each other, which combinations are fertile and how the environment should select among their offspring.
 
+## Two-parent crosses in Rose
+
+[Compare the first two generations](rose-cross.webp). The first parent is the current lab rose. The other parent comes from three hand-tuned Rose programs. This is a simplified model for the game. It makes no prediction about how particular real roses breed.
+
+Each parent contributes one copy of each instruction. Stock parents start with paired values on either side of the visible value. A descendant keeps the two actual copies it received. Their average sets dimensions, density and opening pace. Hue follows the shorter arc around the colour wheel. The more deeply cut petal edge supplies the rim and its nested shape together. A direct edit to a trait replaces its inherited value for the next cross. Unchanged traits still draw from the paired copies.
+
+Ivory is recessive in this model. One copy leaves the flower coloured, while two copies mask its pigment. The original pink rose and Ivory give four coloured carriers. Cross the first two and inspect [the fourth grandchild](rose-child.webp). **Use rose** returns its expressed program and both copies to the lab. Session experiments do not change the stored world.
+
 ## What survives a generation
 
 Keep three records separate.

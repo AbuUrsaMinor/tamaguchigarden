@@ -19,7 +19,7 @@ npm run preview -- --host 127.0.0.1 --port 4183 --strictPort
 
 Open [the local production preview](http://127.0.0.1:4183/tamaguchigarden/?living) while preview is running. Use a disposable browser profile for migration, clock and cache experiments. Let the service worker activate online before testing an offline reload.
 
-The local laboratory build has 132 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
+The local laboratory build has 136 passing tests. The observation script runs 100 repeatable gardens for up to 1,095 days. Compare [these statistics](unattended.md) after changing the simulation. Reference screenshots use world seed `873312`. In a model test use `advance(startWorld(873312), day - 1)` for a numbered day. New browser gardens choose their own seed.
 
 ## Entry points and clocks
 
@@ -32,6 +32,7 @@ The local laboratory build has 132 passing tests. The observation script runs 10
 | `?gallery=moonveil` (local) | [Seedling](../src/botany/seedling.ts) hands off to the main stem at day 4. [Foliage](../src/botany/foliage.ts) sets the quarter turns and curved flower stalk for both still and moving [specimens](../src/botany/specimen.ts). |
 | `?gallery=silverfrond` (local) | [Fern](../src/botany/fern.ts) uses the [tight spiral](../src/botany/unfurl.ts) in all views. The rib keeps its length as the frond unrolls. |
 | `?gallery=daisies` and `?gallery=globe` (local) | [Meadow study](../src/botany/meadowStudy.ts) builds the close-ups and lightweight field versions. [Meadow](../src/botany/meadow.ts) batches the flexible leaves and stalks and instances repeated flower parts across the clearing. |
+| `?gallery=breeding` | [Rose families](../src/RoseBreeding.tsx) use the current lab rose and three possible pollen parents. [Crossing](../src/botany/roseInheritance.ts) produces four version 2 programs with paired axes. [Regression tests](../tests/roseInheritance.test.mjs) cover transmission, editing, pigment and rewinding. |
 | `?gallery=sapling` and `?gallery=rosette` | [Sapling](../src/botany/sapling.ts) and [meadow](../src/botany/meadow.ts) share [unfolding poses](../src/botany/unfoldLeaf.ts) through instanced morph targets. Check the texture weights as well as the instance matrices on rewind. |
 | `?gallery=dewcap`, `?gallery=whispergrass` and `?gallery=velvetmoss` | [Undergrowth](../src/botany/undergrowth.ts) handles bell opening and grass development. [Forest floor](../src/botany/forestFloor.ts) prepares a growth function for the main rock after selecting a moss habit. |
 | `?gallery=leaf` (local) | Choose among fourteen recipes and the Moonveil comparison. Append `&leaf=maple` for a starting form. See [Organ studies](#organ-studies). |

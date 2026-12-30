@@ -2,7 +2,8 @@ import type { LeafRecipe } from '../botany/leafRecipe'
 import { bladeStudy } from '../botany/bladeStudy'
 import { inheritedBlade, leafAge, type LeafIndividual } from '../botany/leafInheritance'
 import * as T from 'three'
-import type { Program, Programs } from '../botany/program'
+import { roseFlower } from '../botany/rose'
+import { express, type Program, type Programs } from '../botany/program'
 import { randomSequence, moonveil, silverfrond, type Genome } from '../botany/genome'
 import { exhibit, isStudy, type PlantName } from '../botany/catalogue'
 import { flowerForm, stemForm } from '../botany/organStudies'
@@ -289,6 +290,36 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   return {
     reset,
     pause(value: boolean) { paused = value },
+    showRoseFamily(members: readonly Program[], day: number) {
+      clearPlant()
+      reset()
+      comparison = 'Flower study'
+      const group = new T.Group()
+      const blooms = members.map(program => {
+        // Use the lighter cane mesh for the grid. The inspector uses the
+        // regular flower and whole-plant exhibits, including their cameras.
+        const { head, seek } = roseFlower('cane', express('Rose', program))
+        head.rotation.set(0.84, 0.16, 0)
+        group.add(head)
+        return seek
+      })
+      study = { seek: age => blooms.forEach(open => open(age)) }
+      familyLayout = (width, pixels) => {
+        const units = height/pixels
+        const row = pixels/3
+        const label = 32
+        const scale = Math.min(width/4.15, (row-label)/1.8)*units
+        group.children.forEach((head, i) => {
+          const y = pixels/2 - (Math.floor(i/2)+0.5)*row + label/2
+          head.scale.setScalar(scale)
+          head.position.set((i%2 - 0.5)*width/2*units, y*units - 0.1*scale, 0)
+        })
+      }
+      plant = group
+      resize()
+      study.seek(day, 0)
+      display(group)
+    },
     showLeafFamily(members: readonly LeafIndividual[], day: number) {
       clearPlant()
       comparison = 'Leaf study'
@@ -327,7 +358,8 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       study.seek(day, 0)
       display(group)
     },
-    showPlant(name: PlantName, variant: number, day: number, thirst: number, program?: Program, edited?: Genome, parentVariant?: number) {
+    showPlant(name: PlantName, variant: number, day: number, thirst: number, program?: Program,
+      { edited, parentVariant, inset }: { edited?: Genome, parentVariant?: number, inset?: boolean } = {}) {
       const keepCamera = name === studyName
       const keepFollowing = keepCamera && !!follow
       clearPlant()
@@ -345,6 +377,10 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       }
       lowStudy = name === 'Stem study' && (stemForm(variant)?.wideBase ?? false)
       isFern = name === 'Silverfrond'
+      if (inset) familyLayout = () => {
+        // The family inspector places its controls outside the canvas.
+        height = form ? Math.max(4.4/aspect, 4.25) : Math.max(4.45/aspect, 4.82)
+      }
       if (!keepCamera) reset()
       resize()
       plant = new T.Group()

@@ -107,7 +107,7 @@ export function Player({ selected, change, back, garden, lab }: {
   useLayoutEffect(() => {
     // The paired Moonveil comparison is laid out for a front view.
     if (name === 'Leaf study' && variant === leafReference) view.current?.reset()
-    view.current?.showPlant(name, variant, age.current[0], age.current[1], program, edited, choice)
+    view.current?.showPlant(name, variant, age.current[0], age.current[1], program, { edited, parentVariant: choice })
   }, [name, variant, view, program, edited, choice])
   useLayoutEffect(() => {
     if (leaf) view.current?.shapeLeaf(leaf, silhouette, age.current[0])

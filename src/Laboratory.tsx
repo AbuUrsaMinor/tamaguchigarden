@@ -4,16 +4,18 @@ import { useStudyViewer } from './useStudyViewer'
 import { Modes, PlantGrid, Player } from './PlantGallery'
 import Growth from './Growth'
 import Inheritance from './Inheritance'
+import RoseBreeding, { type RoseTrial } from './RoseBreeding'
 import Icon from './Icon'
 import type { Genome } from './botany/genome'
 import type { Experiments } from './Dna'
 import type { Program, Programs, Species } from './botany/program'
 import './Laboratory.css'
 
-function initialStudy(): Selection | 'Garden' | 'Inheritance' | undefined {
+function initialStudy(): Selection | 'Garden' | 'Inheritance' | 'Breeding' | undefined {
   const params = new URLSearchParams(location.search)
   if (params.has('garden')) return 'Garden'
   const name = params.get('gallery')
+  if (name === 'breeding') return 'Breeding'
   if (name === 'inheritance') return 'Inheritance'
   if (name === 'leaf') return 'Leaf study'
   if (name === 'stem') return 'Stem study'
@@ -32,7 +34,9 @@ export default function Laboratory({ launch }: { launch: boolean }) {
   const [history, setHistory] = useState<Partial<Record<Species, Program[]>>>({})
   const [traits, setTraits] = useState<Record<string, Genome | undefined>>({})
   const programs = Object.fromEntries(Object.entries(history).map(([key, line]) => [key, line[line.length-1]]))
+  const [trial, setTrial] = useState<RoseTrial>()
   const lab: Experiments = {
+    breed: () => setStudy('Breeding'),
     plants: programs,
     traits,
     edit(key, genome) {
@@ -63,6 +67,11 @@ export default function Laboratory({ launch }: { launch: boolean }) {
     return () => window.removeEventListener('keydown', back)
   }, [])
   if (study === 'Garden') return <GardenPlayer programs={programs} seed={seed} change={setSeed} plants={plants} lastDay={gardenDay}/>
+  if (study === 'Breeding') {
+    const back = () => setStudy(stock.find(item => item.species === 'Rose'))
+    return <RoseBreeding parent={programs.Rose} trial={trial} change={setTrial} back={back}
+      onUseRose={rose => { lab.update('Rose', rose); back() }}/>
+  }
   if (study === 'Inheritance') return <Inheritance back={plants}/>
   if (study) return <main className="plant-view">
     <Player selected={study} change={setStudy} back={plants} garden={garden} lab={lab}/>

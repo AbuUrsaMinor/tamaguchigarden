@@ -6,6 +6,7 @@ import { depth, duplicate, express, founder, graft, maxDepth, moonveilPlan, muta
   type Program, type Programs, type Slot, type Species } from './botany/program'
 
 export type Experiments = {
+  breed: () => void
   plants: Programs
   traits: Record<string, Genome | undefined>
   edit: (key: string, genome?: Genome) => void
@@ -92,6 +93,7 @@ export default function Dna({ name, variant, lab, done }: { name: Species, varia
       <button className="primary" onClick={() => lab.update(name, mutate(plant, sibling.current++))}>Mutate</button>
       <button className="glass" disabled={levels >= maxDepth}
         onClick={() => lab.update(name, duplicate(plant))}>Fractal +</button>
+      {name === 'Rose' && <button className="glass breed-button" onClick={lab.breed}>Breed</button>}
     </div>
     <div>
       <select aria-label="Graft from" value={source} onChange={e => {

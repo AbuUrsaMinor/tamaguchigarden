@@ -147,7 +147,7 @@ function calyx(head: T.Group, onCane: boolean) {
   return Array.from({ length: rose.sepals }, (_, i) => sepal(head, leaf, i, onCane))
 }
 
-// Keep all 32 petals at plant scale, with a coarser mesh and a short socket
+// Keep every petal at plant scale, with a coarser mesh and a short socket
 // where the curved flower stalk enters the green cup.
 export function roseFlower(view: 'study' | 'cane' = 'study', form = express('Rose')) {
   const onCane = view === 'cane'
@@ -155,7 +155,14 @@ export function roseFlower(view: 'study' | 'cane' = 'study', form = express('Ros
   const sepals = calyx(head, onCane)
   const silk = new T.MeshStandardMaterial({ emissive: 0x783c50, roughness: 0.87, side: T.DoubleSide, vertexColors: true })
   const heart = new T.Color(rose.heart), cheek = new T.Color(rose.cheek), rim = new T.Color(rose.rim)
-  if (form.hue) for (const colour of [heart, cheek, rim, silk.emissive]) colour.offsetHSL(form.hue, 0, 0)
+  if (form.ivory) {
+    heart.setHex(0xc49456)
+    cheek.setHex(0xe0cfae)
+    rim.setHex(0xfaf5eb)
+    silk.emissive.setHex(0x362b1a)
+  } else if (form.hue) {
+    for (const colour of [heart, cheek, rim, silk.emissive]) colour.offsetHSL(form.hue, 0, 0)
+  }
   const centre = new T.Mesh(new T.SphereGeometry(1, 16, 10),
     new T.MeshStandardMaterial({ color: heart, roughness: 0.95 }))
   centre.scale.set(0.103, 0.081, 0.103)

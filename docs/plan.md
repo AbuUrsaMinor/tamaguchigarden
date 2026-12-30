@@ -1,6 +1,6 @@
 # Tamaguchi Garden project plan
 
-Updated 30 December 2026 · In review · Shared genetics for 24 stock plants
+Updated 30 December 2026 · In review · Two generations of roses
 
 See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
@@ -10,7 +10,9 @@ Our first big test is whether that moment works in one small patch of forest. Co
 
 ## Current priorities
 
-**Current request, 30 December.** The customer likes the roster, including Rose. Keep it fixed while checking that all 24 use the same genetic algorithm and have comparable structure and detail. The [Rose comparison](stock-dna.webp) and [Forget-me-not controls](stock-petals.png) show the local update. Review visual consistency before resuming the inheritance experiment.
+**Current experiment, 30 December.** The customer approved a first whole-plant cross within Rose. The local lab now compares two parents and four offspring, crosses chosen siblings and shows which roses carry ivory. [Compare generations](rose-cross.webp) · [Inspect the whole rose](rose-child.webp). Review how clearly the offspring differ in foliage, timing and flower shape before deciding whether to extend breeding to another family.
+
+**Stock direction, 30 December.** The customer likes the roster, including Rose. Keep it fixed while checking that all 24 use the same genetic algorithm and have comparable structure and detail. The [Rose comparison](stock-dna.webp) and [Forget-me-not controls](stock-petals.png) show the local update.
 
 **Gallery direction, 30 December.** Gather existing stock in one quiet lab gallery. Open growth, flower details and available edits on the plant itself. Keep individual experiments behind development links. The stock gallery may become the shop under item 10. [Gallery and rose](stock-gallery.png) · [Trait controls](stock-traits.png)
 
