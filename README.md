@@ -2,8 +2,6 @@
 
 The laboratory opens with two choices. **Plants** lets you study one specimen. **Garden** shows how plants grow together. Experiments stay in memory and leave your living garden untouched.
 
-The published links below open the earlier build.
-
 [Open the living garden](https://abuursaminor.github.io/tamaguchigarden/?living) · [Visit the laboratory](https://abuursaminor.github.io/tamaguchigarden/)
 
 **Continuing development?** Start with the [session handoff](docs/handoff.md) for the latest decisions, visual references and open questions. See the [project plan](docs/plan.md) for milestones and the [engineering guide](docs/engineering.md) for testing, storage and publishing.
@@ -105,7 +103,7 @@ Each species keeps its own family history in this tab. The same parents give the
 
 ## Garden
 
-Choose **Garden** or open `?garden` locally. One continuous border spans about three phone screens. Tap **Bloom** and [compare the fern bank, Moonveil and meadow](docs/garden-morning.webp). At **Blossom**, look for the flowering sapling on the right. All three views share one reversible 120-day season, about two minutes at normal speed.
+Choose **Garden** or open the [published garden study](https://abuursaminor.github.io/tamaguchigarden/?garden). One continuous border spans about three phone screens. Tap **Bloom** and [compare the fern bank, Moonveil and meadow](docs/garden-morning.webp). At **Blossom**, look for the flowering sapling on the right. All three views share one reversible 120-day season, about two minutes at normal speed.
 
 At **Bloom**, look above the white daisies for sunlight crossing the mist. [Compare the clear view, mist and filtered sunlight](docs/garden-mist.webp) from left to right. Tilt down towards the fern to see [how the moss and leaf shadows have changed](docs/garden-contacts.webp). The [three views of Moonveil](docs/garden-light.webp) show the previous light, the new cast shadows and the final version with ambient occlusion, from left to right.
 
@@ -113,6 +111,7 @@ At **Bloom**, look above the white daisies for sunlight crossing the mist. [Comp
 - [Drag down to look into the planting, or up for a lower view](docs/garden-angles.webp). Each drag follows the direction you start in. Pinch or use the mouse wheel to zoom. Move two fingers together to reposition a close view.
 - With the garden canvas focused, use the left and right arrow keys to travel and the up and down arrows to tilt. **Home** or a double-click resets the camera.
 - Pause or drag the slider to inspect any age. Tap **Soil**, **Shoots**, **Bloom**, **Seeds** or **Blossom** to jump. Rewind returns to day zero. Tap **1×** to cycle through 2×, 4× and ½×.
+- Tap the light button to cycle through Morning, Golden hour and Blue hour at the same age.
 - Use the arrows around **No. 1** to change the planting. Pause first to compare two gardens at the same age. Returning to a number reproduces its plants.
 - Visit **Plants** to inspect a species. Return to **Garden** to find the same planting paused on the same day, with your position, tilt and zoom preserved.
 

@@ -316,3 +316,9 @@ The customer liked the first lighting pass and asked for the handoff before cont
 ## 1 January 2027 · Session restart
 
 The customer asked whether I found the handoff. I checked it against Git and confirmed that the local work is still present at checkpoint `354d510` with uncommitted changes. The [morning light comparison](garden-mist.webp) is still awaiting review. No new visual decision.
+
+## 1 January 2027 · GitHub Pages release
+
+The customer asked to push the current work and publish it. I released the existing lab changes together, including the 24-plant gallery and breeding, the wider numbered garden, and the three light presets. I confirmed that the previous Pages build was `4a1d3a7`, which served source commit `fff1fe9`.
+
+Pushed source commit `3c7cf28` to `main` and published Pages commit `4072ad7`. Lint, the app type check, all 147 tests and the production build passed. Observations across 100 gardens matched the recorded run through day 1,095. GitHub Pages reported a successful build, and the public HTML referenced the new bundle. In an isolated desktop Chromium profile at 390 × 844, a fresh living garden reopened offline with identical field notes and the same IndexedDB record. The same viewport showed all 24 stock entries and the six Tulip breeding entries. In a separate profile with continuous drawing paused, I selected Bloom and cycled through the three garden light presets. Phone performance and the customer's atmosphere review remain open.
