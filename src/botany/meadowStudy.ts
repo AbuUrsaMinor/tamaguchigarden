@@ -234,7 +234,7 @@ function umbel(head: T.Group, distant: boolean, form: Expression) {
     return {
       polar, lag: polar * 0.35 + 0.22 * (1 + sin(i * 7)),
       length: form.size(i) * form.length * (0.54 + 0.035 * sin(13 * i)), tip: new V(),
-      pigment: new T.Color(0x962d9e).lerp(new T.Color(0xf19bd8), 0.42 + 0.33 * sin(i * 12)),
+      pigment: new T.Color(0x962d9e).lerp(new T.Color(0xf19bd8), 0.42 + 0.33 * sin(i * 12)).offsetHSL(form.hue, 0, 0),
     }
   })
   return (day: number, bud: number, dry: number) => {

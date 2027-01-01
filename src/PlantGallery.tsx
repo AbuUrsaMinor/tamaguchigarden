@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { isStudy, profile } from './botany/catalogue'
-import { stock, type Selection, type StockPlant } from './botany/stock'
+import { stock, type Selection, type StockPlant, type StockView } from './botany/stock'
 import { stemForm } from './botany/organStudies'
 import { stemLeaves, type StemLeaf } from './botany/stemRecipe'
 import type { Genome } from './botany/genome'
@@ -73,7 +73,8 @@ export function PlantGrid({ choose }: { choose: (plant: StockPlant) => void }) {
   </div>
 }
 
-export function Player({ selected, change, back, garden, lab }: {
+export function Player({ selected, change, back, garden, lab, resume }: {
+  resume?: StockView
   selected: Selection, change: (plant: StockPlant) => void, back: () => void, garden?: () => void, lab?: Experiments
 }) {
   const { canvas, backdrop, view, unavailable } = useStudyViewer()
@@ -87,13 +88,13 @@ export function Player({ selected, change, back, garden, lab }: {
   const { variants } = profile(name)
   const kind = isStem ? 'Stem' : isLeaf ? 'Leaf' : 'Flower'
   const [choice, setVariant] = useState(() => {
-    if (plant) return 0
+    if (plant) return resume?.choice ?? 0
     if (name === 'Flower study') return requested('flower', variants)
     if (isStem) return requested('stem', variants)
     return requested('leaf', variants)
   })
   const variant = (closeup ? plant?.flower : plant?.stem) ?? choice
-  const [stemLeaf, setStemLeaf] = useState<StemLeaf>(() => stemLeaves[plant ? 0 : requested('leaf', stemLeaves)])
+  const [stemLeaf, setStemLeaf] = useState<StemLeaf>(() => resume?.stemLeaf ?? stemLeaves[plant ? 0 : requested('leaf', stemLeaves)])
   const [edits, setEdits] = useState<Record<string, LeafRecipe>>({})
   const [silhouette, setSilhouette] = useState(false)
   const species = leafNames[variant]
@@ -173,7 +174,7 @@ export function Player({ selected, change, back, garden, lab }: {
       </select>}
     </div>}
     {unavailable ? <p className="error">This study needs WebGL 2. Try enabling hardware acceleration.</p> :
-      <Growth key={plant ? plant.slug + closeup : name} family={name} species={plant?.species} hidden={hidden} variant={variant} lab={lab}
+      <Growth key={plant ? plant.slug + closeup : name} family={name} selection={plant && { item: plant, choice, stemLeaf }} hidden={hidden} variant={variant} lab={lab}
         initialDay={closeup ? undefined : wholeDay} close={plant ? undefined : back} seek={seek}
         comparison={plant && {
           caption: isStudy(name) ? plant.label + (closeup ? ' · Flower' : '') : undefined,

@@ -1,6 +1,6 @@
 # Tamaguchi Garden project plan
 
-Updated 30 December 2026 · In review · Two generations of roses
+Updated 31 December 2026 · In review · Morning light
 
 See the [session handoff](handoff.md) for the latest review and the [engineering guide](engineering.md) for the published build, tests and saves.
 
@@ -10,7 +10,13 @@ Our first big test is whether that moment works in one small patch of forest. Co
 
 ## Current priorities
 
-**Current experiment, 30 December.** The customer approved a first whole-plant cross within Rose. The local lab now compares two parents and four offspring, crosses chosen siblings and shows which roses carry ivory. [Compare generations](rose-cross.webp) · [Inspect the whole rose](rose-child.webp). Review how clearly the offspring differ in foliage, timing and flower shape before deciding whether to extend breeding to another family.
+**Atmosphere review, 31 December.** The customer liked the first lighting pass and asked to continue after the handoff. Compare [clear air, mist alone, then mist with shafts of sunlight](garden-mist.webp). The third is in the local build. The [full border](garden-morning.webp) shows how the light changes along the bed. The canopy is fixed. Check the effect at phone size and test physical phone performance before considering more leaf transmission or moving patches of light.
+
+**First lighting pass, 31 December.** Compare [the original view, cast shadows and added ambient occlusion](garden-light.webp) from left to right. [Fern and moss detail](garden-contacts.webp) shows the change up close.
+
+**Garden direction, 31 December.** The customer paused further cross-breeding and approved bringing item 8 forward. The local lab now has a [continuous mixed border](garden-border.webp) with a shared season. Horizontal swipes pan with a slight turn and [vertical drags tilt the view](garden-angles.webp). Review movement, scale and the amount of open ground. A supported climber and rose are candidates for the next planting pass.
+
+**Previous experiment, 31 December.** The customer asked to extend Rose breeding to every other plant. All 24 stock entries now support two-parent crosses within a species. [Compare flower and frond families](stock-families.webp) or [follow ivory through two generations](rose-cross.webp). Review the differences between siblings during growth. Cross-species hybrids and automatic pollination remain open.
 
 **Stock direction, 30 December.** The customer likes the roster, including Rose. Keep it fixed while checking that all 24 use the same genetic algorithm and have comparable structure and detail. The [Rose comparison](stock-dna.webp) and [Forget-me-not controls](stock-petals.png) show the local update.
 
@@ -25,7 +31,7 @@ The customer set this order on 27 December 2026. Items 1 and 2 are in the local 
 5. **Improve rendering in groups.** Focus on the shadows that plants cast on one another.
 6. **Design biomes.** Keep woodland, pond, sunny, dry and volcanic settings in mind for later.
 7. **Bring in small animals.** Include insects, worms, beetles and fireflies.
-8. **Widen the garden.** Scroll left and right to discover more of the same planting.
+8. **Widen the garden.** The numbered lab gardens now scroll horizontally. Review the [first border](garden-border.webp) on a phone.
 9. **Support multiple gardens.** Create separate gardens in different biomes.
 10. **Add a seed bank and shop.** Find seeds and choose what to plant.
 11. **Collect and share seeds.** Harvest seeds from a garden and send a seed to a friend.

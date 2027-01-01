@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { express, type Expression, type Program } from './program.ts'
 import { createNoise3D } from 'simplex-noise'
+import { boulders, onStone } from './border.ts'
 import { randomSequence } from './genome.ts'
 
 const noise = createNoise3D(randomSequence(1901))
@@ -25,9 +26,11 @@ const bark = new T.Color(0x604735), shade = new T.Color(0x122417), sun = new T.C
 const grain = (p: T.Vector3, f: number) => noise(p.x * f, p.y * f, p.z * f)
 
 // Use object coordinates to keep grain locked to uneven surfaces on inspection.
-function substrate(wood: boolean) {
+function substrate(wood: boolean, farBank = false) {
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  mat.customProgramCacheKey = () => wood ? 'bark' : 'mineral'
+  mat.customProgramCacheKey = () => wood ? 'bark' : farBank ? 'bank' : 'mineral'
+  // From above, blend the rear lip of the soil into the distant meadow.
+  if (farBank) mat.transparent = mat.forceSinglePass = true
   mat.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 location3; varying vec2 grainUV;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nlocation3=position;grainUV=uv;')
@@ -61,6 +64,7 @@ function substrate(wood: boolean) {
         ` : `
           v*=.48+.85*grain(uv0*33.+coarse*2.);
         `}
+        ${farBank ? 'diffuseColor.a *= smoothstep(-3.2, -2.05, location3.z + .16*(coarse-.5));' : ''}
         diffuseColor.rgb *= max(.04,v*v);
         diffuseColor.rgb += flecks*vec3(.027,.024,.016)*smoothstep(.0,.08,diffuseColor.g);
       `)
@@ -153,12 +157,16 @@ function shoots(form: Expression, close: boolean) {
 
 // Spread out from several pockets in the rock. The green film reaches a
 // spot before the upright tufts, whose feet stay on the same stone.
-function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.InstancedMesh, count: number, form: Expression) {
+function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.InstancedMesh,
+  first: number, count: number, form: Expression, centre: T.Vector3) {
   const { position, color } = rock.attributes
   const covered = color.clone()
-  const mature = carpet.instanceMatrix.array.slice(0, count*16)
+  const mature = carpet.instanceMatrix.array.slice(first*16, (first+count)*16)
   const matrix = new T.Matrix4(), scale = new V(), point = new V()
   function arrival(x: number, y: number, z: number) {
+    x -= centre.x
+    y -= centre.y
+    z -= centre.z
     const distance = Math.min(Math.hypot(x+0.93, y+0.64, z-1.08),
       Math.hypot(x+0.32, y+0.49, z-0.76), Math.hypot(x-0.21, y+0.83, z-1.24))
     return Math.min(0.73, distance*1.18 + grain(point.set(x,y,z), 7)*0.14 - 0.14)
@@ -179,7 +187,7 @@ function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.I
       const t = form.open(smoothstep(age, start, start+0.15))
       matrix.fromArray(mature, i*16)
       const width = t * (1.45-0.45*t)
-      carpet.setMatrixAt(i, matrix.scale(scale.set(width, t, width)))
+      carpet.setMatrixAt(first+i, matrix.scale(scale.set(width, t, width)))
     })
     carpet.instanceMatrix.needsUpdate = color.needsUpdate = true
     carpet.boundingSphere = null
@@ -188,18 +196,20 @@ function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.I
 
 // Moss follows the displaced stone, wood and soil. Keep the samples and
 // their neighbours fixed when comparing different habits in the laboratory.
-export function forestFloor(rockOnly = false, program?: Program) {
+export function forestFloor(rockOnly = false, program?: Program, border = false) {
   const group = new T.Group()
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const wood = substrate(true), mineral = substrate(false)
   const patches: ((form: MossForm) => void)[] = []
   const moss = express('Velvetmoss', program)
-  const carpet = new T.InstancedMesh(shoots(moss, rockOnly), material, 7800)
+  const carpet = new T.InstancedMesh(shoots(moss, rockOnly), material, border ? 14000 : 7800)
   carpet.name = 'Velvetmoss'
   const tuft = new T.Object3D()
   let used = 0
-  let prepareGrowth: () => (age: number) => void
-  function patch(geo: T.BufferGeometry, kind: 'soil' | 'rock' | 'root', density: number) {
+  const prepareGrowth: (() => (age: number) => void)[] = []
+  // Beyond the clearing the light falls off with depth, not screen position.
+  const distanceFromLight = (p: T.Vector3) => Math.hypot(border ? 0 : p.x * 0.72, p.z - 0.66)
+  function patch(geo: T.BufferGeometry, kind: 'soil' | 'rock' | 'root', density: number, growthOrigin?: T.Vector3) {
     const { position } = geo.attributes
     geo.computeVertexNormals()
     const normals = geo.attributes.normal.clone()
@@ -221,7 +231,7 @@ export function forestFloor(rockOnly = false, program?: Program) {
         const seam = abs(sin(10 * p.y + p.x * 3 + grain(p, 2.8) * 1.3))
         c.multiplyScalar(0.57 + 0.43 * smoothstep(seam, 0, 0.17))
       }
-      const distance = Math.hypot(p.x * 0.72, p.z - 0.66)
+      const distance = distanceFromLight(p)
       const falloff = (1 - 0.95 * smoothstep(distance, 1.47, 3.64)) * (1 - 0.89 * smoothstep(p.y, 0, 3))
       c.multiplyScalar(max(0.09, light) * falloff * (0.54 + 0.46 * max(0, n.y)))
       colour.setXYZ(i, c.r, c.g, c.b)
@@ -231,12 +241,13 @@ export function forestFloor(rockOnly = false, program?: Program) {
       clusters[i] = grain(p, 3.6) * 0.69 + grain(p, 12) * 0.25 + 0.1 * fine
     }
     geo.setAttribute('color', colour.clone())
-    const mesh = new T.Mesh(geo, kind === 'root' ? wood : mineral)
+    const surface = kind === 'root' ? wood : border && kind === 'soil' ? substrate(false, true) : mineral
+    const mesh = new T.Mesh(geo, surface)
     mesh.name = kind
     group.add(mesh)
-    const mainRock = patches.length === 0
     const seed = patches.length * 671 + 115
     patches.push(form => {
+      const first = used
       const rand = randomSequence(seed)
       const rgb = geo.attributes.color
       const c = new T.Color(), green = new T.Color()
@@ -250,7 +261,7 @@ export function forestFloor(rockOnly = false, program?: Program) {
         n.fromBufferAttribute(normals, i)
         p.fromBufferAttribute(base, i).addScaledVector(n, height)
         position.setXYZ(i, p.x, p.y, p.z)
-        const distance = Math.hypot(p.x * 0.72, p.z - 0.66)
+        const distance = distanceFromLight(p)
         const value = (0.69 + 0.23 * cluster + 0.33 * rand()) * (1 - 0.92 * smoothstep(distance, 1.74, 4))
         green.copy(shade).lerp(sun, 0.12 + 0.35 * cover + 0.18 * cluster).multiplyScalar(value)
         c.fromBufferAttribute(colour, i).lerp(green, smoothstep(cover, 0, 0.82))
@@ -266,27 +277,45 @@ export function forestFloor(rockOnly = false, program?: Program) {
         carpet.setMatrixAt(used, tuft.matrix)
         carpet.setColorAt(used++, green.multiplyScalar(1.5 + length * 0.78))
       }
-      if (mainRock) {
-        const tuftCount = used
-        prepareGrowth = () => mossGrowth(geo, colour, carpet, tuftCount, moss)
+      if (growthOrigin) {
+        const tuftCount = used - first
+        prepareGrowth.push(() => mossGrowth(geo, colour, carpet, first, tuftCount, moss, growthOrigin))
       }
       position.needsUpdate = rgb.needsUpdate = true
       geo.computeVertexNormals()
       geo.boundingSphere = null
     })
   }
-  patch(stone(-0.49, -1.04, 1, 0.97, 0.61, 0.68, 128), 'rock', 0.78)
-  if (!rockOnly) {
+  const anchor = boulders[0]
+  patch(stone(anchor.x, -1.04, anchor.z, anchor.w, anchor.h, anchor.d, 128), 'rock', 0.78, new V())
+  if (border) {
+    for (const { x, z, w, h, d } of boulders.slice(1)) {
+      const y = ground(x, z) - 0.05
+      patch(stone(x, y, z, w, h, d, w > 0.8 ? 84 : 56), 'rock', x < 0 ? 0.72 : 0.37,
+        new V(x - anchor.x, y + 1.04, z - anchor.z))
+    }
+    // A flared trunk at the shady end, with exposed roots crossing the bank.
+    patch(root([[-5.67, 5.3, -1.96], [-5.37, 1.35, -1.17], [-5.16, -0.29, -0.42],
+      [-4.94, -0.65, 0.66], [-4.35, -0.83, 1.93], [-3.35, -1.09, 2.48],
+      [-2.66, -1.96, 3.02]], 0.66), 'root', 0.43)
+    patch(root([[-5.19, -0.3, -0.47], [-4.42, -0.61, -0.71], [-3.29, -0.8, -0.4],
+      [-2.76, -0.92, 0.42]], 0.29), 'root', 0.42)
+    patch(root([[-2.08, -1.41, 0.88], [-1.76, -0.91, 1.51], [-0.86, -1.1, 1.97],
+      [0.19, -1.16, 1.98], [0.87, -1.44, 2.72]], 0.24), 'root', 0.31)
+  } else if (!rockOnly) {
     patch(root([[2.32, 6, -2.1], [2.4, 2.5, -1.51], [2.02, 0.27, -0.8], [1.52, -0.85, 0.86],
       [1.06, -1.1, 1.77], [0.19, -1.15, 1.98], [-1.46, -1.17, 2.48], [-2.21, -2.29, 3.13]], 0.58), 'root', 0.55)
     patch(root([[1.58, -0.81, 0.62], [1.38, -1.01, 1.69], [1.26, -1.14, 2.38],
       [0.44, -1.61, 2.58]], 0.21), 'root', 0.34)
     patch(root([[-5.4, 5.2, -2.3], [-3.88, 1.33, -1.9], [-2.2, -0.53, -0.2], [-1.6, -0.94, 1.04],
       [-1.1, -1.12, 1.77], [0.2, -1.19, 2.35]], 0.49), 'root', 0.4)
+  }
+  if (!rockOnly) {
     const rand = randomSequence(971)
-    for (let i = 0; i < 23; i++) {
-      const x = (rand() - 0.5) * 7, z = (rand() - 0.5) * 5.2
-      const r = 0.09 + 0.35 * rand() ** 2
+    for (let i = 0; i < (border ? 76 : 23); i++) {
+      const x = (rand() - 0.5) * (border ? 12 : 7), z = (rand() - 0.5) * 5.2
+      const r = border ? 0.046 + 0.26 * rand() ** 3 : 0.09 + 0.35 * rand() ** 2
+      if (border && onStone(x, z)) continue
       if (Math.hypot(x - 0.74, z - 1.29) > r + 0.43)
         patch(stone(x, ground(x, z) - 0.03, z, r, r * 0.71, r * 0.91, 16), 'rock', 0.25)
     }
@@ -299,6 +328,7 @@ export function forestFloor(rockOnly = false, program?: Program) {
   group.add(carpet)
   function setMoss(form: MossForm) {
     used = 0
+    prepareGrowth.length = 0
     patches.forEach(update => update(form))
     carpet.count = used
     carpet.instanceMatrix.needsUpdate = true
@@ -306,5 +336,9 @@ export function forestFloor(rockOnly = false, program?: Program) {
     carpet.boundingSphere = null
   }
   setMoss(defaultMoss)
-  return { group, setMoss, growMoss: () => prepareGrowth() }
+  function growMoss() {
+    const surfaces = prepareGrowth.map(prepare => prepare())
+    return (age: number) => surfaces.forEach(grow => grow(age))
+  }
+  return { group, setMoss, growMoss }
 }

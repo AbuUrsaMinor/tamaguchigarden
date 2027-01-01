@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { Species } from './botany/program'
+import type { StockView } from './botany/stock'
 import { profile, type PlantName } from './botany/catalogue'
+import type { GardenHour } from './rendering/gardenHour'
 import { season } from './botany/gardenStudy'
 import type { Study } from './botany/growth'
 import Icon from './Icon'
@@ -13,7 +14,8 @@ type Props = {
   close?: () => void
   hidden: boolean
   initialDay?: number
-  species?: Species
+  hour?: GardenHour
+  selection?: StockView
   lab?: Experiments
   variant?: number
   comparison?: { caption?: string, controls: React.ReactNode }
@@ -21,7 +23,8 @@ type Props = {
 
 const speeds = [1, 2, 4, 0.5]
 
-export default function Growth({ family, seek, close, leafControls, hidden, initialDay, lab, species, variant = 0, comparison }: Props) {
+export default function Growth({ family, hour, seek, close, leafControls, hidden, initialDay, lab, selection, variant = 0, comparison }: Props) {
+  const species = selection?.item.species
   const [dna, setDna] = useState(false)
   const [day, setDay] = useState(initialDay ?? 0)
   const [rate, setRate] = useState(0)
@@ -35,7 +38,7 @@ export default function Growth({ family, seek, close, leafControls, hidden, init
   const date = illustrative ? 'Illustration' : 'Day ' + Math.floor(day)
   const caption = !garden && (leafControls || family === 'Flower study')
     ? profile(family).variants[variant]
-    : illustrative ? family : family + ' · ' + date
+    : illustrative ? family : (hour ?? family) + ' · ' + date
   const speed = garden ? speeds[rate] : family === 'Moonveil' ? 2 : lastDay === 72 ? 3 : lastDay / 14
   const adjusting = thirst !== Number(dry)
   useEffect(() => {
@@ -61,8 +64,8 @@ export default function Growth({ family, seek, close, leafControls, hidden, init
   }
   const action = finished ? 'Replay' : playing ? 'Pause' : 'Play'
   return <footer className="timeline" hidden={hidden} aria-label="Growth study">
-    {dna && lab && species && family !== 'Garden'
-      ? <Dna name={species} variant={variant} lab={lab} done={() => setDna(false)}/>
+    {dna && lab && selection && family !== 'Garden'
+      ? <Dna selection={selection} lab={lab} done={() => setDna(false)}/>
       : <div className={leafControls ? 'time-actions leaf-actions' : 'time-actions'}>
       <button className="primary" aria-label={action} title={action} onClick={() => {
         if (finished) setDay(0)
@@ -70,7 +73,7 @@ export default function Growth({ family, seek, close, leafControls, hidden, init
       }}><Icon name={finished ? 'reset' : playing ? 'pause' : 'play'}/></button>
       <div className="time-title"><small>{comparison?.caption ?? caption}</small><h2>{name}</h2></div>
       {comparison?.controls}
-      {(family === 'Moonveil' || family === 'Silverfrond') && <button className="glass drought" title={dry ? 'Restore moisture' : 'Simulate drought'}
+      {(!comparison || selection) && (family === 'Moonveil' || family === 'Silverfrond') && <button className="glass drought" title={dry ? 'Restore moisture' : 'Simulate drought'}
         onClick={() => setDry(!dry)}><Icon name="drop"/>{dry ? 'Water' : 'Dry out'}</button>}
       {garden && <>
         <button className="glass" title="Rewind to start" onClick={() => jump(0)}><Icon name="reset"/></button>

@@ -244,3 +244,75 @@
 **Review.** [The two generations](rose-cross.webp) show four coloured carriers and an ivory grandchild from the first two siblings. [Its whole plant and flower](rose-child.webp) use the same inherited program. I softened the ivory highlights and replaced raw shape numbers in the inspector with the inheritance result. I would compare growth before bloom as well as petal colour before extending this experiment.
 
 **Verification.** All 136 tests passed, including four focused breeding tests. Lint, the app type check and production build passed. Observations of 100 gardens through day 1,095 matched the previous run. In isolated desktop Chromium at 390 × 844 and 320 × 640 I checked the gallery entry, the three donor options, crossing, undo, inspection, growth, adoption and restoring the prior lab rose. Physical phone testing is pending. No push or deployment.
+
+## 31 December 2026 · Breeding across the gallery
+
+**Customer direction.** Extend the Rose family experiment to all remaining stock. No feedback on the expanded comparison yet.
+
+**Decisions.** I checkpointed the Rose experiment locally as `354d510`. All 24 plants now use one breeding algorithm. I kept crosses within each species, gave each three named mates and retained the laboratory’s in-memory history and undo. The first mate introduces a recessive form affecting width, length or Rose pigment. The selected plant variant, leaf choice and variant sliders provide the common starting appearance for a family. Each offspring keeps both inherited copies when it returns to the lab.
+
+**Review.** [Tulip and Silverfrond](stock-families.webp) show how flower close-ups and whole plants compare at the same age. I adjusted the framing for tall tulips and low crowns. The overhead [Rosette comparison](rosette-family.webp) exposed an angle that stacked seven leaves into three directions. I reduced that angle variation so the individual leaves remain visible. Daisies keep their selected colour with subtle inherited shade changes. I would compare foliage differences on a real phone next.
+
+**Verification.** All 139 tests passed, including 72 starting pairings, transmission across generations and rewind in all 24 plants and nine flower views. Lint, the app type check and production build passed. Observations of 100 gardens through day 1,095 matched the previous run. In isolated desktop Chromium I rendered all 24 grids, inspected Tulip at 390 × 844 and Rosette at 320 × 640, and exercised donor changes, crossing, generation navigation, adoption and undo for every species at 320 × 640 with drawing paused. I also checked variant retention and returning to separate family histories. Physical phone performance remains untested. No push or deployment.
+
+## 31 December 2026 · Garden review
+
+**Customer direction.** Pause cross-breeding. Consider an ordinary garden with stones, moss, ferns, short and tall grasses, small flowers, vines and roses. Explore the whole planting by swiping left and right. The customer asked where to start and what is missing.
+
+**Review.** The [current lab planting](lab-bloom.png) already has stones, growing moss, Silverfrond, several grass heights, daisies and a reversible season. The camera rotates on drag. The ground and planting positions are composed around one view. The Rose cane, Clematis and twining vine need garden placement and seasonal timing.
+
+**My suggestion.** Start with a mixed border about three phone widths across. Try the camera, continuous ground, varied grass heights and small flowers first. Use a mossy stone as a landmark and check that swiping back at a paused age restores exactly the same scene. Add the taller plants and their supports after this test. This is a proposal. I changed no app code in this review.
+
+## 31 December 2026 · First continuous garden border
+
+**Customer direction.** The customer agreed to begin with the landscape and camera in an ordinary garden. Further crossing work is on hold. The customer has yet to review the result.
+
+**Decisions.** I used the numbered lab garden and its reversible 120-day season. One bed spans roughly three portrait screens, with exposed roots, spreading moss on six main stones, another fern, grass at several heights, small flower drifts and the existing sapling on the right. A horizontal drag moves the eye while the far bank moves more slowly. The pale bar under the header indicates position. The numbered arrows still change plantings. Camera position and zoom stay in the session alongside the day. The saved living garden keeps its own terrain and controls.
+
+**Review.** [The three views on day 43](garden-border.webp) show the scale and the change in light. I moved a grass seed stalk clear of a stone, corrected a gap in the scenery at both pan limits, and adjusted desktop framing to allow dragging from the window edge. I would try the camera on a phone and review the balance of tall grass and open ground before placing a rose or climber.
+
+**Verification.** All 142 tests passed, including three new border tests. Lint, the application type check and production build passed. Observations over 100 gardens through day 1,095 matched the baseline. In isolated desktop Chromium I checked drag and keyboard navigation at 390 × 844 and 1440 × 800. The centre screenshot was identical after moving to both ends, changing the age and rewinding. At 320 × 640 I emulated a touch swipe and pinch, changed planting numbers, and returned from Plants with the same day, zoom and position. A physical phone remains untested. No push or deployment.
+
+## 31 December 2026 · Independent garden gestures
+
+**Customer direction.** The customer clarified that horizontal swipes should pan and vertical drags should tilt. They also liked the idea of keeping a little of the earlier turn while moving sideways.
+
+**Decisions.** After five pixels of movement the stronger direction determines the gesture until release. Dragging down raises the viewpoint and dragging up lowers it. The lab camera turns gently towards the middle as it travels, reaching about five degrees at either end on a phone. The turn follows position so repeated swipes leave no accumulated rotation. The saved living garden keeps its controls.
+
+**Review.** The higher view exposed a dark edge behind the soil. I softened that edge where the bed meets the meadow. Compare the [three heights](garden-angles.webp) and [three positions](garden-border.webp) on day 43. I would check the sensitivity on a real phone before adjusting the range.
+
+**Verification.** All 144 tests, lint, the app type check and production build passed. In an isolated desktop Chromium profile at 390 × 844 I checked emulated touch drags with deliberate drift, mouse tilt, arrow keys, Home and a round trip through Plants. Panning away and back at the highest tilt reproduced the entire screenshot pixel for pixel. A physical phone remains untested. No push or deployment.
+
+## 31 December 2026 · Garden lighting discussion
+
+**Customer feedback.** The customer liked the camera result and asked about volumetric fog and shadows.
+
+**Suggestion.** I would first improve the shadows between plants and where they touch the ground, then compare a little depth haze and filtered sunlight at phone size. The lab already uses shared cast shadows and a painted distant canopy. Volumetric fog remains an idea to evaluate. No rendering changes in this discussion.
+
+## 31 December 2026 · First garden lighting pass
+
+**Customer direction.** The customer agreed to start the lighting work. The initial focus is on shadows cast between plants and ambient occlusion. The customer has yet to review this pass.
+
+**Decisions.** I tried two directions for the sun and two shadow filters. The steep angle on the first attempt left Moonveil’s centre too dark. Light from the right put much of the fern in shadow. I chose an upper left position with more light from the front. A fixed shadow map covers the full bed and includes grass blades. One screen-space pass shades nearby folds, leaf overlaps and contact with soil. The numbered lab gardens have a lower pixel ceiling to limit the extra buffer size. The gallery, simulation and saved garden are unchanged.
+
+**Review.** [The three views](garden-light.webp) show the old light, the new sun and cast shadows, then ambient occlusion. [The close view](garden-contacts.webp) compares the original and final fern and moss. I like the separation in the foliage. Moonveil’s lower petals are a little darker. I would check their brightness and performance during touch movement on a real phone before trying haze or rays.
+
+**Verification.** Lint, the application type check, all 146 tests and the production build passed. In an isolated desktop Chromium profile using software WebGL at 390 × 844, I compared both ends, the centre, high tilt, close zoom, Blossom and Soil. Rewinding to Bloom reproduced the original frame exactly. At 320 × 640 with double pixel density I checked emulated touch, pinch zoom, planting changes, returning from Plants and landscape rotation. Both the zoomed view after returning and the portrait view after rotation matched pixel for pixel. No physical phone test, push or deployment.
+
+## 31 December 2026 · Lighting handoff
+
+The customer liked the first lighting pass and asked for the handoff before continuing. I recorded the local working tree, baseline images, test results and outstanding phone review. I will use the same garden, day and camera positions to evaluate mist and sunlight independently of plant growth.
+
+## 31 December 2026 · Morning mist and filtered sunlight
+
+**Customer direction.** The customer asked to continue after the handoff. The new comparison awaits their review.
+
+**Decisions.** I used the existing view depth and sunlight shadow map to sample eight points along each viewing ray. Cool mist builds towards the meadow. A fixed canopy pattern lets warm light through in shafts and projects matching patches onto the leaves and stones. The first attempt spread light too evenly. Narrower gaps helped. I reduced the visible grain in the tree shadow and shrank the canopy texture to reduce setup cost. A little grain remains near the trunk.
+
+**Review.** [The three views](garden-mist.webp) show clear air, mist alone, then mist with sunlight, from left to right. I prefer the third, especially the light above the white daisies. [The wider view](garden-morning.webp) shows the fern bank and meadow at the same age. Check on a phone before animating the light.
+
+**Verification.** All 147 tests, lint, the app type check and production build passed. The added test checks the viewing ray, shadow lookup and sunlight direction through three camera poses. In isolated desktop Chromium with software WebGL at 390 × 844 I checked both ends, high tilt, close zoom, Blossom, Soil and rewind. The day 43 screenshot matched exactly. At 320 × 640 with double pixel density I checked simulated touch, pinch and planting changes. The image matched after a trip to Plants and back, and after rotating to landscape and back. A physical phone remains untested. No push or deployment.
+
+## 1 January 2027 · Session restart
+
+The customer asked whether I found the handoff. I checked it against Git and confirmed that the local work is still present at checkpoint `354d510` with uncommitted changes. The [morning light comparison](garden-mist.webp) is still awaiting review. No new visual decision.

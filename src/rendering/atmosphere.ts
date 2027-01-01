@@ -1,17 +1,18 @@
+import type { GardenHour } from './gardenHour'
 import { randomSequence } from '../botany/genome'
 
 export const lighting = ['Daylight', 'Forest', 'Night', 'Studio'] as const
 export type Light = typeof lighting[number]
 
 // Paint the distant, out-of-focus canopy once per viewpoint size or light change.
-export function atmosphere(canvas: HTMLCanvasElement, light: Light, aspect: number) {
+export function atmosphere(canvas: HTMLCanvasElement, light: Light, aspect: number, hour?: GardenHour) {
   const rand = randomSequence(223)
   const h = Math.round(Math.min(1200, 2048 / aspect))
   const w = Math.round(h * aspect)
   canvas.width = w
   canvas.height = h
   const c = canvas.getContext('2d')!
-  if (light === 'Daylight') return daylight(c, w, h)
+  if (light === 'Daylight') return daylight(c, w, h, hour)
   const night = light === 'Night'
   const studio = light === 'Studio'
   c.fillStyle = studio ? '#292834' : night ? '#03081c' : '#031614'
@@ -115,11 +116,16 @@ export function atmosphere(canvas: HTMLCanvasElement, light: Light, aspect: numb
 
 // Paint distant trees and the next bank of flowers on separate focal planes.
 // Blur each whole layer once, keeping the near plants crisp in WebGL.
-function daylight(c: CanvasRenderingContext2D, w: number, h: number) {
+function daylight(c: CanvasRenderingContext2D, w: number, h: number, hour?: GardenHour) {
+  const border = !!hour
+  const blue = hour === 'Blue hour', gold = hour === 'Golden hour'
   const rand = randomSequence(312)
   const sky = c.createLinearGradient(0, 0, 0, h)
-  for (const [stop, colour] of [[0, '#bedfe7'], [0.2, '#fff3ce'], [0.41, '#b7c779'],
-    [0.62, '#375e42'], [1, '#132d24']] as const) sky.addColorStop(stop, colour)
+  const skyColours = blue ? ['#17264b', '#788cbe', '#f29e96', '#244769', '#071828']
+    : gold ? ['#a4a4b9', '#ffce8f', '#e29553', '#51342b', '#231820']
+    : ['#bedfe7', '#fff3ce', '#b7c779', '#375e42', '#132d24']
+  const stops = [0, 0.2, 0.41, 0.62, 1]
+  skyColours.forEach((colour, i) => sky.addColorStop(stops[i], colour))
   c.fillStyle = sky
   c.fillRect(0, 0, w, h)
   const plane = document.createElement('canvas')
@@ -138,22 +144,28 @@ function daylight(c: CanvasRenderingContext2D, w: number, h: number) {
     p.arc(x, y, radius, 0, 2 * Math.PI)
     p.fill()
   }
-  const shade = ['#173d31', '#28533b', '#528044', '#83a44e', '#abc267']
-  const glade = (x: number) => Math.exp(-(((x / w - 0.39) * 3.9) ** 2))
+  const shade = blue ? ['#071729', '#112947', '#1d3657', '#29446d', '#445586']
+    : gold ? ['#14282c', '#34372e', '#66502f', '#986338', '#bf7d40']
+    : ['#173d31', '#28533b', '#528044', '#83a44e', '#abc267']
+  const clearing = border ? 0.57 : 0.39
+  const glade = (x: number) => Math.exp(-(((x / w - clearing) * 3.9) ** 2))
   for (let i = 0; i < 420; i++) {
     const x = rand()*w, y = (0.12 + glade(x)*0.18 + rand()*0.48)*h
     spot(x, y, (0.02 + rand()*0.086)*h, shade[Math.floor(rand()*5)])
   }
   blend(0.017)
+  const gleam = blue ? '#a4b5fc36' : gold ? '#ffe4ae7a' : '#ffffd681'
   for (let i = 0; i < 640; i++) {
     const x = rand()*w, y = rand()*h*0.49
     const light = glade(x) + 0.32 - y/h
     if (rand() < light * 0.61) continue
-    const colour = rand() < light ? '#ffffd681' : shade[Math.floor(rand()*5)] + '94'
+    const colour = rand() < light ? gleam : shade[Math.floor(rand()*5)] + '94'
     spot(x, y, (0.003 + rand()**2*0.04)*h, colour)
   }
   blend(0.0045)
-  const petals = ['#f6b34c', '#fffadc', '#be5181', '#a8acfa', '#f6958e', '#ebd077']
+  const petals = blue ? ['#a27d65', '#aeccff', '#7c497f', '#5a70c5', '#865684', '#957684']
+    : gold ? ['#ff9b37', '#ffe6ad', '#bb4c53', '#a8839c', '#ee7050', '#f8ae43']
+    : ['#f6b34c', '#fffadc', '#be5181', '#a8acfa', '#f6958e', '#ebd077']
   for (let layer = 0; layer < 2; layer++) {
     for (let i = 0; i < 78; i++) {
       const x = rand()*w, y = h*(0.195 + layer*0.12 + glade(x)*0.063 + rand()*0.22)
@@ -173,12 +185,32 @@ function daylight(c: CanvasRenderingContext2D, w: number, h: number) {
   }
   for (let i = 0; i < 96; i++) {
     const x = rand()*w, y = rand()*h*0.42
-    spot(x, y, h*(0.003 + rand()**2*0.022), rand() < 0.5 ? '#fff7b73d' : '#f1ffe85d')
+    spot(x, y, h*(0.003 + rand()**2*0.022), rand() < 0.5 ? (blue ? '#99b1ee26' : '#fff7b73d') : (blue ? '#f5bcce38' : '#f1ffe85d'))
   }
   blend(0.002)
-  const sun = c.createRadialGradient(w*0.33, h*0.13, 0, w*0.33, h*0.13, h*0.54)
-  sun.addColorStop(0, '#fff7cf72')
-  sun.addColorStop(1, '#fff7cf00')
+  if (blue) {
+    // A band of residual colour at the horizon, below the cool canopy.
+    const afterglow = c.createLinearGradient(0, .13*h, 0, .41*h)
+    afterglow.addColorStop(0, '#fc897200')
+    afterglow.addColorStop(.58, '#fc897230')
+    afterglow.addColorStop(1, '#fc897200')
+    c.fillStyle = afterglow
+    c.fillRect(0, 0, w, h)
+  }
+  const sunX = w * (gold || blue ? 0.67 : border ? 0.58 : 0.33)
+  const sunY = h * (blue ? 0.32 : gold ? 0.235 : 0.13)
+  const sun = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, h*0.54)
+  sun.addColorStop(0, blue ? '#efa1bd52' : gold ? '#ffedafdf' : '#fff7cf72')
+  if (gold) sun.addColorStop(0.26, '#ff962d75')
+  sun.addColorStop(1, blue ? '#7271bf00' : gold ? '#fd782300' : '#fff7cf00')
   c.fillStyle = sun
   c.fillRect(0, 0, w, h)
+  if (border) {
+    const canopy = c.createLinearGradient(0, 0, w*0.55, 0)
+    canopy.addColorStop(0, blue ? '#050f2ade' : '#062926da')
+    canopy.addColorStop(0.45, blue ? '#0c1643aa' : '#133b34a3')
+    canopy.addColorStop(1, '#133b3400')
+    c.fillStyle = canopy
+    c.fillRect(0, 0, w, h)
+  }
 }

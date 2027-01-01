@@ -119,6 +119,9 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
       #ifdef STUDY_STALK
         uniform vec3 stalkTint;
       #endif
+      #ifdef GARDEN_LINEAR
+        uniform vec3 gardenTint;
+      #endif
       uniform sampler2D veins;
       uniform bool stem, petal;
       uniform vec3 base, middle, tip, fernTone;
@@ -330,6 +333,13 @@ export function tissue(g: Genome, organ: 'stem' | 'leaf' | 'petal', veins: T.Tex
             smoothstep(.83,1.56,dry));
         }
         gl_FragColor = vec4(col,opacity);
+        // Tissue pigments are authored in display space. The garden's
+        // intermediate colour buffer expects linear intensities.
+        #ifdef GARDEN_LINEAR
+          // Let the low sun warm exposed edges while folds stay cool.
+          gl_FragColor.rgb *= mix(vec3(1.), gardenTint, .38 + .62*max(sun,back));
+          gl_FragColor = sRGBTransferEOTF(gl_FragColor);
+        #endif
       }
     `,
   })

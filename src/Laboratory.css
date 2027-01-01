@@ -60,3 +60,16 @@ main.laboratory {
 @media (max-height: 520px) {
   .timeline:has(.dna) { width: min(390px,56vw); left: auto; right: 6px; transform: none }
 }
+
+/* The thin mark is the part of the continuous border currently in view. */
+.garden-view { max-width: 194dvh; margin-inline: auto }
+.garden-hour { color: var(--gold); background-color: #0a211dc9 }
+.garden-track {
+  position: absolute; pointer-events: none; top: calc(max(14px, env(safe-area-inset-top)) + 54px);
+  width: 90px; height: 3px; left: 50%; transform: translateX(-50%);
+  background: #10251c70; border-radius: 2px; box-shadow: 0 1px 5px #03171145;
+}
+.garden-track::after {
+  content: ''; position: absolute; width: var(--garden-width); height: 100%; left: var(--garden-position);
+  transform: translateX(-50%); background: #fff1c8; border-radius: inherit;
+}

@@ -78,6 +78,7 @@ Open any plant or flower close-up and tap **DNA**. During playback this pauses a
 - **Traits** adjusts the current plant. On Rose you can set the petal count, breadth, reach, edge lobes, edge depth and opening pace. **Revert** cancels the current visit. **Done** groups those adjustments into one undo step. Moonveil and Silverfrond have their own variant sliders with **Reset traits**.
 - **Mutate** produces a new generation. Tap **Undo** and mutate again in the same panel to try a sibling.
 - **Fractal +** repeats the current shape at a smaller scale. Try it twice on [Sapling](docs/dna-sapling.png) and compare [one extra fork](docs/dna-forks.png) with [two](docs/dna-forks-twice.png).
+- **Breed** opens [the family comparison](#breed-plants).
 - **Graft** copies instructions from the selected plant, including its current edits. **Pattern** transfers relative density, opening pace and shape. **Shape** carries its outline and any smaller copies. **Edge only** replaces the outer contour rule. **Side branch** puts the donor shape beneath the host shape. Each plant interprets that pattern in its own anatomy.
 - **Reset** clears the growth program edits and the current form’s trait adjustments. **Done** brings back playback. The whole plant and its flower share a program. The numbered garden uses edits for the nine species it grows. Moonveil and Silverfrond variant sliders apply to the selected gallery form. The portrait grid always shows founders.
 
@@ -87,24 +88,33 @@ Open any plant or flower close-up and tap **DNA**. During playback this pauses a
 
 Moonveil shows the number of main stem leaves, blooms and petals per ring. The other studies show organ count and relative breadth × reach. Depth counts nested shapes. See [the comparison and growth rules](docs/speculative-botany.md#growth-programs-in-the-laboratory).
 
-## Breed roses
+## Breed plants
 
-Choose **Rose → DNA → Breed** or open `?gallery=breeding` locally. The top row pairs the current lab rose with Ivory, Apricot or Plum. Change the pollen parent with the dropdown. The four flowers below are their offspring. Play or scrub the timeline to compare how they open at the same age.
+Open any of the 24 plants and choose **DNA → Breed**. Your lab specimen sits at the top left. Use the dropdown on the right to try three different parents of the same species. The four plants below are their offspring. Play or scrub to [compare flowers or whole plants at the same age](docs/stock-families.webp).
+
+Select two numbered offspring and tap **Cross** to grow another generation. The arrow beside Cross takes you back. **Inspect** shows the first selected plant and lets you step through all six. On the nine entries with flower close-ups, **Whole plant** shows how that flower grows on its stem. Tap **Use plant** to bring an offspring back into the lab. **DNA → Undo** restores the previous specimen.
+
+Try a hidden trait with Rose, available directly at `?gallery=breeding`.
 
 1. With the original pink rose and Ivory, select **1** and **2**. Both carry a hidden copy of ivory.
 2. Tap **Cross 1 × 2**. In [the next generation](docs/rose-cross.webp), rose 4 has inherited ivory from both parents. The arrow beside Cross returns to the previous generation.
 3. Select **4 → Inspect → Whole plant**. Watch [the cane grow and the buds open](docs/rose-child.webp). The arrows move between the six roses. **Compare** returns to the family.
 4. **Use rose** makes that offspring your lab rose. You can edit, mutate or breed it again. **DNA → Undo** brings back the previous specimen.
 
-This is a simplified inheritance experiment within Rose. Each pair produces a repeatable family. Changing the lab rose starts a new family the next time you open Breed. Crosses stay in this tab and leave the gallery portraits and living garden unchanged.
+Each species keeps its own family history in this tab. The same parents give the same four offspring. Changing the lab program starts a fresh family the next time you open Breed. Crosses leave the stock portraits and saved living garden unchanged. For another direct link, try `?gallery=breeding&plant=silverfrond`.
 
 ## Garden
 
-Choose **Garden** or open `?garden` locally. Watch 120 illustrative days in about two minutes. The [mossy clearing](docs/lab-soil.png) fills with shoots, the [first Moonveil flowers](docs/lab-bloom.png), and a later plant opens under the [blossoming tree](docs/lab-blossom.png). This is a staged growth study with its own clock.
+Choose **Garden** or open `?garden` locally. One continuous border spans about three phone screens. Tap **Bloom** and [compare the fern bank, Moonveil and meadow](docs/garden-morning.webp). At **Blossom**, look for the flowering sapling on the right. All three views share one reversible 120-day season, about two minutes at normal speed.
 
+At **Bloom**, look above the white daisies for sunlight crossing the mist. [Compare the clear view, mist and filtered sunlight](docs/garden-mist.webp) from left to right. Tilt down towards the fern to see [how the moss and leaf shadows have changed](docs/garden-contacts.webp). The [three views of Moonveil](docs/garden-light.webp) show the previous light, the new cast shadows and the final version with ambient occlusion, from left to right.
+
+- Swipe horizontally to travel along the bed. The camera turns gently towards the middle as you approach either end. The pale mark below the header shows your position. A horizontal trackpad scroll also moves along the bed.
+- [Drag down to look into the planting, or up for a lower view](docs/garden-angles.webp). Each drag follows the direction you start in. Pinch or use the mouse wheel to zoom. Move two fingers together to reposition a close view.
+- With the garden canvas focused, use the left and right arrow keys to travel and the up and down arrows to tilt. **Home** or a double-click resets the camera.
 - Pause or drag the slider to inspect any age. Tap **Soil**, **Shoots**, **Bloom**, **Seeds** or **Blossom** to jump. Rewind returns to day zero. Tap **1×** to cycle through 2×, 4× and ½×.
 - Use the arrows around **No. 1** to change the planting. Pause first to compare two gardens at the same age. Returning to a number reproduces its plants.
-- Visit **Plants** to inspect a species. Return to **Garden** to find the same planting paused on the same day.
+- Visit **Plants** to inspect a species. Return to **Garden** to find the same planting paused on the same day, with your position, tilt and zoom preserved.
 
 ## Earlier plant editor
 

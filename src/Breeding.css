@@ -1,0 +1,28 @@
+.breeding h1 { text-align: center; font-size: clamp(17px, 5.2vw, 26px) }
+.breeding header button:first-child svg { transform: rotate(90deg) }
+.breeding .family-grid button { padding-bottom: 3px }
+.breeding .family-grid small { font: 12px system-ui, sans-serif; color: #daede1 }
+
+.family-donor {
+  position: absolute; bottom: calc(66.667% + 1px); left: 75%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; white-space: nowrap; max-width: 48%;
+}
+.family-donor small { flex-shrink: 0 }
+.family-donor select {
+  font: italic 17px Georgia, serif; color: var(--gold); border: var(--line); cursor: pointer;
+  height: 32px; min-width: 0; border-radius: 20px; padding: 0 5px; background: #102a24;
+}
+@media (max-width: 360px) {
+  .breeding .family-grid button:nth-child(-n+2) span, .family-donor select { font-size: 15px }
+  .breeding .family-grid small { font-size: 11px }
+}
+.family-summary { display: flex; width: min(94%, 455px); align-items: center; justify-content: space-between; font-size: 13px }
+.family-summary strong { color: var(--gold); font-weight: 500 }
+.family-summary p { color: #c1d5ca; margin-top: 3px }
+.family-summary button { flex-shrink: 0; min-height: 38px; font-size: 13px }
+.timeline .dna .breed-button { color: var(--gold) }
+@media (max-width: 380px) {
+  .breeding .time-title h2 { font-size: 20px }
+  .breeding .time-actions { gap: 5px }
+  .breeding .timeline .cross-pair { padding-inline: 8px }
+}

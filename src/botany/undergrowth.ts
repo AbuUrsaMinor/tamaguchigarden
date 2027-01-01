@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { express, type Program } from './program.ts'
 import { randomSequence } from './genome.ts'
+import { borderWidth, onStone } from './border.ts'
 import { ground } from './forestFloor.ts'
 import { poses } from './surfaces.ts'
 import type { Morning } from './mornings.ts'
@@ -12,7 +13,7 @@ const { smoothstep, clamp, lerp } = T.MathUtils
 
 // One indexed mesh per clump. The centre vein and both edges follow the same
 // bending blade, with the old outer blades carrying more weight.
-export function whispergrass(single = false, program?: Program) {
+export function whispergrass(single = false, program?: Program, border = false) {
   const form = express('Whispergrass', program)
   const rows = single ? 48 : 9
   const rand = randomSequence(430)
@@ -24,11 +25,12 @@ export function whispergrass(single = false, program?: Program) {
   const spring = new T.Color(0x91a849), shadow = new T.Color(0x102619)
   const straw = new T.Color(0xb59048)
   function clump(x: number, z: number, height: number, blades: number) {
+    if (border && onStone(x, z)) return
     const initial = blades
     blades = Math.round(blades * form.count / 57)
     const positions: number[] = [], colours = [], indices = []
     const offset = rand() * tau
-    const lightLevel = 1 - 0.85 * T.MathUtils.smoothstep(Math.hypot(x * 0.71, z - 0.45), 1.2, 3)
+    const lightLevel = 1 - 0.85 * T.MathUtils.smoothstep(Math.hypot(border ? 0 : x * 0.71, z - 0.45), 1.2, 3)
     // Only the original blades draw from the stream shared with site placement.
     for (let i = 0; i < Math.max(initial, blades); i++) {
       const sample = i < initial ? rand : extraBlades
@@ -163,8 +165,27 @@ export function whispergrass(single = false, program?: Program) {
   }
   ear(1.34, 0.47, 1.46, 0.35)
   ear(1.25, 0.53, 1.16, -0.29)
-  if (!single) ear(-1.38, 0.89, 1.1, -0.44)
+  if (!single) ear(border ? -1.57 : -1.38, 0.89, 1.1, -0.44)
   if (!single) for (let i = 0; i < 25; i++) clump(rand() * 8 - 4, -2.54 + rand() * 0.45, 0.31 + rand() * 0.67, 13)
+  if (border) {
+    // Tall grasses behind the stones, low tufts along the near bank.
+    const sites = randomSequence(413)
+    for (let i = 0; i < 80; i++) {
+      const x = (sites()-0.5)*borderWidth
+      if (Math.abs(x) < 1.8) continue
+      const z = i < 37 ? -2.35 + sites()*1.7 : 1.17 + sites()*1.64
+      const height = i < 37 ? 0.83 + sites()*1.18 : 0.26 + sites()*0.43
+      clump(x, z, height, 19)
+    }
+    for (const [x, z, height, lean] of [
+      [-3.05, 0.67, 1.18, -0.3], [2.28, 0.53, 1.5, 0.38],
+      [4.25, 0.36, 1.8, -0.33], [5.47, 1.46, 1.19, 0.38],
+    ]) {
+      clump(x, z, height, 43)
+      ear(x, z, height*1.14, lean)
+      ear(x+0.07, z, height*0.91, -lean*0.72)
+    }
+  }
   function breeze(time: number) {
     for (const bunch of grass.children) {
       const a = bunch.userData.phase

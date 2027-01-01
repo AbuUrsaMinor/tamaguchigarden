@@ -9,8 +9,9 @@ type Blade = { op: 'shape', breadth: number, reach: number, edge: Edge, child?: 
 type Foliage = {
   leaves: number, rise: number, turn: number, cut: number, span: number, width: number
 }
+export type Recessive = 'ivory' | 'broad' | 'narrow' | 'compact'
 type Repeat = {
-  op: 'repeat', foliage: Foliage, blooms: number, hue: number, ivory?: boolean,
+  op: 'repeat', foliage: Foliage, blooms: number, hue: number, recessive?: Recessive,
   density: number, opening: number, shape: Blade
 }
 export type Axis = { op: 'grow', spread: number, lift: number, repeat: Repeat }
@@ -260,6 +261,8 @@ export function express(species: Species, program?: Program, nativeCount = recip
   const { shape } = repeat
   const count = nativeCount + Math.round((repeat.density - base.repeat.density) * base.limit / 100)
   const minimum = minimumCount(species)
+  const breadth = repeat.recessive === 'broad' ? 1.52 : repeat.recessive === 'narrow' ? 0.56 : 1
+  const reach = repeat.recessive === 'compact' ? 0.68 : 1
   const original = base.repeat.shape
   // Warp each organ's release inside its own time window. A late organ
   // cannot appear before its joint, and the mature pose stays fixed.
@@ -268,7 +271,7 @@ export function express(species: Species, program?: Program, nativeCount = recip
   // the original portraits and historical variants are exactly reproducible.
   const unchanged = !shape.child && shape.edge.lobes === original.edge.lobes && shape.edge.bite === original.edge.bite
   return {
-    ivory: repeat.ivory === true,
+    ivory: repeat.recessive === 'ivory',
     hue: (repeat.hue - base.repeat.hue)/360,
     foliage: {
       length: (repeat.foliage.span - base.repeat.foliage.span)/200,
@@ -278,8 +281,8 @@ export function express(species: Species, program?: Program, nativeCount = recip
       cut: (repeat.foliage.cut - base.repeat.foliage.cut)/200,
     },
     count: clamp(count, minimum, base.limit),
-    width: clamp(shape.breadth / original.breadth, 0.45, 2.2),
-    length: clamp(1 + (shape.reach - original.reach)/180, 0.62, 1.37),
+    width: clamp(breadth * shape.breadth / original.breadth, 0.45, 2.2),
+    length: clamp(reach * (1 + (shape.reach - original.reach)/180), 0.62, 1.37),
     spread: (spread - base.spread)/100,
     lift: (lift - base.lift)/100,
     open: (progress: number) => progress + pace*progress*(1-progress),

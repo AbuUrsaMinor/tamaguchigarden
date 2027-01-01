@@ -1,3 +1,4 @@
+import type { StemLeaf } from './stemRecipe.ts'
 import { plantNames, type StudyName, type WholePlantName } from './catalogue.ts'
 import type { Species } from './program.ts'
 import { flowerNames, stemNames } from './organStudies.ts'
@@ -12,6 +13,7 @@ export type StockPlant = {
   stem?: number
   flower?: number
 }
+export type StockView = { item: StockPlant, choice: number, stemLeaf: StemLeaf }
 export type Selection = StockPlant | StudyName
 
 function entry(model: WholePlantName | 'Stem study', form: Species, label: string = form): StockPlant {

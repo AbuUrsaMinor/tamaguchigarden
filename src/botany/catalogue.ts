@@ -8,7 +8,7 @@ import { bladeStudy } from './bladeStudy.ts'
 import { leafNames, leaves, leafReference, type LeafRecipe } from './leafRecipe.ts'
 import { leafStudy } from './leafStudy.ts'
 import { meadowStudy } from './meadowStudy.ts'
-import { daisyColours, meadow } from './meadow.ts'
+import { daisyColours, daisyShade, meadow } from './meadow.ts'
 import { dewcap, secondMoonveil } from './mornings.ts'
 import { sapling } from './sapling.ts'
 import { specimen } from './specimen.ts'
@@ -76,13 +76,19 @@ export function startingGenome(name: 'Moonveil' | 'Silverfrond', variant: number
   return { ...silverfrond, division: 2 - variant }
 }
 
+function daisyPigment(variant: number, program?: Program) {
+  const base = daisyColours[colours[variant]]
+  const hue = daisyShade(program)
+  return hue ? new T.Color(base).offsetHSL(hue, 0, 0).getHex() : base
+}
+
 // The gallery samples isolated representatives. Only the two laboratory
 // families use thirst. None of these clocks advance a saved world.
 export function exhibit(name: PlantName, variant: number, veins: T.Texture, light: T.IUniform<number>, clock: Study, program?: Program, edited?: Genome, parentVariant = 0) {
   if (name === 'Flower study') {
     const form = flowerForm(variant)
     const species = form.name === 'Daisy' ? 'Daisies' : form.name
-    const pigment = species === 'Daisies' ? daisyColours[colours[parentVariant]] : undefined
+    const pigment = species === 'Daisies' ? daisyPigment(parentVariant, program) : undefined
     const { head, seek } = form.grow(express(species, program), pigment)
     // Centre the cup on the rotation axis and fill the studio lighting area.
     head.scale.setScalar(form.scale)
@@ -105,7 +111,7 @@ export function exhibit(name: PlantName, variant: number, veins: T.Texture, ligh
     const genome = edited?.family === name ? edited : startingGenome(name, variant)
     return specimen(genome, veins, light, clock, program)
   }
-  if (name === 'Daisies') return meadowStudy(clock, daisyColours[colours[variant]], false, program)
+  if (name === 'Daisies') return meadowStudy(clock, daisyPigment(variant, program), false, program)
   if (name === 'Purple globe') return meadowStudy(clock, undefined, false, program)
   if (name === 'Sapling') {
     const { tree, seek } = sapling(program)

@@ -1,4 +1,5 @@
-import type { LeafRecipe } from '../botany/leafRecipe'
+import type { StockView } from '../botany/stock'
+import { leaves, type LeafRecipe } from '../botany/leafRecipe'
 import { bladeStudy } from '../botany/bladeStudy'
 import { inheritedBlade, leafAge, type LeafIndividual } from '../botany/leafInheritance'
 import * as T from 'three'
@@ -13,12 +14,33 @@ import { soil } from './soil'
 import { defaultMoss, forestFloor, ground, type MossForm } from '../botany/forestFloor'
 import { dewcaps, whispergrass } from '../botany/undergrowth'
 import { meadow } from '../botany/meadow'
+import { borderWidth } from '../botany/border'
+import { aimGarden, gardenFrame, gardenGesture, gardenHeight, gardenTilt, restingTilt, skyAspect, type GardenCamera } from './gardenCamera'
+import { daylight, lightGarden, type GardenHour } from './gardenHour'
+import { gardenShade, gardenSun } from './gardenLight'
 import { planting } from '../botany/gardenStudy'
 import { fortnight } from '../botany/fortnight'
 import { disposeMeshes, livingScene } from './living'
 import type { World } from '../botany/world'
 import { atmosphere, type Light } from './atmosphere'
 import { veinMap } from './tissue'
+
+// Width, height and vertical centre in each model's local units.
+// Low crowns and hanging bells have different pivots from upright shoots.
+function familyFrame({ species, flower }: StockView['item']) {
+  switch (species) {
+    case 'Rose': return [2.075, 1.8, 0.1]
+    case 'Tulip': return [4.85, 4.25, 0.24]
+    case 'Delicate': return [4.65, 4.1, -0.3]
+    case 'Runner': return [5.1, 2.55, -0.91]
+    case 'Whispergrass': return [5.1, 3.6, -0.33]
+    case 'Rosette': return [4.85, 4.65, -0.17]
+    case 'Silverfrond':
+    case 'Velvetmoss': return [4.65, 3.6, -0.33]
+    case 'Soft': return [4.65, 5.2, 0.5]
+    default: return flower === undefined ? [4.65, 4.85, 0.34] : [4.65, 4.1, 0]
+  }
+}
 
 function pollenTexture() {
   const c = document.createElement('canvas')
@@ -73,7 +95,12 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let plant: T.Group | undefined
   let study: Study | undefined
   let garden: ReturnType<typeof forestFloor> | undefined
-  let season: { growMoss: (age: number) => void } | undefined
+  const gardenTint = { value: new T.Vector3(1, 1, 1) }
+  let season: {
+    hour: GardenHour,
+    growMoss: (age: number) => void, camera: GardenCamera,
+    shade: ReturnType<typeof gardenShade>, restoreSun: () => void,
+  } | undefined
   let grasses: ReturnType<typeof whispergrass> | undefined
   let flower: Study | undefined
   let preview: ReturnType<typeof fortnight> | undefined
@@ -82,6 +109,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let gardenDetail = ''
   let mossForm: MossForm = defaultMoss
   let flowering = true
+  let backdropAspect = 0, paintBackdrop = false
   let studyOffset = 0
   let follow: T.Object3D | undefined
   const target = new T.Vector3()
@@ -98,6 +126,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let settle = 0
   let frame = 0, previous = -100, dirty = true
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let gesture: ReturnType<typeof gardenGesture>
   const pointers = new Map<number, T.Vector2>()
   const focus = new T.Vector2()
 
@@ -107,8 +136,10 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     aspect = w / h
     height = Math.max(5.3, 3.95 / aspect)
     if (garden) height = Math.max(preview || living ? 6.85 : 5.85, 3.46 / aspect)
-    // Leave room above the flowering crown on short portrait screens.
-    if (season) height = Math.max(height, 6.23 / (1 - Math.min(0.28, 144 / h)))
+    if (season) {
+      height = gardenHeight(aspect, h)
+      gardenTarget.y = -0.02 + 0.42*Math.max(0, 6.6 - height)
+    }
     if (familyLayout) {
       height = 5.6
       studyOffset = 0
@@ -129,11 +160,21 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
         studyOffset -= 0.86
       }
     }
-    const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt(2000000 / (w * h)))
+    // Bound the extra multisampled colour and depth storage in the garden.
+    const pixels = season ? 1_350_000 : 2_000_000
+    const scale = Math.min(window.devicePixelRatio, 2, Math.sqrt(pixels / (w * h)))
     renderer.setPixelRatio(scale)
     renderer.setSize(w, h, false)
     specks.material.size = 13 * scale
-    atmosphere(backdrop, mode, aspect)
+    // Paint the far bank once with enough spare width for the full pan.
+    const sky = season ? skyAspect(height, aspect) : aspect
+    if (backdropAspect !== sky) {
+      backdropAspect = sky
+      backdrop.style.width = (100*sky/aspect) + '%'
+      backdrop.style.left = (50*(1 - sky/aspect)) + '%'
+      paintBackdrop = true
+    }
+    constrainGarden()
     dirty = true
   }
   const observer = new ResizeObserver(resize)
@@ -150,39 +191,60 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (gardenDetail) return Math.max(2.05, 2.33 / aspect)
     return follow ? Math.max(1.55 / aspect, 2.45) : height
   }
+  function constrainGarden() {
+    if (!season) return
+    const { x, y, fraction, skyShift } = gardenFrame(focus.x, focus.y, height, aspect, zoom)
+    focus.set(x, y)
+    Object.assign(season.camera, { x, y, zoom, tilt })
+    if (backdrop) backdrop.style.transform = 'translateX(' + (100*skyShift) + '%)'
+    const style = canvas.parentElement?.style
+    style?.setProperty('--garden-width', (100*fraction) + '%')
+    style?.setProperty('--garden-position', (50 + 100*x/borderWidth) + '%')
+    dirty = true
+  }
   function render(time: number) {
     if (!plant) return
+    // Resize and light changes often arrive in the same frame on entry.
+    if (backdrop && paintBackdrop && backdropAspect) {
+      atmosphere(backdrop, mode, backdropAspect, season?.hour)
+      paintBackdrop = false
+    }
     const t = reduce.matches || preview || comparison ? 0 : time * 0.001
     const radius = viewHeight() / (2 * zoom)
-    // Keep the garden anchored, including when entering from a moving lab view.
-    if (garden) camera.rotation.set(0, 0, 0)
-    else camera.rotation.set(-0.012 * Math.sin(t * 0.71), 0, -0.018 * Math.sin(t * 0.83))
     camera.top = radius
     camera.bottom = -radius
     camera.right = radius * aspect
     camera.left = -camera.right
     camera.updateProjectionMatrix()
     // Drag down to look into either a hanging bell or an upright cup.
-    const pitch = hanging ? -tilt : tilt
+    const pitch = season ? restingTilt : hanging ? -tilt : tilt
     if (plant.rotation.x !== pitch || plant.rotation.y !== angle) {
       plant.rotation.set(pitch, angle, 0, overheadView() ? 'XYZ' : 'YXZ')
       shadow.needsUpdate = true
     }
-    if (garden) {
+    if (season) {
+      // Only the eye moves. Lighting and cast shadows stay in world space.
+      aimGarden(camera, focus.x, gardenTarget.y + focus.y, tilt)
+    } else if (garden) {
+      camera.rotation.set(0, 0, 0)
       target.copy(gardenTarget).applyQuaternion(plant.quaternion)
       camera.position.set(target.x + focus.x, target.y + focus.y, 10)
-    } else if (follow) {
-      follow.getWorldPosition(target)
-      camera.position.set(target.x + focus.x + 0.09, target.y + focus.y - radius * 0.04, 10)
     } else {
-      camera.position.set(focus.x, focus.y + (study ? studyOffset : aspect < 0.78 ? -height * 0.04 : 0), 10)
+      camera.rotation.set(-0.012 * Math.sin(t * 0.71), 0, -0.018 * Math.sin(t * 0.83))
+      if (follow) {
+        follow.getWorldPosition(target)
+        camera.position.set(target.x + focus.x + 0.09, target.y + focus.y - radius * 0.04, 10)
+      } else {
+        camera.position.set(focus.x, focus.y + (study ? studyOffset : aspect < 0.78 ? -height * 0.04 : 0), 10)
+      }
+      camera.position.applyQuaternion(camera.quaternion)
     }
-    camera.position.applyQuaternion(camera.quaternion)
     specks.visible = !!backdrop && mode !== 'Studio' && comparison !== 'Leaf study' && comparison !== 'Flower study'
     specks.position.y = Math.sin(t * 0.16) * 0.48
     specks.rotation.z = Math.sin(t * 0.21) * 0.09
     grasses?.breeze(t)
-    renderer.render(scene, camera)
+    if (season) season.shade.render(renderer, scene, camera)
+    else renderer.render(scene, camera)
   }
   function loop(now: number) {
     frame = requestAnimationFrame(loop)
@@ -212,6 +274,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     ).multiplyScalar(span / (z * bounds.height))
     focus.add(worldOffset(previous, zoom)).sub(worldOffset(anchor, next))
     zoom = next
+    if (season) return constrainGarden()
     const limit = span * (1 - 1 / zoom) * 0.5
     focus.x = T.MathUtils.clamp(focus.x, -limit * aspect, limit * aspect)
     focus.y = T.MathUtils.clamp(focus.y, -limit, limit)
@@ -222,31 +285,63 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   }
   function reset() {
     angle = 0
-    tilt = gardenDetail === 'Dewcap' ? 0.05 : gardenDetail === 'Velvetmoss' ? 0.47 : garden ? 0.26 : 0
+    tilt = gardenDetail === 'Dewcap' ? 0.05 : gardenDetail === 'Velvetmoss' ? 0.47 : garden ? restingTilt : 0
     if (comparison === 'Flower study') {
       angle = 0.16
       tilt = flowerTilt
     }
     zoom = 1
     focus.set(0, 0)
+    constrainGarden()
     dirty = true
+  }
+  function pan(dx: number) {
+    const units = height / (canvas.clientHeight * zoom)
+    focus.x += dx * units
+    constrainGarden()
+  }
+  function tiltGarden(dy: number) {
+    tilt = gardenTilt(tilt, dy, canvas.clientHeight)
+    constrainGarden()
+  }
+  function keydown(e: KeyboardEvent) {
+    if (!season) return
+    const step = canvas.clientWidth * 0.72
+    if (e.key === 'ArrowLeft') pan(-step)
+    else if (e.key === 'ArrowRight') pan(step)
+    else if (e.key === 'ArrowUp') tiltGarden(-canvas.clientHeight/16)
+    else if (e.key === 'ArrowDown') tiltGarden(canvas.clientHeight/16)
+    else if (e.key === 'Home') reset()
+    else return
+    e.preventDefault()
   }
   function wheel(e: WheelEvent) {
     e.preventDefault()
+    if (season && !e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
+      return pan(e.deltaX || e.deltaY)
+    }
     setZoom(zoom * Math.exp(-e.deltaY * 0.0014), new T.Vector2(e.clientX, e.clientY))
   }
   function down(e: PointerEvent) {
+    gesture = undefined
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId, new T.Vector2(e.clientX, e.clientY))
   }
   function up(e: PointerEvent) {
+    gesture = undefined
     pointers.delete(e.pointerId)
   }
   function move(e: PointerEvent) {
     const last = pointers.get(e.pointerId)
     if (!last) return
     const next = new T.Vector2(e.clientX, e.clientY)
-    if (pointers.size === 1) {
+    if (pointers.size === 1 && season) {
+      const dx = next.x - last.x, dy = next.y - last.y
+      gesture ??= gardenGesture(dx, dy)
+      if (!gesture) return // Accumulate small movements from the press.
+      if (gesture === 'pan') pan(-dx)
+      else tiltGarden(dy)
+    } else if (pointers.size === 1) {
       angle += (next.x - last.x) * 0.009
       if (garden) angle = T.MathUtils.clamp(angle, -0.51, 0.51)
       tilt = T.MathUtils.clamp(tilt + (next.y - last.y) * 0.008, garden ? -0.12 : -1.2, garden ? 0.79 : overheadView() ? Math.PI / 2 : 1.2)
@@ -258,26 +353,48 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     last.copy(next)
     dirty = true
   }
+  canvas.addEventListener('keydown', keydown)
   canvas.addEventListener('wheel', wheel, { passive: false })
   canvas.addEventListener('pointerdown', down)
   canvas.addEventListener('pointermove', move)
   canvas.addEventListener('lostpointercapture', up)
   canvas.addEventListener('dblclick', reset)
+  function setGardenHour(hour: GardenHour) {
+    if (!season) return
+    season.hour = hour
+    const profile = daylight[hour]
+    lightGarden(hour, light, rim, fill)
+    intensity.value = profile.exposure
+    gardenTint.value.fromArray(profile.tissue)
+    season.shade.setHour(hour)
+    paintBackdrop = dirty = true
+  }
   function clearPlant() {
     comparison = studyName = undefined
     familyLayout = undefined
     hanging = false
     lowStudy = false
-    season = undefined
+    if (season) {
+      if (backdrop) backdrop.style.transform = ''
+      setGardenHour('Morning')
+      season.shade.dispose()
+      season.restoreSun()
+      season = undefined
+    }
     if (!plant) return
     scene.remove(plant)
     disposeMeshes(plant)
   }
   function display(plant: T.Group) {
     plant.traverse(obj => {
-      if (obj instanceof T.Mesh) obj.castShadow = obj.receiveShadow = true
+      if (!(obj instanceof T.Mesh)) return
+      obj.castShadow = obj.receiveShadow = true
+      if (season && obj.material instanceof T.ShaderMaterial) {
+        obj.material.defines.GARDEN_LINEAR = 1
+        obj.material.uniforms.gardenTint = gardenTint
+      }
     })
-    grasses?.grass.traverse(obj => { obj.castShadow = false })
+    if (!season) grasses?.grass.traverse(obj => { obj.castShadow = false })
     shadow.needsUpdate = true
     scene.add(plant)
     dirty = true
@@ -290,29 +407,48 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   return {
     reset,
     pause(value: boolean) { paused = value },
-    showRoseFamily(members: readonly Program[], day: number) {
+    showFamily({ item, choice, stemLeaf }: StockView, members: readonly Program[], day: number, edited?: Genome) {
       clearPlant()
       reset()
       comparison = 'Flower study'
       const group = new T.Group()
-      const blooms = members.map(program => {
-        // Use the lighter cane mesh for the grid. The inspector uses the
-        // regular flower and whole-plant exhibits, including their cameras.
-        const { head, seek } = roseFlower('cane', express('Rose', program))
-        head.rotation.set(0.84, 0.16, 0)
-        group.add(head)
-        return seek
+      const flower = item.flower === undefined ? undefined : flowerForm(item.flower)
+      const rose = item.species === 'Rose'
+      const clocks = members.map(program => {
+        // Put each exhibit in its own frame so the grid never overwrites
+        // the scale, pivot or growth transforms of the individual specimen.
+        const holder = new T.Group()
+        group.add(holder)
+        const clock = idleClock()
+        if (rose) {
+          const { head, seek } = roseFlower('cane', express('Rose', program))
+          holder.add(head)
+          holder.rotation.set(0.84, 0.16, 0)
+          clock.seek = seek
+        } else if (flower && item.flower !== undefined) {
+          holder.add(exhibit('Flower study', item.flower, veins, intensity, clock, program, undefined, choice))
+          holder.rotation.set((flower.hangs ? -1 : 1)*(flower.tilt ?? 0.76), 0.16, 0)
+        } else {
+          holder.add(exhibit(item.model, item.stem ?? choice, veins, intensity, clock, program, edited))
+          clock.shapeLeaf?.(leaves[stemLeaf], false)
+          // Look into the spiral so adjacent blades can be compared.
+          if (item.species === 'Rosette') holder.rotation.x = 1.26
+        }
+        return clock
       })
-      study = { seek: age => blooms.forEach(open => open(age)) }
+      study = { seek: age => clocks.forEach(clock => clock.seek(age, 0)) }
+      // Use one stable scale per family throughout development. Preserve
+      // visible differences in height and breadth even when rewinding.
+      const [span, extent, centre] = familyFrame(item)
       familyLayout = (width, pixels) => {
         const units = height/pixels
         const row = pixels/3
         const label = 32
-        const scale = Math.min(width/4.15, (row-label)/1.8)*units
-        group.children.forEach((head, i) => {
+        const scale = Math.min(width/(2*span), (row-label)/extent)*units
+        group.children.forEach((holder, i) => {
           const y = pixels/2 - (Math.floor(i/2)+0.5)*row + label/2
-          head.scale.setScalar(scale)
-          head.position.set((i%2 - 0.5)*width/2*units, y*units - 0.1*scale, 0)
+          holder.scale.setScalar(scale)
+          holder.position.set((i%2 - 0.5)*width/2*units, y*units - centre*scale, 0)
         })
       }
       plant = group
@@ -379,7 +515,9 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       isFern = name === 'Silverfrond'
       if (inset) familyLayout = () => {
         // The family inspector places its controls outside the canvas.
-        height = form ? Math.max(4.4/aspect, 4.25) : Math.max(4.45/aspect, 4.82)
+        const width = lowStudy || name === 'Whispergrass' ? 5.1 : 4.85
+        height = Math.max(width/aspect, form ? 4.5 : name === 'Moonveil' ? 6.05 : 5.5)
+        if (lowStudy || name === 'Rosette') studyOffset = -0.86
       }
       if (!keepCamera) reset()
       resize()
@@ -446,22 +584,29 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       }
       display(plant)
     },
-    showSeason(seed: number, programs: Programs = {}) {
+    setGardenHour,
+    showSeason(seed: number, programs: Programs, camera: GardenCamera) {
       // Numbered plantings share the same ground, camera and meadow light.
-      if (preview && plant) {
+      if (season && preview && plant) {
         plant.remove(preview.group)
         disposeMeshes(preview.group)
       } else {
         clearPlant()
         study = follow = living = undefined
         gardenDetail = ''
-        garden = forestFloor(false, programs.Velvetmoss)
-        season = { growMoss: garden.growMoss() }
-        grasses = whispergrass(false, programs.Whispergrass)
+        garden = forestFloor(false, programs.Velvetmoss, true)
+        grasses = whispergrass(false, programs.Whispergrass, true)
         plant = new T.Group()
         plant.add(garden.group, grasses.grass)
-        gardenTarget.set(0, -0.02, 0)
+        gardenTarget.set(0, 0, 0)
         reset()
+        season = {
+          hour: 'Morning', growMoss: garden.growMoss(), camera,
+          shade: gardenShade(light), restoreSun: gardenSun(light, renderer.shadowMap),
+        }
+        focus.set(camera.x, camera.y)
+        zoom = camera.zoom
+        tilt = camera.tilt
       }
       preview = fortnight(veins, intensity, planting(seed), programs)
       plant.add(preview.group)
@@ -528,7 +673,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       rim.intensity = sunny ? 2.45 : 1.35 * intensity.value
       fill.intensity = sunny ? 2.55 : 1.15 * intensity.value ** 2
       specks.material.opacity = sunny ? 0.19 : 0.48
-      if (backdrop) atmosphere(backdrop, mode, aspect)
+      paintBackdrop = true
       dirty = true
     },
     thumbnail() {
@@ -550,10 +695,11 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       if (backdrop) render(previous)
       return img.toDataURL('image/webp', 0.82)
     },
-    get triangles() { return renderer.info.render.triangles },
+    get triangles() { return season?.shade.triangles ?? renderer.info.render.triangles },
     dispose() {
       cancelAnimationFrame(frame)
       observer.disconnect()
+      canvas.removeEventListener('keydown', keydown)
       canvas.removeEventListener('wheel', wheel)
       canvas.removeEventListener('pointerdown', down)
       canvas.removeEventListener('pointermove', move)

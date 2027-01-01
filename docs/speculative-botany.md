@@ -42,13 +42,17 @@ The laboratory reads one program per species. To add a species, define its repea
 
 The persistent garden and separate editor still use the version 1 genomes. Open questions include which plants can pollinate each other, which combinations are fertile and how the environment should select among their offspring.
 
-## Two-parent crosses in Rose
+## Two-parent crosses in the laboratory
 
-[Compare the first two generations](rose-cross.webp). The first parent is the current lab rose. The other parent comes from three hand-tuned Rose programs. This is a simplified model for the game. It makes no prediction about how particular real roses breed.
+[Compare Tulip and Silverfrond](stock-families.webp). Each of the 24 stock plants has three named mates of its own species. Use the same version 2 program for the lab specimen, its mate, and all four offspring. This simplified game model also applies to moss and Dewcap. It makes no prediction about how particular real organisms reproduce.
 
-Each parent contributes one copy of each instruction. Stock parents start with paired values on either side of the visible value. A descendant keeps the two actual copies it received. Their average sets dimensions, density and opening pace. Hue follows the shorter arc around the colour wheel. The more deeply cut petal edge supplies the rim and its nested shape together. A direct edit to a trait replaces its inherited value for the next cross. Unchanged traits still draw from the paired copies.
+The family shares the selected gallery variant, including daisy colour, stem leaf choice and any Moonveil or Silverfrond variant sliders. These set the starting appearance for the whole comparison. The inherited program changes that appearance in each individual. A daisy can change shade within its selected colour. A broad Silverfrond shows lobes in place of leaflet pairs.
 
-Ivory is recessive in this model. One copy leaves the flower coloured, while two copies mask its pigment. The original pink rose and Ivory give four coloured carriers. Cross the first two and inspect [the fourth grandchild](rose-child.webp). **Use rose** returns its expressed program and both copies to the lab. Session experiments do not change the stored world.
+Each parent contributes one copy of each instruction. Stock parents start with paired values on either side of the visible value. A descendant keeps the two actual copies it received. Their average sets dimensions, density and opening pace. Hue follows the shorter arc around the colour wheel. The more deeply cut edge supplies the rim and its nested shape together. A direct edit to a trait replaces its inherited value for the next cross. Unchanged traits still draw from the paired copies.
+
+The first mate expresses a recessive trait. Depending on the species, two copies widen or narrow the repeated organ, shorten it, or reveal ivory in Rose. One copy remains hidden. Choosing two carriers gives the trait a chance to return in the next generation.
+
+[Compare two generations of roses](rose-cross.webp). One copy leaves the flower coloured, while two copies mask its pigment. The original pink rose and Ivory give four coloured carriers. Cross the first two and inspect [the fourth grandchild](rose-child.webp). **Use rose** returns its expressed program and both copies to the lab. Session experiments do not change the stored world.
 
 ## What survives a generation
 

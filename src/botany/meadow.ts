@@ -6,6 +6,7 @@ import { daisyAt, type Study } from './growth.ts'
 import type { Planting } from './gardenStudy.ts'
 import { blade } from './surfaces.ts'
 import { unfoldingInstances } from './unfoldLeaf.ts'
+import { borderWidth, onStone } from './border.ts'
 import { ground } from './forestFloor.ts'
 
 const { sin, PI } = Math
@@ -15,6 +16,12 @@ type MeadowStep = (day: number, ages?: number[]) => void
 
 const cream = 0xfff1cc, cornflower = 0x7487cc, honey = 0xf6a736, rose = 0xd9536b
 export const daisyColours = { Cream: cream, Honey: honey, Blue: cornflower, Rose: rose }
+
+// The gardener picks the daisy's colour. Let inherited pigment vary the
+// shade within that choice, even after a large hue mutation.
+export function daisyShade(program?: Program) {
+  return 0.055 * Math.sin(2 * PI * express('Daisies', program).hue)
+}
 
 // Feed a single low-resolution copy of each gallery plant through the
 // planting sites. Flexible surfaces share a vertex buffer. Repeated parts
@@ -58,7 +65,7 @@ function field(group: T.Group, globe: boolean, capacity: number, program?: Progr
       vertex = index = 0
       for (const batch of batches.values()) batch.count = 0
     },
-    place(day: number, root: T.Vector3, angle: number, height: number, radius: number, pigment: T.Color) {
+    place(day: number, root: T.Vector3, angle: number, height: number, radius: number, pigment: T.Color, leafLight = 1) {
       clock.seek(day, 0)
       model.position.copy(root)
       model.rotation.y = angle
@@ -75,7 +82,7 @@ function field(group: T.Group, globe: boolean, capacity: number, program?: Progr
           point.fromBufferAttribute(local, j).applyMatrix4(mesh.matrixWorld)
           position.setXYZ(vertex, point.x, point.y, point.z)
           tint.copy(mesh.material.color)
-          if (color) tint.multiplyScalar(color.getY(j))
+          if (color) tint.multiplyScalar(color.getY(j) * leafLight)
           colour.setXYZ(vertex++, tint.r, tint.g, tint.b)
         }
       }
@@ -118,7 +125,8 @@ function field(group: T.Group, globe: boolean, capacity: number, program?: Progr
 
 export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting, programs: Programs = {}) {
   const form = express('Rosette', programs.Rosette)
-  const turn = 2.4 + form.spread
+  // Keep successive blades between their neighbours even in a tight spiral.
+  const turn = 2.4 + 0.34*form.spread
   const extraLeaves = randomSequence((plot?.meadowSeed ?? 2199) ^ 127)
   const rand = randomSequence(plot?.meadowSeed ?? 2199)
   const group = new T.Group()
@@ -185,13 +193,17 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
   }
   const globes = field(group, true, openings.length, programs['Purple globe'])
   const daisies = field(group, false, 196, programs.Daisies)
+  const daisyHue = daisyShade(programs.Daisies)
   const steps: MeadowStep[] = []
   let globeIndex = 0, daisyIndex = 0
   function sprig(x: number, z: number, y: number, radius: number, tint: number, globe = false) {
     const foot = new T.Vector3(x + (rand()-0.5)*0.45, 0, z + (rand()-0.5)*0.18)
+    if (plot && onStone(foot.x, foot.z)) foot.z -= 1.15
     foot.y = ground(foot.x, foot.z) - 0.025
     const height = Math.max(0.28, y - foot.y)
     const pigment = new T.Color(tint)
+    if (plot) pigment.multiplyScalar(0.54 + 0.24*smoothstep(x, -5, -1))
+    if (!globe && daisyHue) pigment.offsetHSL(daisyHue, 0, 0)
     // Keep the original seed sequence for the next site. The old meadow
     // drew three traits per leaf, then floret or petal traits between placements.
     const angle = rand() * 1.45 - 0.72
@@ -215,10 +227,11 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
       for (let i = 0; i < petals * 3; i++) rand()
       // Two overlapping waves of seedlings fill the gaps left by spent flowers.
       const birth = plot ? rand() * 49 : 0
+      const leafLight = plot ? 0.26 + 0.24*smoothstep(x, -5, -1) : 1
       steps.push(day => {
         if (plot && day < birth) return
         const age = plot ? ((day - birth) / (5 + index % 3)) % 10 : clock ? daisyAt(day, index).day : 5
-        daisies.place(age, foot, angle, height, radius, pigment)
+        daisies.place(age, foot, angle, height, radius, pigment, leafLight)
       })
     }
   }
@@ -231,17 +244,27 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
   ]) sprig(x, z, y, r, c, true)
 
   // Each drift shares one pigment. Leave the rock and mushrooms clear.
-  for (const [x, z, y, spread, radius, count, colour] of [
+  const drifts = [
     [-1.36,-1.23,0.66,0.67,0.13,10,honey], [-0.53,-1.69,0.78,0.86,0.078,13,cream],
     [0.03,-1.46,0.48,0.62,0.1,12,cornflower], [1.52,-0.83,0.51,0.39,0.12,9,rose],
     [1.24,-0.14,0.17,0.54,0.079,8,cream], [-1.5,0.49,-0.17,0.5,0.085,7,cornflower],
     [-1.26,2.88,-1.29,0.8,0.118,10,cream], [-0.84,3.24,-1.62,0.6,0.098,8,honey],
     [1.31,2.98,-1.19,0.65,0.094,12,cornflower], [0.63,3.44,-1.84,0.66,0.11,7,rose],
     [-2.55,-0.22,0.48,0.76,0.15,13,rose], [2.94,-0.85,0.59,0.61,0.13,14,honey],
-    [3.04,0.17,0.26,0.91,0.125,14,cream], [3.74,0.1,0.41,1.06,0.11,12,rose],
-    [-3.52,-0.15,0.2,0.9,0.135,10,cream], [-3.98,0.84,0.19,0.9,0.13,12,honey],
-    [2.55,1.29,-0.22,0.92,0.12,12,rose], [-2.42,1.07,-0.28,1.06,0.118,13,honey],
-  ]) {
+    [3.04,0.17,0.26,0.91,0.125,14,cream],
+    // The wider border redistributes the outer drifts while keeping the
+    // site counts and random draws of the original clearing.
+    ...(plot ? [
+      [5.12,-0.61,0.49,1.08,0.11,12,rose], [-3.21,-0.92,0.07,0.91,0.11,10,cream],
+      [-5.13,1.77,-0.18,0.77,0.11,12,cornflower], [3.89,2.38,-0.38,1.2,0.12,12,cream],
+      [-2.64,1.98,-0.27,0.97,0.1,13,honey],
+    ] : [
+      [3.74,0.1,0.41,1.06,0.11,12,rose], [-3.52,-0.15,0.2,0.9,0.135,10,cream],
+      [-3.98,0.84,0.19,0.9,0.13,12,honey], [2.55,1.29,-0.22,0.92,0.12,12,rose],
+      [-2.42,1.07,-0.28,1.06,0.118,13,honey],
+    ]),
+  ]
+  for (const [x, z, y, spread, radius, count, colour] of drifts) {
     for (let i = 0; i < count; i++) {
       const dx = (rand()-0.5)*spread, dz = (rand()-0.5)*0.43
       sprig(x+dx, z+dz, y + (rand()-0.43)*0.56, radius*(0.59+rand()*0.55), colour)
@@ -249,7 +272,7 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
   }
   // Low rosettes spill into the foreground and break up the bare earth.
   for (let i = 0; i < 75; i++) {
-    const x = (rand()-0.5)*6.7, z = 2.54 + rand()*1.12
+    const x = (rand()-0.5)*(plot ? borderWidth : 6.7), z = 2.54 + rand()*1.12
     const base = new T.Vector3(x, ground(x, z) - 0.04, z)
     // Consume the founder's eleven leaf samples at every site so an edit
     // cannot move the rest of the patch. Extra leaves have their own stream.

@@ -30,6 +30,13 @@ export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Pl
   const fern = plant(plot?.fern ?? silverfrond, -0.89 + offset, 0, 0.86)
   const caps: ((cap: Morning['caps'][number]) => void)[] = []
   const tree = sapling(programs.Sapling)
+  // The border has a shady end. Its second crown starts later and has
+  // less divided blades so its outline stays distinct against the bark.
+  const bank = plot?.fern.family === 'Silverfrond' && plant({ ...plot.fern, division: 1, fronds: 6 }, -4.01 + offset, -0.02, 0.95)
+  if (plot) {
+    tree.tree.scale.setScalar(0.86)
+    tree.tree.position.set(4.29, ground(4.29, -1.97) - 0.06, -1.97)
+  }
   const meadowSteps: ((day: number, ages?: number[]) => void)[] = []
   group.add(tree.tree, dewcaps(caps, false, programs.Dewcap), meadow(meadowSteps, undefined, plot, programs))
   function seek(day: number) {
@@ -46,6 +53,10 @@ export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Pl
     if (next.body.visible) next.clock.seek(state.second, 0)
     fern.body.visible = state.fern > 0
     if (fern.body.visible) fern.clock.seek(state.fern, 0)
+    if (bank) {
+      bank.body.visible = day > 6
+      if (bank.body.visible) bank.clock.seek(Math.min(72, (day-6)*1.12), 0)
+    }
     tree.seek(state.tree)
     caps.forEach((step, i) => step(state.caps[i]))
     meadowSteps.forEach(step => step(state.morning))

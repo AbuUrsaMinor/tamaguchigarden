@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import { traitValues, type Genome } from './botany/genome'
-import { stock } from './botany/stock'
+import { stock, type StockView } from './botany/stock'
 import { startingGenome } from './botany/catalogue'
 import { depth, duplicate, express, founder, graft, maxDepth, moonveilPlan, mutate, programTraits, recipes,
   type Program, type Programs, type Slot, type Species } from './botany/program'
 
 export type Experiments = {
-  breed: () => void
+  breed: (view: StockView) => void
   plants: Programs
   traits: Record<string, Genome | undefined>
   edit: (key: string, genome?: Genome) => void
@@ -14,9 +14,9 @@ export type Experiments = {
   undo: (name: Species) => void
 }
 
-export default function Dna({ name, variant, lab, done }: { name: Species, variant: number, lab: Experiments, done: () => void }) {
+export default function Dna({ lab, done, selection }: { selection: StockView, lab: Experiments, done: () => void }) {
+  const { item: { species: name, label }, choice: variant } = selection
   const sources = stock.filter(item => item.species !== name)
-  const label = stock.find(item => item.species === name)?.label
   const [source, setSource] = useState(sources.find(item => item.species === 'Moonveil')?.species ?? sources[0].species)
   const [slot, setSlot] = useState<Slot>('repeat')
   const [editing, setEditing] = useState(false)
@@ -93,7 +93,7 @@ export default function Dna({ name, variant, lab, done }: { name: Species, varia
       <button className="primary" onClick={() => lab.update(name, mutate(plant, sibling.current++))}>Mutate</button>
       <button className="glass" disabled={levels >= maxDepth}
         onClick={() => lab.update(name, duplicate(plant))}>Fractal +</button>
-      {name === 'Rose' && <button className="glass breed-button" onClick={lab.breed}>Breed</button>}
+      <button className="glass breed-button" onClick={() => lab.breed(selection)}>Breed</button>
     </div>
     <div>
       <select aria-label="Graft from" value={source} onChange={e => {
