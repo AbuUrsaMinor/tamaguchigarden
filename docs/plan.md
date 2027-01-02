@@ -10,13 +10,15 @@ Our first big test is whether that moment works in one small patch of forest. Co
 
 ## Current priorities
 
-**Seed collection, 2 January, local review.** The customer chose to expand the collection before further environment work. The [tray](seed-tray.webp) now offers all 24 gallery plants. Review [mixed plantings](seed-gardens.webp) for spacing, legibility and the suggested habitats. Next come planting rules and environment refinements, followed by seasons and spread. Defer genetics and sharing until then.
+**Published 2 January.** [Sandbox](https://abuursaminor.github.io/tamaguchigarden/?sandbox) includes the four landscapes, expanding gardens, reflections and the complete seed collection. [Garden](https://abuursaminor.github.io/tamaguchigarden/?garden) includes all 24 plants, the time dial and weather controls.
 
-**Pond framing, local review.** The customer liked the new joins and wanted a little less water in view. [Compare the two heights](pond-height.webp). At the default angle the far bank now sits about 70% down the pond view. Check the balance between the flowers and their reflections on a phone.
+**Seed collection, 2 January, in review.** The customer chose to expand the collection before further environment work. The [tray](seed-tray.webp) now offers all 24 gallery plants. Review [mixed plantings](seed-gardens.webp) for spacing, legibility and the suggested habitats. Next come planting rules and environment refinements, followed by seasons and spread. Defer genetics and sharing until then.
 
-**Pond transitions, local review.** The customer liked the [reflections and ripples](pond-ripple.webp) and asked for smoother transitions to neighbouring land. Compare [the old and new lawn edge](pond-shore-compare.webp) and [the same pond beside lawn, woodland and flowerbed](pond-transitions.webp). Check how the bank looks while panning through each join on a phone.
+**Pond framing, in review.** The customer liked the new joins and wanted a little less water in view. [Compare the two heights](pond-height.webp). At the default angle the far bank now sits about 70% down the pond view. Check the balance between the flowers and their reflections on a phone.
 
-**Sandbox step 2, local review.** Choose a starting landscape or expand at either end. [Compare three stretches of shore](pond-views.webp), [the continuous pond](pond-wide.png) and [planting on the far bank](pond-planting.webp). The customer wants water to fill the foreground, with a layered bank above it. Water lilies and other aquatic plants are a later possibility. Review the shoreline, available planting space and ease of navigation before adding raised beds.
+**Pond transitions, in review.** The customer liked the [reflections and ripples](pond-ripple.webp) and asked for smoother transitions to neighbouring land. Compare [the old and new lawn edge](pond-shore-compare.webp) and [the same pond beside lawn, woodland and flowerbed](pond-transitions.webp). Check how the bank looks while panning through each join on a phone.
+
+**Sandbox step 2, in review.** Choose a starting landscape or expand at either end. [Compare three stretches of shore](pond-views.webp), [the continuous pond](pond-wide.png) and [planting on the far bank](pond-planting.webp). The customer wants water to fill the foreground, with a layered bank above it. Water lilies and other aquatic plants are a later possibility. Review the shoreline, available planting space and ease of navigation before adding raised beds.
 
 **Sandbox step 1.** [The flowerbed](https://abuursaminor.github.io/tamaguchigarden/?sandbox) starts with ferns, moss, grass, rocks and open soil. Compare [the empty bed, three seeds and ten days ahead](sandbox-first.webp), then [a blocked site and two overlapping daisies](sandbox-pick.webp). Check whether the available soil is obvious and the selected plant is easy to identify. Placement, inspection, removal, undo and local saves are working in this first screen.
 
@@ -28,11 +30,11 @@ The [sandbox plan](sandbox.md) starts with one flowerbed and three individually 
 
 ### Laboratory reviews
 
-**Plant placement, 1 January.** The customer spotted repeated positions for clematis, lilac, rose and dandelion. The local preview rearranges all 15 recently added plants by garden number. Compare Nos. 1 through 3 at the same age on [the left bank](garden-bank.webp) and [the right side](garden-layouts.webp).
+**Plant placement, 1 January.** The customer spotted repeated positions for clematis, lilac, rose and dandelion. The numbered garden rearranges all 15 recently added plants by garden number. Compare Nos. 1 through 3 at the same age on [the left bank](garden-bank.webp) and [the right side](garden-layouts.webp).
 
 **Full planting, 1 January.** The customer asked to bring all gallery plants into the garden and discuss evolution. All 24 are in the local numbered gardens. Compare the [first bloom](garden-stock-bloom.webp) and [seed heads and roses](garden-stock.webp).
 
-**Garden clock, 1 January.** The customer asked for a 24-hour dial with fading light and a choice of weather. In the local preview, compare [dawn, midday and twilight](garden-clock.webp) with the garden paused at Bloom. The same planting at 08:00 shows [Dew, Rain and Fog](garden-weather.webp) and [Overcast, Clear and Scorcher](garden-sun.webp). Review the dial on a phone and check whether the dew looks natural.
+**Garden clock, 1 January.** The customer asked for a 24-hour dial with fading light and a choice of weather. Compare [dawn, midday and twilight](garden-clock.webp) with the garden paused at Bloom. The same planting at 08:00 shows [Dew, Rain and Fog](garden-weather.webp) and [Overcast, Clear and Scorcher](garden-sun.webp). Review the dial on a phone and check whether the dew looks natural.
 
 **Atmosphere review, 31 December.** The customer liked the first lighting pass and asked to continue after the handoff. Compare [clear air, mist alone, then mist with shafts of sunlight](garden-mist.webp). The third is in the local build. The [full border](garden-morning.webp) shows how the light changes along the bed. The canopy is fixed. Check the effect at phone size and test physical phone performance before considering more leaf transmission or moving patches of light.
 

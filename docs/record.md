@@ -460,3 +460,9 @@ The customer shared a screenshot showing “Garden · Day 38” and no light but
 ## 2 January 2027 · Sandbox release request
 
 The customer requested a commit, push and release. I included the full sandbox, the numbered garden changes, clock and weather controls, tests and review images. The source branch and Pages branch matched the previous handoff before publication. Kept the standard Pages workflow and separate living garden storage.
+
+## 2 January 2027 · Sandbox published and verified
+
+Pushed [22d0643](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/22d0643f4307a3c9192a8e7bd07ba5eefd9e1947) to main and published [ac07d81](https://github.com/AbuUrsaMinor/tamaguchigarden/commit/ac07d818f52337d26047abc6f7a857167fde072c) to gh-pages. The GitHub Pages build succeeded and the public HTML matched the production assets index-BTzP3hXi.js and index-tA3Y3A8Z.css. All 174 tests, lint, app type check and production build passed. Observations across 100 living gardens matched at day 1,095. The build warned about the bundle size and old Browserslist data.
+
+On the public site in a fresh desktop Chromium profile at 390 × 844, I checked all 25 packet labels, planted a lilac, previewed its flowers and opened Field notes on day one of a living garden. With networking disabled, I reopened both views and verified the stored records were unchanged. The sandbox and living garden remain separate. Physical phone performance and retention over time remain unverified.
