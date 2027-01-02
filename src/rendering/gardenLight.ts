@@ -97,15 +97,21 @@ export function gardenShade(sun: T.DirectionalLight) {
         gl_FragColor = sRGBTransferOETF(colour);
         gl_FragColor.rgb *= colour.a;
         gl_FragColor = gardenMist(gl_FragColor, coord, centre, units.y);
+        gl_FragColor = gardenWeather(gl_FragColor, coord, centre, units.y, units.x);
       }
     `,
   })
   const quad = new FullScreenQuad(material)
   let triangles = 0
   return {
-    setHour: air.setHour,
+    setLight: air.setLight,
+    rain(renderer: T.WebGLRenderer, time: number) {
+      air.uniforms.seconds.value = time
+      quad.render(renderer)
+    },
     get triangles() { return triangles },
-    render(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.OrthographicCamera) {
+    render(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.OrthographicCamera, time: number, output: T.WebGLRenderTarget | null = null) {
+      air.uniforms.seconds.value = time
       renderer.getDrawingBufferSize(size)
       target.setSize(size.x, size.y)
       units.set((camera.top - camera.bottom) / size.y, camera.far - camera.near)
@@ -113,8 +119,10 @@ export function gardenShade(sun: T.DirectionalLight) {
       renderer.render(scene, camera)
       air.update(camera)
       triangles = renderer.info.render.triangles
-      renderer.setRenderTarget(null)
+      output?.setSize(size.x,size.y)
+      renderer.setRenderTarget(output)
       quad.render(renderer)
+      if (output) renderer.setRenderTarget(null)
     },
     dispose() {
       air.dispose()

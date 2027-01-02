@@ -63,7 +63,8 @@ function sections(recipe: LeafRecipe, rows: number) {
 export function bladeStudy(recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, clock: Study, leaflet = 0,
   rows = recipe.fan ? 30 : recipe.division ? 100 : recipe.windows ? 342 : 228) {
   const group = new T.Group()
-  const half = recipe.fan ? 128 : recipe.division ? 7 : recipe.windows ? 26 : recipe.wax ? 20 : 12
+  if (clock.border) rows = recipe.division ? 16 : recipe.spines ? 48 : 24
+  const half = clock.border ? 4 : recipe.fan ? 128 : recipe.division ? 7 : recipe.windows ? 26 : recipe.wax ? 20 : 12
   const stride = 2*half + 1, face = (rows + 1)*stride
   const windows = recipe.windows ? leafWindows(recipe, rows, half) : undefined
   const blade = bladeGrid(rows, half, windows)
@@ -96,7 +97,7 @@ export function bladeStudy(recipe: LeafRecipe, veins: T.Texture, light: T.IUnifo
   const petiole = new T.CubicBezierCurve3(new T.Vector3(recipe.division ? 0 : -0.15, 0, 0),
     new T.Vector3(paired ? -0.008 : -0.04, 0.26, 0.05),
     new T.Vector3(0, 0.58, 0), new T.Vector3(0, 0.92, 0))
-  const support = new T.Mesh(stalk(petiole, recipe.division ? 0.021 : 0.049, 0.36, [], 0.95), green)
+  const support = new T.Mesh(stalk(petiole, recipe.division ? 0.021 : 0.049, 0.36, [], 0.95, clock.border ? 9 : 44), green)
   support.position.y = recipe.division ? 0 : -2.35
   group.add(support, new T.Mesh(blade, skin))
   support.visible = !recipe.basal && !recipe.wax

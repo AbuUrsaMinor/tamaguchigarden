@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Programs } from './program.ts'
 import { moonveil, silverfrond, type Genome } from './genome.ts'
+import { plantBorder } from './borderPlants.ts'
 import { ground } from './forestFloor.ts'
 import { morningAt, secondMoonveil, type Morning } from './mornings.ts'
 import { seasonAt, type Planting } from './gardenStudy.ts'
@@ -39,6 +40,8 @@ export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Pl
   }
   const meadowSteps: ((day: number, ages?: number[]) => void)[] = []
   group.add(tree.tree, dewcaps(caps, false, programs.Dewcap), meadow(meadowSteps, undefined, plot, programs))
+  const border = plot && plantBorder(veins, light, programs, plot)
+  if (border) group.add(border.group)
   function seek(day: number) {
     const state = plot ? seasonAt(day, plot) : morningAt(day)
     first.body.visible = state.standing
@@ -57,6 +60,7 @@ export function fortnight(veins: T.Texture, light: T.IUniform<number>, plot?: Pl
       bank.body.visible = day > 6
       if (bank.body.visible) bank.clock.seek(Math.min(72, (day-6)*1.12), 0)
     }
+    border?.seek(state.morning)
     tree.seek(state.tree)
     caps.forEach((step, i) => step(state.caps[i]))
     meadowSteps.forEach(step => step(state.morning))

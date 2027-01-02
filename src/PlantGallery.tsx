@@ -55,12 +55,13 @@ function requested(key: string, names: readonly string[]) {
   return Math.max(0, names.findIndex(label => label.toLowerCase() === value))
 }
 
-export function Modes({ plants, garden, together = false }: {
-  plants?: () => void, garden?: () => void, together?: boolean
+export function Modes({ plants, garden, sandbox, together = false }: {
+  plants?: () => void, garden?: () => void, sandbox?: () => void, together?: boolean
 }) {
   return <nav className="switcher glass modes" aria-label="Laboratory">
     <button aria-pressed={!together} onClick={plants} disabled={!plants}>Plants</button>
     <button aria-pressed={together} onClick={garden} disabled={!garden}>Garden</button>
+    {sandbox && <button onClick={sandbox}>Sandbox</button>}
   </nav>
 }
 

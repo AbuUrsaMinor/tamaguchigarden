@@ -10,6 +10,7 @@ const shapes = {
   back: <path d="M3 10h11a6 6 0 0 1 0 12h-2M9 4l-6 6 6 6" transform="translate(0 -1)"/>,
   mutate: <><path d="M4 3c0 10 16 8 16 18M20 3C20 13 4 11 4 21M5 6h14M5 18h14M8 9h8M8 15h8" transform="rotate(40 12 12)"/></>,
   tune: <><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></>,
+  cloud: <path d="M7 18h10.5a4.5 4.5 0 0 0 .4-9A6.2 6.2 0 0 0 6 8.6 4.75 4.75 0 0 0 7 18Z"/>,
   sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 5l-1.5 1.5M5 19l1.5-1.5M19 19l-1.5-1.5"/></>,
   sunset: <path d="M2 16h20M6 20h12M6 16a6 6 0 0 1 12 0M12 3v3M3.5 7.5l2 2m13 0 2-2"/>,
   moon: <path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/>,

@@ -215,7 +215,7 @@ function panicle(base: T.Vector3) {
 
 export function lilacStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Lilac')) {
   const shoots = stemPlan(twig)
-  const wood = idleClock()
+  const wood = idleClock(clock.border)
   const plant = stemStudy(twig, foliage, veins, light, wood, shoots, form)
   const { stalks, sites } = panicle(shoots[0].path.getPointAt(1))
   const branches = new T.InstancedMesh(new T.CylinderGeometry(0.8, 1, 1, 6).translate(0, 0.5, 0),

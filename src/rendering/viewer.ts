@@ -15,14 +15,17 @@ import { defaultMoss, forestFloor, ground, type MossForm } from '../botany/fores
 import { dewcaps, whispergrass } from '../botany/undergrowth'
 import { meadow } from '../botany/meadow'
 import { borderWidth } from '../botany/border'
-import { aimGarden, gardenFrame, gardenGesture, gardenHeight, gardenTilt, restingTilt, skyAspect, type GardenCamera } from './gardenCamera'
-import { daylight, lightGarden, type GardenHour } from './gardenHour'
+import { aimGarden, gardenFrame, gardenGesture, gardenHeight, gardenTilt, restingTilt, sandboxTarget, skyAspect, type GardenCamera } from './gardenCamera'
+import { gardenClimate, lightGarden, type GardenSky } from './gardenHour'
 import { gardenShade, gardenSun } from './gardenLight'
+import { pondView } from './pond'
+import { address, bank, last, pondReach, section, span } from '../botany/landscape'
+import { flowerbedScene, type BedView } from './flowerbed'
 import { planting } from '../botany/gardenStudy'
 import { fortnight } from '../botany/fortnight'
 import { disposeMeshes, livingScene } from './living'
 import type { World } from '../botany/world'
-import { atmosphere, type Light } from './atmosphere'
+import { atmosphere, gardenCanopy, type Light } from './atmosphere'
 import { veinMap } from './tissue'
 
 // Width, height and vertical centre in each model's local units.
@@ -96,8 +99,15 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   let study: Study | undefined
   let garden: ReturnType<typeof forestFloor> | undefined
   const gardenTint = { value: new T.Vector3(1, 1, 1) }
+  let bed: ReturnType<typeof flowerbedScene> | undefined
+  let bedView: BedView | undefined
+  let pond: ReturnType<typeof pondView> | undefined
+  let beforeDraft: GardenCamera | undefined
+  let current = 0, radius = 0
   let season: {
-    hour: GardenHour,
+    climate: ReturnType<typeof gardenClimate>,
+    canopy: ReturnType<typeof gardenCanopy>,
+    raining: boolean,
     growMoss: (age: number) => void, camera: GardenCamera,
     shade: ReturnType<typeof gardenShade>, restoreSun: () => void,
   } | undefined
@@ -139,6 +149,9 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (season) {
       height = gardenHeight(aspect, h)
       gardenTarget.y = -0.02 + 0.42*Math.max(0, 6.6 - height)
+    }
+    if (bed) {
+      height = Math.max(6.3, span/aspect)
     }
     if (familyLayout) {
       height = 5.6
@@ -191,8 +204,45 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     if (gardenDetail) return Math.max(2.05, 2.33 / aspect)
     return follow ? Math.max(1.55 / aspect, 2.45) : height
   }
-  function constrainGarden() {
+  function constrainGarden(reason?: 'move' | 'refresh') {
     if (!season) return
+    if (bed && bedView && plant) {
+      const { land } = bedView
+      // An edge-on horizontal water surface cannot fill the foreground.
+      if (land.sections.some(s => s.biome === 'Pond')) tilt = Math.max(tilt,.32)
+      const limit = height * (1 - 1/zoom)/2
+      const extra = Math.max(0, (span-height*aspect/zoom)/2)
+      focus.x = T.MathUtils.clamp(focus.x, land.first*span-extra, last(land)*span+extra)
+      const y = sandboxTarget(land,focus.x,height)
+      // A pinch or horizontal drag should keep its vertical anchor while
+      // zoomed in. At full width the clamp follows the landscape instead.
+      if (reason === 'move') focus.y += gardenTarget.y-y
+      gardenTarget.y = y
+      focus.y = T.MathUtils.clamp(focus.y, -limit, limit)
+      const halfWidth = height*aspect/(2*zoom)+pondReach
+      let visible = false
+      for (let at=address(focus.x-halfWidth); at<=address(focus.x+halfWidth-1e-8); at++) {
+        if (section(land,at)?.biome === 'Pond') visible = true
+      }
+      if (visible && backdrop) pond ??= pondView(backdrop)
+      else if (pond) {
+        pond.dispose()
+        pond = undefined
+      }
+      const next = address(focus.x)
+      const reach = Math.ceil(halfWidth/span)
+      if (reason === 'refresh' || current !== next || reach !== radius) {
+        if (current !== next) bedView.onScreen(next)
+        current = next
+        radius = reach
+        // Keep the active strip near the shadow camera even far from home.
+        plant.position.x = -current*span
+        bed.update(bedView, current, radius)
+        display(plant)
+      }
+      dirty = true
+      return
+    }
     const { x, y, fraction, skyShift } = gardenFrame(focus.x, focus.y, height, aspect, zoom)
     focus.set(x, y)
     Object.assign(season.camera, { x, y, zoom, tilt })
@@ -205,11 +255,19 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   function render(time: number) {
     if (!plant) return
     // Resize and light changes often arrive in the same frame on entry.
-    if (backdrop && paintBackdrop && backdropAspect) {
-      atmosphere(backdrop, mode, backdropAspect, season?.hour)
+    if (season && (paintBackdrop || season.climate.moving)) {
+      const state = season.climate.sample(time, reduce.matches)
+      intensity.value = lightGarden(state, light, rim, fill, gardenTint.value)
+      season.shade.setLight(state)
+      season.raining = state.conditions.z > 0
+      specks.material.opacity = .19 * (1 - Math.max(0, state.conditions.x)) * (1 - state.night)
+      if (backdrop && backdropAspect) season.canopy(backdrop, backdropAspect, state)
+      paintBackdrop = false
+    } else if (backdrop && paintBackdrop && backdropAspect) {
+      atmosphere(backdrop, mode, backdropAspect)
       paintBackdrop = false
     }
-    const t = reduce.matches || preview || comparison ? 0 : time * 0.001
+    const t = reduce.matches || preview || bed || comparison ? 0 : time * 0.001
     const radius = viewHeight() / (2 * zoom)
     camera.top = radius
     camera.bottom = -radius
@@ -224,7 +282,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     }
     if (season) {
       // Only the eye moves. Lighting and cast shadows stay in world space.
-      aimGarden(camera, focus.x, gardenTarget.y + focus.y, tilt)
+      aimGarden(camera, focus.x + plant.position.x, gardenTarget.y + focus.y, tilt, !bed)
     } else if (garden) {
       camera.rotation.set(0, 0, 0)
       target.copy(gardenTarget).applyQuaternion(plant.quaternion)
@@ -243,13 +301,31 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     specks.position.y = Math.sin(t * 0.16) * 0.48
     specks.rotation.z = Math.sin(t * 0.21) * 0.09
     grasses?.breeze(t)
-    if (season) season.shade.render(renderer, scene, camera)
-    else renderer.render(scene, camera)
+    if (season) {
+      const seconds = reduce.matches ? 0 : time*.001
+      season.shade.render(renderer, scene, camera, seconds, pond?.still)
+      if (pond) {
+        pond.refresh(renderer, scene, camera, aspect/backdropAspect)
+        pond.draw(renderer, camera, seconds)
+      }
+    } else renderer.render(scene, camera)
   }
   function loop(now: number) {
     frame = requestAnimationFrame(loop)
-    const still = !!comparison || !!preview || reduce.matches
-    if (paused || document.hidden || (!dirty && (still ? !settle : now - previous < 32))) return
+    const still = !!comparison || !!preview || !!bed || reduce.matches
+    if (paused || document.hidden) return
+    if (!dirty && !season?.climate.moving && (still ? !settle : now - previous < 32)) {
+      if (pond && !reduce.matches && now - previous >= 32) {
+        pond.draw(renderer, camera, now*.001)
+        previous = now
+      }
+      // Falling rain can reuse the last scene and depth while growth is paused.
+      if (season?.raining && !reduce.matches && now - previous >= 32) {
+        season.shade.rain(renderer, now*.001)
+        previous = now
+      }
+      return
+    }
     previous = now
     // A material swap on software WebGL can leave a partial frame after
     // the first redraw. Refresh the shadow map on the final still pass.
@@ -274,7 +350,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     ).multiplyScalar(span / (z * bounds.height))
     focus.add(worldOffset(previous, zoom)).sub(worldOffset(anchor, next))
     zoom = next
-    if (season) return constrainGarden()
+    if (season) return constrainGarden('move')
     const limit = span * (1 - 1 / zoom) * 0.5
     focus.x = T.MathUtils.clamp(focus.x, -limit * aspect, limit * aspect)
     focus.y = T.MathUtils.clamp(focus.y, -limit, limit)
@@ -285,7 +361,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   }
   function reset() {
     angle = 0
-    tilt = gardenDetail === 'Dewcap' ? 0.05 : gardenDetail === 'Velvetmoss' ? 0.47 : garden ? restingTilt : 0
+    tilt = bed ? .51 : gardenDetail === 'Dewcap' ? 0.05 : gardenDetail === 'Velvetmoss' ? 0.47 : garden ? restingTilt : 0
     if (comparison === 'Flower study') {
       angle = 0.16
       tilt = flowerTilt
@@ -298,7 +374,7 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   function pan(dx: number) {
     const units = height / (canvas.clientHeight * zoom)
     focus.x += dx * units
-    constrainGarden()
+    constrainGarden('move')
   }
   function tiltGarden(dy: number) {
     tilt = gardenTilt(tilt, dy, canvas.clientHeight)
@@ -359,24 +435,25 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   canvas.addEventListener('pointermove', move)
   canvas.addEventListener('lostpointercapture', up)
   canvas.addEventListener('dblclick', reset)
-  function setGardenHour(hour: GardenHour) {
+  function setGardenSky(sky: GardenSky) {
     if (!season) return
-    season.hour = hour
-    const profile = daylight[hour]
-    lightGarden(hour, light, rim, fill)
-    intensity.value = profile.exposure
-    gardenTint.value.fromArray(profile.tissue)
-    season.shade.setHour(hour)
+    season.climate.set(sky, performance.now(), reduce.matches)
     paintBackdrop = dirty = true
   }
   function clearPlant() {
+    pond?.dispose()
+    pond = undefined
+    bed = bedView = beforeDraft = undefined
     comparison = studyName = undefined
     familyLayout = undefined
     hanging = false
     lowStudy = false
     if (season) {
       if (backdrop) backdrop.style.transform = ''
-      setGardenHour('Morning')
+      const initial = gardenClimate().sample(0, true)
+      intensity.value = lightGarden(initial, light, rim, fill, gardenTint.value)
+      specks.material.opacity = .19
+      paintBackdrop = true
       season.shade.dispose()
       season.restoreSun()
       season = undefined
@@ -387,7 +464,8 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
   }
   function display(plant: T.Group) {
     plant.traverse(obj => {
-      if (!(obj instanceof T.Mesh)) return
+      if (!(obj instanceof T.Mesh) || (bed && obj.material instanceof T.MeshBasicMaterial)) return
+      if (bed && obj.name === 'water') return
       obj.castShadow = obj.receiveShadow = true
       if (season && obj.material instanceof T.ShaderMaterial) {
         obj.material.defines.GARDEN_LINEAR = 1
@@ -398,6 +476,32 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
     shadow.needsUpdate = true
     scene.add(plant)
     dirty = true
+  }
+  function startGarden(programs: Programs, camera: GardenCamera, kind: true | 'flowerbed') {
+    clearPlant()
+    study = follow = living = undefined
+    gardenDetail = ''
+    plant = new T.Group()
+    if (kind === 'flowerbed') {
+      garden = grasses = preview = undefined
+      const floor = new T.Group()
+      bed = flowerbedScene(floor, veins, intensity)
+      plant.add(floor, bed.group)
+    } else {
+      garden = forestFloor(false, programs.Velvetmoss, true)
+      grasses = whispergrass(false, programs.Whispergrass, true)
+      plant.add(garden.group, grasses.grass)
+    }
+    gardenTarget.set(0, 0, 0)
+    reset()
+    season = {
+      climate: gardenClimate(), canopy: gardenCanopy(), raining: false,
+      growMoss: garden?.growMoss() ?? (() => {}), camera,
+      shade: gardenShade(light), restoreSun: gardenSun(light, renderer.shadowMap),
+    }
+    focus.set(camera.x, camera.y)
+    zoom = camera.zoom
+    tilt = camera.tilt
   }
   function trackCurl(enabled: boolean) {
     follow = enabled ? plant?.getObjectByName('Unrolling edge') : undefined
@@ -584,34 +688,56 @@ export function viewer(canvas: HTMLCanvasElement, backdrop?: HTMLCanvasElement) 
       }
       display(plant)
     },
-    setGardenHour,
+    setGardenSky,
+    showBed(state: BedView) {
+      if (!bed) {
+        startGarden({}, { x: 0, y: 0, zoom: 1, tilt: .51 }, 'flowerbed')
+        resize()
+      }
+      if (state.draft !== bedView?.draft || (state.draft !== undefined && state.land !== bedView?.land)) {
+        if (state.draft !== undefined) {
+          beforeDraft ??= { x: focus.x, y: focus.y, zoom, tilt }
+          focus.set(state.draft*span,0)
+          zoom = 1
+          tilt = .51
+        } else if (beforeDraft) {
+          focus.set(beforeDraft.x,beforeDraft.y)
+          zoom = beforeDraft.zoom
+          tilt = beforeDraft.tilt
+          beforeDraft = undefined
+        }
+      }
+      bedView = state
+      constrainGarden('refresh')
+    },
+    visitBed(at: number) {
+      if (!bed) return
+      focus.set(at*span,0)
+      zoom = 1
+      constrainGarden()
+    },
+    pickBed(x: number, y: number) {
+      const box = canvas.getBoundingClientRect()
+      const point = new T.Vector2((x-box.left)/box.width*2-1, 1-(y-box.top)/box.height*2)
+      const hit = bed?.hit(camera, point, box.width, box.height)
+      if (pond && bedView && hit?.spot && !hit.ids.length && !reduce.matches) {
+        const { x,z } = hit.spot
+        if (bank(bedView.land,x,z) < 0) pond.disturb(x,z,performance.now()*.001)
+      }
+      return hit
+    },
     showSeason(seed: number, programs: Programs, camera: GardenCamera) {
       // Numbered plantings share the same ground, camera and meadow light.
       if (season && preview && plant) {
         plant.remove(preview.group)
         disposeMeshes(preview.group)
       } else {
-        clearPlant()
-        study = follow = living = undefined
-        gardenDetail = ''
-        garden = forestFloor(false, programs.Velvetmoss, true)
-        grasses = whispergrass(false, programs.Whispergrass, true)
-        plant = new T.Group()
-        plant.add(garden.group, grasses.grass)
-        gardenTarget.set(0, 0, 0)
-        reset()
-        season = {
-          hour: 'Morning', growMoss: garden.growMoss(), camera,
-          shade: gardenShade(light), restoreSun: gardenSun(light, renderer.shadowMap),
-        }
-        focus.set(camera.x, camera.y)
-        zoom = camera.zoom
-        tilt = camera.tilt
+        startGarden(programs, camera, true)
       }
       preview = fortnight(veins, intensity, planting(seed), programs)
-      plant.add(preview.group)
+      plant!.add(preview.group)
       resize()
-      display(plant)
+      display(plant!)
     },
     seekSeason(day: number) {
       if (!preview || !grasses) return

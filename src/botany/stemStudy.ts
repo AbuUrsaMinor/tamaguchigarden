@@ -14,14 +14,13 @@ const V = T.Vector3
 const { clamp, smoothstep, lerp } = T.MathUtils
 const { sin, cos, exp, max, min, sqrt, ceil, round, PI } = Math
 const ages = [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1]
-const sides = 16
 
 type Part = T.Mesh<T.BufferGeometry, T.ShaderMaterial>
 
 // Sample one opening leaf and share it between every node. Each leaf only
 // needs its own blend of these poses, with its petiole base at the origin.
-function leafPoses(recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>) {
-  const clock = idleClock()
+function leafPoses(recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, border?: boolean) {
+  const clock = idleClock(border)
   // Teeth need more rows than a smooth or lobed edge. Fans have their own grid.
   const rows = recipe.fan ? undefined : recipe.margin.count ? 176 : 96
   const study = recipe.division ? compoundLeaf(recipe, veins, light, clock, 52) : bladeStudy(recipe, veins, light, clock, 0, rows)
@@ -134,8 +133,9 @@ function prickles(tube: T.TubeGeometry, count: number, radius: number) {
 
 // The centre line is fixed on the finished stem. Growth reveals more of it,
 // while older wood thickens around the same joints.
-export function shootTube(g: StemRecipe, shoot: Shoot, radius: number, material: T.Material) {
-  const segments = shoot.depth ? 40 : 160
+export function shootTube(g: StemRecipe, shoot: Shoot, radius: number, material: T.Material, border = false) {
+  const sides = border ? 8 : 16
+  const segments = (shoot.depth ? 40 : 160) / (border ? 2 : 1)
   const geo = new T.TubeGeometry(shoot.path, segments, 1, sides)
   const { position, normal } = geo.attributes
   const out = normal.array.slice()
@@ -229,7 +229,7 @@ export function stemStudy(g: StemRecipe, recipe: LeafRecipe, veins: T.Texture, l
   if (stake) group.add(gardenStake(stake))
   const bark = new T.MeshLambertMaterial({ vertexColors: true })
   const thread = new T.MeshLambertMaterial({ color: 0xb5ca64, emissive: 0x1c2209 })
-  const posesFor = (leaf: LeafRecipe) => leafPoses(form ? inheritedLeaf(leaf, form) : leaf, veins, light)
+  const posesFor = (leaf: LeafRecipe) => leafPoses(form ? inheritedLeaf(leaf, form) : leaf, veins, light, clock.border)
   let template = posesFor(recipe)
   let current = recipe
 
@@ -245,7 +245,7 @@ export function stemStudy(g: StemRecipe, recipe: LeafRecipe, veins: T.Texture, l
       : g.thickness*(shoot.rank ? 0.78 - 0.065*shoot.rank : 1)
     // Turning off a branch must not change where the others grow.
     if (shoot.depth && shoot.rank > g.branches) continue
-    const tube = shootTube(g, shoot, radii[index], bark)
+    const tube = shootTube(g, shoot, radii[index], bark, clock.border)
     tube.mesh.name = 'Shoot ' + index
     organs.push(tube)
     group.add(tube.mesh)

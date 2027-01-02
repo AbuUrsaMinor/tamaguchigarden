@@ -58,7 +58,7 @@ export function fernCrown(veins: T.Texture, light: T.IUniform<number>, clock: St
       const angle = lean*(1 + form.spread) + bend*(1 - 0.5*form.lift)*t**1.68 + 0.057*sin(10*t + i)
       return point.addScaledVector(new V(sin(angle), cos(angle), 0), recipe.length/48).clone()
     }))
-    const local = idleClock()
+    const local = idleClock(clock.border)
     const frond = dividedFrond(recipe, veins, light, local, { path, curl: -Math.sign(lean), pairs: Math.round(pairs*form.count/15) })
     frond.name = 'Frond '+i
     frond.rotation.set(tilt, yaw, 0)
@@ -141,7 +141,7 @@ export function grassStem(veins: T.Texture, light: T.IUniform<number>, clock: St
       const ring = new T.Mesh(collar, collarMaterial)
       ring.scale.setScalar(radius/0.033)
       ring.scale.y *= 0.45
-      const leafClock = idleClock()
+      const leafClock = idleClock(clock.border)
       const leaf = bladeStudy(inheritedLeaf({ ...leaves.Grass, length: (1.65 - 0.32*node)*height*form.size(node),
         breadth: (0.157 - 0.029*node)*height, cup: 0.67 }, form), veins, light, leafClock, index*3+node, 72)
       const socket = new T.Group()
@@ -175,7 +175,7 @@ export function grassStem(veins: T.Texture, light: T.IUniform<number>, clock: St
   return tuft
 }
 
-function runnerCrown(form: Expression, position: T.Vector3, start: number, size: number, veins: T.Texture, light: T.IUniform<number>) {
+function runnerCrown(parent: Study, form: Expression, position: T.Vector3, start: number, size: number, veins: T.Texture, light: T.IUniform<number>) {
   const crown = new T.Group()
   crown.position.copy(position)
   const recipe = { ...leaves.Clover, breadth: 1.26, length: 1.32,
@@ -183,7 +183,7 @@ function runnerCrown(form: Expression, position: T.Vector3, start: number, size:
     surface: { ...leaves.Clover.surface, chevron: 0, pigment: [0.24, 0.43, 0.115] as [number, number, number] },
     margin: { count: 15, depth: 0.042, peak: 0.72 } }
   const fans = Array.from({ length: form.count }, (_, i) => {
-    const clock = idleClock()
+    const clock = idleClock(parent.border)
     const stalks = compoundLeaf(inheritedLeaf(recipe, form), veins, light, clock)
     const mount = new T.Group()
     mount.scale.setScalar(size*(1 - i*0.105)*form.size(i))
@@ -216,7 +216,7 @@ export function runnerStem(veins: T.Texture, light: T.IUniform<number>, clock: S
   const runner: Shoot = { path, depth: 0, nodes: 2, start: 0.14, duration: 0.59,
     heading: 0, parent: -1, joint: 0, rank: 0 }
   const material = new T.MeshLambertMaterial({ vertexColors: true, color: 0xb89154 })
-  const tube = shootTube({ ...stems.Soft, taper: 0.09 }, runner, 0.038, material)
+  const tube = shootTube({ ...stems.Soft, taper: 0.09 }, runner, 0.038, material, clock.border)
   tube.mesh.name = 'Runner'
   group.add(tube.mesh)
   const rootMaterial = new T.MeshStandardMaterial({ color: 0xa18456, roughness: 0.95 })
@@ -224,7 +224,7 @@ export function runnerStem(veins: T.Texture, light: T.IUniform<number>, clock: S
     const position = path.getPointAt(station)
     const reached = runner.start + station*runner.duration
     const birth = i ? reached + 0.047 : 0
-    const plant = runnerCrown(form, position, birth, [0.51, 0.43, 0.34][i], veins, light)
+    const plant = runnerCrown(clock, form, position, birth, [0.51, 0.43, 0.34][i], veins, light)
     plant.mesh.name = i ? 'Daughter crown ' + i : 'Parent crown'
     group.add(plant.mesh)
     const roots = i ? [0.15, 2.8, 4.75].map(angle => {
@@ -292,7 +292,7 @@ export function tulipStem(veins: T.Texture, light: T.IUniform<number>, clock: St
   const shoot: Shoot = { path, depth: 0, nodes: 3, start: -0.04, duration: 0.83, heading: 0,
     parent: -1, joint: 0, rank: 0 }
   const green = new T.MeshLambertMaterial({ vertexColors: true, color: 0xd2e6a8 })
-  const stem = shootTube({ ...stems.Soft, taper: 0.26 }, shoot, 0.075, green)
+  const stem = shootTube({ ...stems.Soft, taper: 0.26 }, shoot, 0.075, green, clock.border)
   stem.mesh.name = 'Tulip stem'
   group.add(stem.mesh)
   // The blade starts partway around the stem, with a flush base and no petiole.
@@ -300,7 +300,7 @@ export function tulipStem(veins: T.Texture, light: T.IUniform<number>, clock: St
     length: 2.48, breadth: 0.66, widest: 0.27, base: 0.16, tip: 1.23, cup: 0.33, twist: 0.23,
     surface: { ...leaves.Grass.surface, pigment: [0.36, 0.55, 0.36], midrib: 0.43, sideVeins: 0.04 } }
   const leavesOnStem = [0.12, 0.25, 0.39].map((u, i) => {
-    const leafClock = idleClock()
+    const leafClock = idleClock(clock.border)
     const leaf = bladeStudy(inheritedLeaf({ ...recipe, length: recipe.length*(1 - 0.19*i), breadth: recipe.breadth*(1 - 0.15*i) }, form),
       veins, light, leafClock, i, 96)
     leaf.children[0].visible = false
@@ -313,7 +313,7 @@ export function tulipStem(veins: T.Texture, light: T.IUniform<number>, clock: St
     group.add(joint)
     return { u, joint, leafClock, wrap, turn, birth: 0.036 + i*0.097 }
   })
-  const { head: bud, seek: bloom } = tulipFlower(form)
+  const { head: bud, seek: bloom } = tulipFlower(form, clock.border ? 2 : 1)
   bud.name = 'Closed bud'
   group.add(bud)
   const foot = new V()

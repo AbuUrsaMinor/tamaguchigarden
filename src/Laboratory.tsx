@@ -2,20 +2,22 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { stock, type Selection, type StockView } from './botany/stock'
 import { useStudyViewer } from './useStudyViewer'
 import { Modes, PlantGrid, Player } from './PlantGallery'
+import Sandbox from './Sandbox'
 import Growth from './Growth'
 import Inheritance from './Inheritance'
 import Breeding, { type Trial } from './Breeding'
 import { stemLeaves } from './botany/stemRecipe'
 import Icon from './Icon'
-import { hours, type GardenHour } from './rendering/gardenHour'
+import { morning, weatherTypes, type GardenSky, type Weather } from './rendering/gardenHour'
 import { restingTilt, type GardenCamera } from './rendering/gardenCamera'
 import type { Genome } from './botany/genome'
 import type { Experiments } from './Dna'
 import type { Program, Programs, Species } from './botany/program'
 import './Laboratory.css'
 
-function initialStudy(): Selection | 'Garden' | 'Inheritance' | 'Breeding' | undefined {
+function initialStudy(): Selection | 'Sandbox' | 'Garden' | 'Inheritance' | 'Breeding' | undefined {
   const params = new URLSearchParams(location.search)
+  if (params.has('sandbox')) return 'Sandbox'
   if (params.has('garden')) return 'Garden'
   const name = params.get('gallery')
   if (name === 'breeding') return 'Breeding'
@@ -34,7 +36,7 @@ export default function Laboratory({ launch }: { launch: boolean }) {
     if (gallery.current) gallery.current.scrollTop = scroll.current
   }, [study])
   const [seed, setSeed] = useState(0)
-  const [hour, setHour] = useState<GardenHour>('Morning')
+  const [sky, setSky] = useState(morning)
   const [history, setHistory] = useState<Partial<Record<Species, Program[]>>>({})
   const [traits, setTraits] = useState<Record<string, Genome | undefined>>({})
   // Relighting the same planting must leave its geometry and growth alone.
@@ -70,7 +72,7 @@ export default function Laboratory({ launch }: { launch: boolean }) {
   const camera = useRef<GardenCamera>({ x: 0, y: 0, zoom: 1, tilt: restingTilt })
   const gardenDay = useRef<number | undefined>(undefined)
   const plants = () => setStudy(undefined)
-  function open(next: Selection | 'Garden') {
+  function open(next: Selection | 'Sandbox' | 'Garden') {
     if (gallery.current) scroll.current = gallery.current.scrollTop
     setStudy(next)
   }
@@ -82,8 +84,9 @@ export default function Laboratory({ launch }: { launch: boolean }) {
     window.addEventListener('keydown', back)
     return () => window.removeEventListener('keydown', back)
   }, [])
+  if (study === 'Sandbox') return <Sandbox back={plants}/>
   if (study === 'Garden') return <GardenPlayer programs={programs} seed={seed} change={setSeed}
-    plants={plants} lastDay={gardenDay} camera={camera} hour={hour} setHour={setHour}/>
+    plants={plants} lastDay={gardenDay} camera={camera} sky={sky} setSky={setSky}/>
   if (study === 'Breeding') {
     const { item, choice } = entry
     const { species } = item
@@ -100,14 +103,14 @@ export default function Laboratory({ launch }: { launch: boolean }) {
   return <main ref={gallery} className="laboratory">
     <div className="catalogue">
       <div className="lab-name"><Icon name="flower"/><h1>Tamaguchi Garden</h1></div>
-      <Modes garden={garden}/>
+      <Modes garden={garden} sandbox={() => open('Sandbox')}/>
       <PlantGrid choose={open}/>
     </div>
   </main>
 }
 
-function GardenPlayer({ programs, seed, change, plants, lastDay, camera, hour, setHour }: {
-  hour: GardenHour, setHour: (value: GardenHour) => void
+function GardenPlayer({ programs, seed, change, plants, lastDay, camera, sky, setSky }: {
+  sky: GardenSky, setSky: (value: GardenSky) => void
   camera: React.RefObject<GardenCamera>
   programs: Programs, seed: number, change: (seed: number) => void, plants: () => void,
   lastDay: React.RefObject<number | undefined>
@@ -120,8 +123,7 @@ function GardenPlayer({ programs, seed, change, plants, lastDay, camera, hour, s
     view.current?.showSeason(seed, programs, camera.current)
     view.current?.seekSeason(lastDay.current ?? 0)
   }, [seed, lastDay, view, programs, camera])
-  useLayoutEffect(() => { view.current?.setGardenHour(hour) }, [view, hour])
-  const next = hours[(hours.indexOf(hour)+1) % hours.length]
+  useLayoutEffect(() => { view.current?.setGardenSky(sky) }, [view, sky])
   const seek = useCallback((day: number) => {
     lastDay.current = day
     view.current?.seekSeason(day)
@@ -140,14 +142,20 @@ function GardenPlayer({ programs, seed, change, plants, lastDay, camera, hour, s
           <span aria-live="polite">No. {seed + 1}</span>
           <button aria-label="Next garden" onClick={() => change(seed + 1)}><Icon name="chevron"/></button>
         </div>
-        <button className="glass garden-hour" title={`${hour} · Switch to ${next}`} onClick={() => setHour(next)}>
-          <Icon name={hour === 'Morning' ? 'sun' : hour === 'Golden hour' ? 'sunset' : 'moon'}/>
-        </button>
+        <label className="glass garden-weather" title="Weather">
+          <Icon name="cloud"/><span>{sky.weather}</span><Icon name="chevron"/>
+          <select aria-label="Weather" value={sky.weather}
+            onChange={event => setSky({ ...sky, weather: event.target.value as Weather })}>
+            {weatherTypes.map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>
       </>}
       <button className={hidden ? 'restore' : 'glass'} title={hidden ? 'Show controls' : 'Hide controls'}
         onClick={() => setHidden(!hidden)}><Icon name={hidden ? 'show' : 'hide'}/></button>
     </header>
     {unavailable ? <p className="error">This study needs WebGL 2. Try enabling hardware acceleration.</p> :
-      <Growth family="Garden" hour={hour} initialDay={initialDay} hidden={hidden} seek={seek}/>}
+      <Growth family="Garden" sky={sky} setHour={hour => {
+        if (hour !== sky.hour) setSky({ ...sky, hour })
+      }} initialDay={initialDay} hidden={hidden} seek={seek}/>}
   </main>
 }

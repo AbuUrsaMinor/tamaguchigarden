@@ -1,18 +1,18 @@
-import type { GardenHour } from './gardenHour'
+import type { GardenHour, GardenLight } from './gardenHour'
 import { randomSequence } from '../botany/genome'
 
 export const lighting = ['Daylight', 'Forest', 'Night', 'Studio'] as const
 export type Light = typeof lighting[number]
 
 // Paint the distant, out-of-focus canopy once per viewpoint size or light change.
-export function atmosphere(canvas: HTMLCanvasElement, light: Light, aspect: number, hour?: GardenHour) {
+export function atmosphere(canvas: HTMLCanvasElement, light: Light, aspect: number, hour?: GardenHour, dawn = false) {
   const rand = randomSequence(223)
   const h = Math.round(Math.min(1200, 2048 / aspect))
   const w = Math.round(h * aspect)
   canvas.width = w
   canvas.height = h
   const c = canvas.getContext('2d')!
-  if (light === 'Daylight') return daylight(c, w, h, hour)
+  if (light === 'Daylight') return daylight(c, w, h, hour, dawn)
   const night = light === 'Night'
   const studio = light === 'Studio'
   c.fillStyle = studio ? '#292834' : night ? '#03081c' : '#031614'
@@ -116,7 +116,7 @@ export function atmosphere(canvas: HTMLCanvasElement, light: Light, aspect: numb
 
 // Paint distant trees and the next bank of flowers on separate focal planes.
 // Blur each whole layer once, keeping the near plants crisp in WebGL.
-function daylight(c: CanvasRenderingContext2D, w: number, h: number, hour?: GardenHour) {
+function daylight(c: CanvasRenderingContext2D, w: number, h: number, hour?: GardenHour, dawn = false) {
   const border = !!hour
   const blue = hour === 'Blue hour', gold = hour === 'Golden hour'
   const rand = randomSequence(312)
@@ -197,7 +197,7 @@ function daylight(c: CanvasRenderingContext2D, w: number, h: number, hour?: Gard
     c.fillStyle = afterglow
     c.fillRect(0, 0, w, h)
   }
-  const sunX = w * (gold || blue ? 0.67 : border ? 0.58 : 0.33)
+  const sunX = w * (gold && dawn ? 0.37 : gold || blue ? 0.67 : border ? 0.58 : 0.33)
   const sunY = h * (blue ? 0.32 : gold ? 0.235 : 0.13)
   const sun = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, h*0.54)
   sun.addColorStop(0, blue ? '#efa1bd52' : gold ? '#ffedafdf' : '#fff7cf72')
@@ -212,5 +212,55 @@ function daylight(c: CanvasRenderingContext2D, w: number, h: number, hour?: Gard
     canopy.addColorStop(1, '#133b3400')
     c.fillStyle = canopy
     c.fillRect(0, 0, w, h)
+  }
+}
+
+// Cache each distant painting at the current aspect. Scrubbing the clock
+// only composites the two neighbouring skies, never repaints the trees.
+export function gardenCanopy() {
+  const paintings = new Map<string, HTMLCanvasElement>()
+  let aspect = 0
+  function painting(hour: GardenHour, dawn: boolean) {
+    const key = dawn && hour === 'Golden hour' ? 'Dawn' : hour
+    let image = paintings.get(key)
+    if (!image) {
+      image = document.createElement('canvas')
+      atmosphere(image, 'Daylight', aspect, hour, dawn)
+      paintings.set(key, image)
+    }
+    return image
+  }
+  return (canvas: HTMLCanvasElement, ratio: number, light: GardenLight) => {
+    if (aspect !== ratio) {
+      paintings.clear()
+      aspect = ratio
+    }
+    const { from, to, t, night, conditions, noon } = light
+    const base = painting(from, light.dawn)
+    const { width, height } = base
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width
+      canvas.height = height
+    }
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(base, 0, 0)
+    if (t && from !== to) {
+      ctx.globalAlpha = t
+      ctx.drawImage(painting(to, light.dawn), 0, 0)
+    }
+    const cloud = Math.max(0, conditions.x), heat = Math.max(0, -conditions.x)
+    ctx.globalAlpha = .14*noon + .26*heat
+    ctx.fillStyle = '#ffde90'
+    ctx.fillRect(0, 0, width, height)
+    ctx.globalAlpha = .58*cloud
+    ctx.fillStyle = '#82949d'
+    ctx.fillRect(0, 0, width, height)
+    ctx.globalAlpha = .49*conditions.z
+    ctx.fillStyle = '#314e66'
+    ctx.fillRect(0, 0, width, height)
+    ctx.globalAlpha = night*.79
+    ctx.fillStyle = '#020b21'
+    ctx.fillRect(0, 0, width, height)
+    ctx.globalAlpha = 1
   }
 }

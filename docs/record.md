@@ -322,3 +322,141 @@ The customer asked whether I found the handoff. I checked it against Git and con
 The customer asked to push the current work and publish it. I released the existing lab changes together, including the 24-plant gallery and breeding, the wider numbered garden, and the three light presets. I confirmed that the previous Pages build was `4a1d3a7`, which served source commit `fff1fe9`.
 
 Pushed source commit `3c7cf28` to `main` and published Pages commit `4072ad7`. Lint, the app type check, all 147 tests and the production build passed. Observations across 100 gardens matched the recorded run through day 1,095. GitHub Pages reported a successful build, and the public HTML referenced the new bundle. In an isolated desktop Chromium profile at 390 × 844, a fresh living garden reopened offline with identical field notes and the same IndexedDB record. The same viewport showed all 24 stock entries and the six Tulip breeding entries. In a separate profile with continuous drawing paused, I selected Bloom and cycled through the three garden light presets. Phone performance and the customer's atmosphere review remain open.
+
+## 1 January 2027 · Garden planting and time of day
+
+The customer asked which plants appear, how their locations are chosen and whether the garden has different times of day. I checked the numbered Garden in the published source. It uses nine stock entries, with fixed planting areas and repeatable variation by garden number. The light button selects Morning, Golden hour or Blue hour independently of the 120-day season.
+
+## 1 January 2027 · Finding the sun button
+
+The customer shared a screenshot showing “Garden · Day 38” and no light button. In a fresh desktop Chromium profile I confirmed that the [published header](garden-hour-button.png) places the sun between the garden number and the four-corner button. At 390 × 844 I cycled through all three light settings while paused at day 43. The screenshot matches the earlier interface. Its origin and cache state are unknown.
+
+## 1 January 2027 · Time dial and garden weather
+
+**Customer direction.** The customer asked for the light to fade between times of day and for rainy, overcast, foggy, dewy and scorching conditions. They specified a dial from 0 to 23 in place of the button.
+
+**Decisions.** I put a clock beside the growth controls and a weather selector under the cloud beside the garden number. The default is clear at 08:00. Time and weather are independent of plant age in the numbered lab garden. I kept the old 08:00, 18:00 and 20:00 lighting as reference points, added night, dawn and noon, and moved the dawn glow to the left to agree with the light on the plants. The dial crosses midnight by the short route. Rain uses the depth buffer to pass behind leaves and keeps falling when growth is paused. Reduced motion gives still rain and immediate lighting changes.
+
+**Review.** Compare [06:00, 12:00 and 20:00](garden-clock.webp), [dew, rain and fog](garden-weather.webp) and [overcast, clear and scorching sun](garden-sun.webp). I prefer the rain for the darker greens around Moonveil. The dew is deliberately small. Its brightness and the ease of turning the dial on a phone await customer review.
+
+**Verification.** Lint, the app type check, all 149 tests and the production build passed. The 100-garden observations matched through day 1,095. In an isolated desktop Chromium profile I used a controlled animation clock to inspect intermediate frames at 390 × 844. Rain moved at a paused age. Clear at 08:00 returned pixel for pixel after noon and after rain, and midnight matched after switching plantings and back. I checked all six weather settings, emulated touch, reduced motion, keyboard wraparound and the return from Plants, including 320 × 640 portrait and 844 × 390 landscape. Physical phone performance remains open. This preview is local.
+
+## 1 January 2027 · The full garden
+
+**Customer direction.** Include all the plants in the garden, then discuss how they mutate and evolve. The customer has yet to review this planting or choose an approach to evolution.
+
+**Decisions.** I added all 15 missing stock stems to each numbered lab garden. I gave them fixed sites, staggered their emergence and held the final pose at maturity. They use the lab's current DNA programs and smaller meshes for the bed. The saved simulation, historical fourteen mornings and published release are unchanged. Compare [Bloom](garden-stock-bloom.webp) and [Seeds](garden-stock.webp).
+
+**Review.** I moved the rose away from the clematis, separated the dandelion and tulip and moved one late globe and lowered a group of daisies to leave the clematis visible. I like how the dandelion changes from a yellow bloom to a white seed head beside the red tulip. I would start with descendants appearing in nearby openings, keep each species available in the lab and let the gardener favour a lineage if they like. That is a suggestion for discussion.
+
+**Verification.** Lint, application type check, all 150 tests and the build passed. A new test checks all stock stems, ground placement, edited tulip petals and replay. The 100 saved-world simulations matched the baseline through day 1,095. I checked the planting in a disposable desktop Chromium profile at 390 × 844 and 1440 × 800. The garden image at day 43 matched after rewind. Two colour channel values differed in the controls. I also checked rain in No. 2, returning to No. 1, a trip to Plants and back with emulated touch at 320 × 640 and landscape at 844 × 390. A real phone still needs checking for responsiveness and heat.
+
+## 1 January 2027 · Placement across numbered gardens
+
+**Customer direction.** Leave genetics until everything else is finished. The customer noticed clematis, lilac, rose, dandelion and other plants occupying the same positions in each garden.
+
+**Decisions.** All 15 recent additions used fixed coordinates. I preserved No. 1 as a reference and used the garden number to shuffle compatible planting sites with small offsets clear of the large stones. The runner has room for its daughter crowns. Each step between garden numbers moves all 15. The existing meadow, growth schedules, genetics and saved worlds are unchanged. This is local only.
+
+**Review.** Compare Nos. 1, 2 and 3 at Seeds on [the left bank](garden-bank.webp) and [the right side](garden-layouts.webp). In No. 2 I found a rose behind the fern. I prefer the revised position between the fern and the rock where both open blooms are visible. The customer has yet to review the layouts.
+
+**Checks.** All 151 tests, lint, app type check and production build passed. The new placement test covers 100 changes of garden number, including replay and rock clearance. Observations across 100 living gardens matched the baseline through day 1,095. In an isolated desktop Chromium profile at 390 × 844 I compared day 71 in Nos. 1, 2 and 3. Returning to Nos. 2 and 1 restored the left bank pixel for pixel. There was no physical phone test.
+
+## 1 January 2027 · A garden you plant yourself
+
+**Customer direction.** The customer liked the revised planting and settled on a sandbox. Choose one biome, sow seeds by hand and extend the garden on either side. Individual plants can be inspected, removed or saved and shared by text. Plants should return and spread locally. Occasional changes such as flower colour are a future possibility. The customer gave the example of lawn, three pond screens and woodland forming a single pond. Genetics remains deferred.
+
+**Plan.** Wrote the [sandbox plan](sandbox.md) and linked it from the roadmap and handoff. The proposed landscape generator groups adjacent screens, gives unlike neighbours one shared transition and keeps plants anchored when either end grows. Compare [one pond](sandbox-pond.png) with [two ponds](sandbox-two-ponds.png).
+
+**Agent's opinion.** Start with established scenery and leave the first flower to the gardener. I would test two daisies and a tulip in one bed before building all the biome joins. I favour sharing the exact variety the gardener chose. Starting vegetation, seed availability, removal of scattered seeds and the build order await review.
+
+**Checks.** Verified the new document links and compared the diagram at 320, 390 and 736 pixels in isolated desktop Chromium, including changing the middle screen to split the pond. This was a planning session. The app, saves and published release are unchanged.
+
+## 1 January 2027 · Natural start
+
+**Customer decision.** The customer chose option 2. The garden opens with established scenery suited to its biome. The gardener plants the first flowers.
+
+**Agent's opinion.** I would compare the same flowerbed before sowing, just after planting and at first bloom to check that the open ground is easy to find and the first flower stands out. Updated the [sandbox plan](sandbox.md#first-review), roadmap and handoff. No app changes.
+
+## 1 January 2027 · First playable sandbox
+
+**Customer direction.** Proceed with the sandbox plan after choosing the natural start.
+
+**Customer feedback.** The customer called the first playable sandbox “great”.
+
+**Decisions.** I added a local Sandbox entry beside the laboratory views. The natural flowerbed opens with grass, moss, rocks and ferns. I chose unlimited cream and pink daisies and a tulip for the tray. Placement takes a preview and confirmation. A blocked site offers a nearby alternative. Each individual has a stable ID, root and planting date. Tapping through an overlap cycles the plants. The bed and the last removal for undo live in a separate IndexedDB database. The daisies reach bloom on day five and tulips on day ten. They hold at bloom. The ten-day preview leaves the save unchanged. No new genetics or release.
+
+**Review.** Compare [the flowerbed before and after sowing and its bloom preview](sandbox-first.webp) and [the rock warning and overlapping daisies](sandbox-pick.webp). I like the open strip of soil between the ferns. I would check the gold root ring against bright leaves on a real phone before adding more plants.
+
+**Verification.** All 157 tests, lint, application type check and production build passed. The 100-garden observations matched through day 1,095. In disposable desktop Chromium I exercised planting, blocked sites, dragging, two overlapping blooms, saved seed positions after reload and undo after a second reload. A stale revision could not overwrite a newer bed, an unfamiliar record survived and a separate legacy plants record stayed untouched. I also returned to the numbered garden. The seed and bloom views looked the same on return, with a few pixel channel differences in software rendering. I checked 390 × 844, 320 × 640 and 844 × 390 with desktop emulation. No physical phone test.
+
+## 1 January 2027 · One pond across three screens
+
+**Customer direction.** Proceed with the next sandbox step. The customer wanted adjoining ponds to form one body of water and the garden to grow in either direction. They liked the first playable flowerbed. They have yet to review this expansion.
+
+**Decisions.** I kept the original flowerbed as the default. Before the first edit the gardener can choose a flowerbed, lawn, pond or woodland and preview variations. A preview at either end shows the actual join. Confirming or cancelling restores the previous camera. Expansion is free and permanent in this preview. A pond has two plantable banks and a shared level. Only the outer ends close. The three starter seeds need dry ground. A blocked tap offers a nearby spot that needs explicit confirmation.
+
+**Implementation.** The new sandbox record stores a generation version, seed, first signed address and ordered choices. Old flowerbeds upgrade on edit with positions, IDs and removal undo intact. The renderer keeps nearby sections and regenerates affected neighbours as a unit. The original plant stays at its saved world coordinates. No release or genetics work.
+
+**Review.** [Three joins](sandbox-edges.webp) · [Wide pond](sandbox-wide.png) · [Original bank before and after extending and in bloom](sandbox-bank.webp). I like how the seed makes the scale of the extension easy to read. I would check the size of the dry planting area between the reeds on a phone. The water pattern is static. Raised beds and more stock plants are the next proposed work.
+
+**Verification.** All 163 tests, lint, app type check and production build passed. Observations matched across 100 living gardens through day 1,095. Tests cover opposite build directions, matching vertices across water, separate ponds, terrain pairings, stable landmarks and old saves. In isolated desktop Chromium I built lawn–pond–pond–pond–woodland, planted by the water, checked coordinates after each addition, inspected a second plant in woodland, cancelled another addition, reloaded and panned. I also checked removal and undo, stale and unfamiliar records, an old plants store, overlapping flowers and the laboratory. Desktop emulation covered 390 × 844, 320 × 640 and 844 × 390, plus 1440 × 800 desktop. No physical phone test.
+
+## 1 January 2027 · Open pond foreground
+
+**Customer feedback.** The customer wants the water to continue to the bottom of the view. Layer the bank with rocks, roots, soil or moss, then tall grasses and leafy bushes. They suggested water lilies and other aquatic plants for later.
+
+**Decisions.** I opened the water towards the camera and kept a single plantable far bank. Its shallow margins, ripples and reflected light continue across neighbouring pond screens. A minimum downward tilt keeps water in the foreground. The dotted guide follows the far shore. A tap in open water suggests a dry spot. I kept existing near-bank plants and pending undo at their original coordinates on small islets. Landscape generation 2 saves on the next edit. No new aquatic species, genetics or publication.
+
+**Review.** [Compare three stretches of shore](pond-views.webp), [the wide pond](pond-wide.png) and [the planting guide, saved seed and bloom](pond-planting.webp). The first wide view repeated a forked root at each join. I varied rock groups, roots and shrub placement. I prefer the open foreground and the gaps between bushes. I would check how easily the seed marker can be found among the grass on a physical phone. Reflections and ripples are static.
+
+**Verification.** All 165 tests, lint, app type check and production build passed. Observations across 100 living gardens matched at day 1,095. In isolated desktop Chromium I checked water through the foreground at normal and shallow tilt, joined ponds, a blocked tap, the dry suggestion, bloom and an old near-bank plant with a second plant restored by undo. The revised views used 390 × 844 and 844 × 390 emulation. No physical phone test.
+
+## 1 January 2027 · Reflections and moving water
+
+**Customer feedback.** The foreground pond was better, but the surface still did not quite look like water.
+
+**Decisions.** I replaced the fixed colour pattern with a mirrored camera view of the actual bank, including planted flowers. The surface distorts that view with overlapping waves and small moving highlights. An open-water tap sends a ring out from that spot. I cached the shaded garden and reflection between view or scene changes so the water can move without drawing every plant again. Reduced motion holds the surface still. No change to planting data or daily growth. Local preview only.
+
+**Review.** [The same daisy before and after](pond-reflections.webp) · [Four seconds of motion with a tap](pond-ripple.webp) · [Three joined screens](pond-wide.png). I find the reflected stem and the way the image breaks up at the waterline more convincing. I would check the wave speed and brightness in daylight on a phone. The customer has yet to review this pass.
+
+**Verification.** All 167 tests, lint, app type check and production build passed. Observations across 100 living gardens matched at day 1,095. New camera tests check alignment, clipping and depth ordering. In isolated desktop Chromium I checked the daisy, shoreline picking, the wide join, the lowest tilt and saved islets with undo. Moving frames changed and reduced-motion frames matched exactly. A tap left the sandbox record unchanged. I verified the 96-frame WebP at 390 × 844. Browser checks used phone emulation at 390 × 844 and 844 × 390. No physical phone test.
+
+## 1 January 2027 · Where ponds meet land
+
+**Customer feedback.** The customer called the moving water “much better” and asked for better transitions from pond to grass, woodland and other terrain.
+
+**Decisions.** The previous bank straightened at the screen boundary. I used one seeded curve for both sides, kept it within the unplanted margins beside existing roots and let the inlet widen towards the viewer. I gave lawns a shallow slope with rushes, woodland a higher bank with mossy stones and forked roots, and flowerbeds a gravel edge. After the first comparison I softened the slope farther inland and made the gravel easier to see. The pond supplies the shared scenery once. No save or simulation changes. Local preview only.
+
+**Review.** [Before and after on the lawn](pond-shore-compare.webp) · [Lawn, woodland and flowerbed at the same camera position](pond-transitions.webp). I find the bend easiest to read on the lawn. The exposed woodland root gives the bank a more distinct outline. The customer has yet to review these joins.
+
+**Verification.** All 170 tests, lint, app type check and production build passed. Day 1,095 observations matched for 100 living gardens. New tests cover the waterline and slope on both sides, shared soil vertices, protected planting sites and a dry strip between two ponds. In isolated desktop Chromium I checked all six joins at 390 × 844 with unchanged sandbox records, a lawn between ponds and three connected ponds at 844 × 390, shallow tilt, water taps, planting, migration and undo. Physical phone performance remains untested.
+
+## 1 January 2027 · A lower pond in the frame
+
+**Customer feedback.** The customer liked the new shoreline a lot. They felt the pond occupied too much of the screen and suggested moving the bank from roughly halfway down to about 70%.
+
+**Decision.** I adjusted the sandbox camera by 16% of the view height over ponds. The original waterline was around 54% at the default tilt. Joined ponds keep a steady height and the camera eases back on the way to dry land. A zoomed drag keeps its vertical anchor where the view limits allow. Plant sites, terrain and saves stay unchanged. Local preview only.
+
+**Review.** [The same daisy before and after](pond-height.webp) · [Centred pond and two transitions](pond-lower-bank.webp). I prefer the extra space above the shrubs. The reflection is shorter, especially with the preview controls open.
+
+**Verification.** All 171 tests, lint, app type check and production build passed. Day 1,095 results matched for 100 living gardens. In isolated desktop Chromium I checked 390 × 844, 320 × 640 and 844 × 390, including panning, zoom, reset, joined water, shallow tilt, a blocked tap, the suggested planting, bloom and undo on an old islet. No physical phone test.
+
+## 1 January 2027 · Seed tray scope
+
+**Customer question.** Why does the tray offer only three choices when the garden has the full collection?
+
+**Clarification.** I chose two daisy colours and a tulip to test placement, growth, selection and saving in the first playable bed. The tray lists every seed defined for the sandbox. The [sandbox plan](sandbox.md) includes all 24 stock plants in step 3. No change to the app or build order.
+
+## 2 January 2027 · Full seed collection
+
+**Customer decision.** The customer agreed to add the rest of the gallery plants first, then refine planting rules and environments. Seasons and spread come later. Continue to defer genetics and sharing.
+
+**Decisions.** I kept the original seed keys and both daisy colours. The 25 unlimited packets cover all 24 stock plants. Each packet uses the gallery model with a separate clock, a chosen mature pose, a planting radius and a suggested landscape. The three to ten day timelines fit the existing preview. The habitats are suggestions so the gardener can experiment. Velvetmoss grows on a small stone. The runner starts at the selected crown and grows across the slope as one individual. The save format and living simulation are unchanged. Local preview only.
+
+**Review.** [Flowers, Ground cover and Stems](seed-tray.webp) · [Three mixed beds](seed-gardens.webp). I moved the group buttons below the portraits so they stay in place as the number of rows changes. I like how the smaller flowers sit in front of Moonveil. The first spacing values leave room for crowns to overlap. I would check broad climbers, support placement and low ground cover against slopes when refining the planting rules.
+
+**Verification.** All 174 tests, lint, app type check and production build passed. Observations across 100 living gardens matched at day 1,095. New tests exercise every packet in all four landscapes, saved removal and undo, growth and rewind. In isolated desktop Chromium I rendered the full collection across mixed plantings, planted from all three groups, checked the preview, inspection, removal, reload, undo and picking the runner. I checked the tray at 390 × 844, 320 × 640, 844 × 390 and 568 × 320. Performance on a physical phone remains unverified.
+
+## 2 January 2027 · Sandbox release request
+
+The customer requested a commit, push and release. I included the full sandbox, the numbered garden changes, clock and weather controls, tests and review images. The source branch and Pages branch matched the previous handoff before publication. Kept the standard Pages workflow and separate living garden storage.

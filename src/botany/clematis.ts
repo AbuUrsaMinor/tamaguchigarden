@@ -162,7 +162,7 @@ const foliage: LeafRecipe = {
 
 export function clematisStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Clematis')) {
   const shoots = stemPlan(vine)
-  const wood = idleClock()
+  const wood = idleClock(clock.border)
   const plant = stemStudy(vine, foliage, veins, light, wood, shoots, form)
   const green = new T.MeshLambertMaterial({ color: 0x82944c })
   const flowers = [

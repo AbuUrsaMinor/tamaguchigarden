@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { StockView } from './botany/stock'
 import { profile, type PlantName } from './botany/catalogue'
-import type { GardenHour } from './rendering/gardenHour'
+import GardenDial from './GardenDial'
+import type { GardenSky } from './rendering/gardenHour'
 import { season } from './botany/gardenStudy'
 import type { Study } from './botany/growth'
 import Icon from './Icon'
@@ -14,7 +15,8 @@ type Props = {
   close?: () => void
   hidden: boolean
   initialDay?: number
-  hour?: GardenHour
+  sky?: GardenSky
+  setHour?: (hour: number) => void
   selection?: StockView
   lab?: Experiments
   variant?: number
@@ -23,7 +25,7 @@ type Props = {
 
 const speeds = [1, 2, 4, 0.5]
 
-export default function Growth({ family, hour, seek, close, leafControls, hidden, initialDay, lab, selection, variant = 0, comparison }: Props) {
+export default function Growth({ family, sky, setHour, seek, close, leafControls, hidden, initialDay, lab, selection, variant = 0, comparison }: Props) {
   const species = selection?.item.species
   const [dna, setDna] = useState(false)
   const [day, setDay] = useState(initialDay ?? 0)
@@ -38,7 +40,7 @@ export default function Growth({ family, hour, seek, close, leafControls, hidden
   const date = illustrative ? 'Illustration' : 'Day ' + Math.floor(day)
   const caption = !garden && (leafControls || family === 'Flower study')
     ? profile(family).variants[variant]
-    : illustrative ? family : (hour ?? family) + ' · ' + date
+    : illustrative ? family : (sky?.weather ?? family) + ' · ' + date
   const speed = garden ? speeds[rate] : family === 'Moonveil' ? 2 : lastDay === 72 ? 3 : lastDay / 14
   const adjusting = thirst !== Number(dry)
   useEffect(() => {
@@ -72,6 +74,7 @@ export default function Growth({ family, hour, seek, close, leafControls, hidden
         setPlaying(finished || !playing)
       }}><Icon name={finished ? 'reset' : playing ? 'pause' : 'play'}/></button>
       <div className="time-title"><small>{comparison?.caption ?? caption}</small><h2>{name}</h2></div>
+      {sky && setHour && <GardenDial hour={sky.hour} change={setHour}/>}
       {comparison?.controls}
       {(!comparison || selection) && (family === 'Moonveil' || family === 'Silverfrond') && <button className="glass drought" title={dry ? 'Restore moisture' : 'Simulate drought'}
         onClick={() => setDry(!dry)}><Icon name="drop"/>{dry ? 'Water' : 'Dry out'}</button>}

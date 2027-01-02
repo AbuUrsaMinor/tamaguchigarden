@@ -63,7 +63,44 @@ main.laboratory {
 
 /* The thin mark is the part of the continuous border currently in view. */
 .garden-view { max-width: 194dvh; margin-inline: auto }
-.garden-hour { color: var(--gold); background-color: #0a211dc9 }
+.garden-weather {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  position: relative; pointer-events: auto; color: var(--gold); background: #0a211dc9;
+  min-height: 44px; padding: 0 13px; font-size: 13px; border-radius: 30px;
+}
+.garden-weather svg { width: 21px }
+.garden-weather svg:last-of-type { width: 15px }
+.garden-weather select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+.garden-weather:focus-within, .garden-dial:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+.garden-dial {
+  position: relative; flex: none; width: 70px; aspect-ratio: 1;
+  display: grid; place-items: center; isolation: isolate; cursor: grab; touch-action: none;
+  border-radius: 50%; font-size: 13px; font-variant-numeric: tabular-nums;
+  background: conic-gradient(#4c608e, #a4aedb 20%, #f6b57a 25%, #fbe4a8 36%, #fff8cc 50%, #fac684 70%, #ea924f 75%, #889cd2 83%, #4c608e);
+}
+.garden-dial::before, .garden-dial::after, .garden-dial span {
+  content: ''; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none;
+}
+.garden-dial::before { inset: 0; background: repeating-conic-gradient(from -1deg,#071d19 0 2deg,transparent 2deg 15deg) }
+.garden-dial::after { inset: 6px; background: #0c2623 }
+.garden-dial span { inset: 0; z-index: 1 }
+.garden-dial span::before {
+  content: ''; display: block; margin: -3px auto; width: 12px; height: 12px;
+  background: #fffcf2; border: 2px solid #163431; border-radius: 50%;
+}
+.garden-dial:active { cursor: grabbing }
+@media (max-width: 540px) {
+  .garden-weather { width: 40px; min-height: 40px; padding: 0 }
+  .garden-weather span, .garden-weather svg:last-of-type { display: none }
+  .garden-dial { width: 62px; font-size: 12px }
+}
+@media (max-width: 380px) {
+  .garden-view .time-actions { gap: 5px }
+  .garden-view .time-actions button { min-width: 38px; width: 38px; min-height: 38px; height: 38px }
+  .garden-view .time-title h2 { font-size: 20px }
+  .garden-view .time-title small { font-size: 10px }
+  .garden-dial { width: 56px; font-size: 11px }
+}
 .garden-track {
   position: absolute; pointer-events: none; top: calc(max(14px, env(safe-area-inset-top)) + 54px);
   width: 90px; height: 3px; left: 50%; transform: translateX(-50%);

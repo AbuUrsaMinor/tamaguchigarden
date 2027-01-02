@@ -76,7 +76,7 @@ const sections = Array.from({ length: rows }, (_, i) => {
   return { length: Math.hypot(dr, dy), angle: Math.atan2(dr, dy) }
 })
 
-function petalBlade(form: Expression, index: number, recipe: FlowerRecipe, ring: PetalRing, phase: number, stride: 1 | 2) {
+function petalBlade(form: Expression, index: number, recipe: FlowerRecipe, ring: PetalRing, phase: number, stride: 1 | 2 | 4) {
   const columns = 48/stride
   const geo = new T.PlaneGeometry(1, 1, columns, rows/stride)
   const { position } = geo.attributes
@@ -195,7 +195,7 @@ function tulipCentre() {
   return centre
 }
 
-function openingFlower(form: Expression, recipe: FlowerRecipe, centre: T.Group, stride: 1 | 2 = 1) {
+function openingFlower(form: Expression, recipe: FlowerRecipe, centre: T.Group, stride: 1 | 2 | 4 = 1) {
   const head = new T.Group()
   head.add(centre)
   const material = new T.MeshStandardMaterial({ vertexColors: true, emissive: recipe.glow, roughness: 0.82, side: T.DoubleSide })
@@ -222,12 +222,12 @@ function openingFlower(form: Expression, recipe: FlowerRecipe, centre: T.Group, 
   return { head, seek }
 }
 
-export function tulipFlower(form = express('Tulip')) {
-  return openingFlower(form, tulip, tulipCentre())
+export function tulipFlower(form = express('Tulip'), stride: 1 | 2 = 1) {
+  return openingFlower(form, tulip, tulipCentre(), stride)
 }
 
 // The little green cup stays attached as the petals spread above it.
-export function posyFlower(form = express('Posy')) {
+export function posyFlower(form = express('Posy'), stride: 1 | 2 | 4 = 1) {
   const centre = new T.Group()
   const ball = new T.SphereGeometry(1, 16, 10)
   const green = new T.MeshStandardMaterial({ color: 0x75963f, roughness: 0.87, side: T.DoubleSide })
@@ -263,13 +263,13 @@ export function posyFlower(form = express('Posy')) {
     anther.rotation.set(0.22, a, 0.24*sin(5+i), 'YXZ')
     centre.add(leaf, filament, anther)
   }
-  return openingFlower(form, posy, centre)
+  return openingFlower(form, posy, centre, stride)
 }
 
 // Five raised golden scales surround the dark opening of the throat.
-export function forgetMeNotFlower(size: 'study' | 'spray' = 'study', form = express('Forget-me-not')) {
+export function forgetMeNotFlower(size: 'study' | 'spray' | 'border' = 'study', form = express('Forget-me-not')) {
   const centre = new T.Group()
-  const stride = size === 'spray' ? 2 : 1
+  const stride = size === 'border' ? 4 : size === 'spray' ? 2 : 1
   const ball = new T.SphereGeometry(1, 20/stride, 12/stride)
   const green = new T.MeshStandardMaterial({ color: 0x6a8c44, roughness: 0.88, side: T.DoubleSide })
   const gold = new T.MeshStandardMaterial({ color: 0xffbf20, emissive: 0x7d3704, roughness: 0.88 })

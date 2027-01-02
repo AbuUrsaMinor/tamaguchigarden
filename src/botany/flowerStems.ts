@@ -19,9 +19,9 @@ const upright = new V(0, 1, 0)
 const ground = -1.72
 // A whole leaf held by the foot of its stalk, leaning out from a joint or
 // crown. Leaves to either side roll their upper face towards the viewer.
-function mountedLeaf(form: Expression, recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, index: number,
+function mountedLeaf(parent: Study, form: Expression, recipe: LeafRecipe, veins: T.Texture, light: T.IUniform<number>, index: number,
   yaw: number, tilt: number, size: number, born: number) {
-  const clock = idleClock()
+  const clock = idleClock(parent.border)
   const leaf = bladeStudy(inheritedLeaf(recipe, form), veins, light, clock, index, 96)
   leaf.position.set(0.15, 2.35, 0)
   const face = new T.Group()
@@ -134,14 +134,14 @@ export function delicateStem(veins: T.Texture, light: T.IUniform<number>, clock:
   // Round leaves at the soil and narrow ones higher up, as on a harebell.
   const basal = Array.from({ length: 6 }, (_, i) => {
     const yaw = 0.4 + 2.4*i
-    const leaf = mountedLeaf(form, harebellLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
+    const leaf = mountedLeaf(clock, form, harebellLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
       0.23 - 0.012*i, -0.2 + 0.055*i)
     leaf.mount.position.y = ground - 0.02
     group.add(leaf.mount)
     return leaf
   })
   const joints = [[0.62, 1.75, 0.2], [1.16, -1.35, 0.3], [1.66, 1.1, 0.4]].map(([distance, yaw, born], i) => {
-    const leaf = mountedLeaf(form, leaves.Willow, veins, light, i, yaw, 0.78, 0.2 - 0.025*i, born)
+    const leaf = mountedLeaf(clock, form, leaves.Willow, veins, light, i, yaw, 0.78, 0.2 - 0.025*i, born)
     leaf.mount.name = 'Stalk leaf ' + i
     group.add(leaf.mount)
     return { distance, leaf }
@@ -180,7 +180,7 @@ export function posyStem(veins: T.Texture, light: T.IUniform<number>, clock: Stu
   const group = new T.Group()
   const foliage = Array.from({ length: 11 }, (_, i) => {
     const yaw = 2.4*i
-    const leaf = mountedLeaf(form, posyLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
+    const leaf = mountedLeaf(clock, form, posyLeaf, veins, light, i, yaw, rosetteTilt(yaw, i),
       0.31 - 0.009*i, i < 3 ? -0.2 + 0.05*i : 0.047*(i - 2))
     leaf.mount.position.set(0.05*sin(2.4*i), ground, 0.05*cos(2.4*i))
     group.add(leaf.mount)
@@ -196,9 +196,9 @@ export function posyStem(veins: T.Texture, light: T.IUniform<number>, clock: Stu
       tip.clone().addScaledVector(heading, -0.17), tip])
     const shoot: Shoot = { path, depth: 1, nodes: 1, start: birth, duration: 0.31, heading: yaw,
       parent: -1, joint: 0, rank: i }
-    const tube = shootTube({ ...stems.Soft, taper: 0.28 }, shoot, 0.037, green)
+    const tube = shootTube({ ...stems.Soft, taper: 0.28 }, shoot, 0.037, green, clock.border)
     tube.mesh.name = 'Posy stalk ' + i
-    const { head: bud, seek: bloom } = posyFlower(form)
+    const { head: bud, seek: bloom } = posyFlower(form, clock.border ? 4 : 1)
     bud.name = 'Posy bud ' + i
     group.add(tube.mesh, bud)
     return { shoot, tube, bud, bloom }
@@ -250,12 +250,12 @@ export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clo
   group.add(stalk.mesh)
   const foliage = [0, 0.05, 0.1, 0.29, 0.6, 0.92, 1.18, 1.53].map((distance, i) => {
     const yaw = (i < 3 ? -1.6 : 0.86) + i*2.61
-    const leaf = mountedLeaf(form, softBlade, veins, light, i, yaw, i < 3 ? 1.12 + 0.32*cos(yaw) : 0.96,
+    const leaf = mountedLeaf(clock, form, softBlade, veins, light, i, yaw, i < 3 ? 1.12 + 0.32*cos(yaw) : 0.96,
       0.277 - 0.015*i, i < 3 ? -0.16 + 0.1*i : 0.015 + distance*0.12)
     group.add(leaf.mount)
     return { leaf, distance }
   })
-  const { head: tip, seek: bud } = forgetMeNotFlower('spray', form)
+  const { head: tip, seek: bud } = forgetMeNotFlower(clock.border ? 'border' : 'spray', form)
   bud(0)
   const flowers = sprayJoints.map((distance, i) => {
     const joint = new T.Group()
@@ -272,7 +272,7 @@ export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clo
       end.clone().addScaledVector(facing, -0.12), end)
     const pedicel = new T.Mesh(new T.TubeGeometry(path, 20, 0.015, 6), green)
     // Buds beyond the last open flower can share the tip's folded geometry.
-    const flower = i < openCount ? forgetMeNotFlower('spray', form) : undefined
+    const flower = i < openCount ? forgetMeNotFlower(clock.border ? 'border' : 'spray', form) : undefined
     const head = flower?.head ?? tip.clone()
     head.name = 'Forget-me-not ' + i
     joint.add(pedicel, head)
@@ -315,7 +315,7 @@ export function forgetMeNotStem(veins: T.Texture, light: T.IUniform<number>, clo
 // green stalk that turns from the shoot's tangent towards the light.
 export function roseStem(veins: T.Texture, light: T.IUniform<number>, clock: Study, form = express('Rose')) {
   const shoots = stemPlan(roseCane)
-  const wood = idleClock()
+  const wood = idleClock(clock.border)
   const plant = stemStudy(roseCane, roseLeaf, veins, light, wood, shoots, form)
   const green = new T.MeshStandardMaterial({ color: 0x658237, roughness: 0.93 })
   const settled = 0.62
@@ -378,7 +378,7 @@ export function dandelionStem(veins: T.Texture, light: T.IUniform<number>, clock
   const leaves = Array.from({ length: 11 }, (_, i) => {
     const yaw = 0.75 + i*2.4
     const tilt = 1.31 + 0.196*cos(yaw) - 0.36*(i/10)**2 + 0.065*sin(5*i)
-    const leaf = mountedLeaf(form, dandelionLeaf, veins, light, i, yaw, tilt, 0.36+0.042*sin(3.5*i), 0.047*i-0.09)
+    const leaf = mountedLeaf(clock, form, dandelionLeaf, veins, light, i, yaw, tilt, 0.36+0.042*sin(3.5*i), 0.047*i-0.09)
     leaf.mount.name = 'Dandelion leaf '+i
     leaf.mount.position.set(0.06*sin(yaw), ground, 0.06*cos(yaw))
     plant.add(leaf.mount)

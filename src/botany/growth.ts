@@ -128,11 +128,13 @@ export function silverfrondAt(g: Fern, day: number, thirst = 0) {
 export type FlowerAge = ReturnType<typeof moonveilAt>
 export type FernAge = ReturnType<typeof silverfrondAt>
 export type Study = {
+  // Whole beds sample smaller meshes than the single-plant viewer.
+  border?: boolean
   seek: (day: number, thirst: number) => void
   shapeLeaf?: (recipe: LeafRecipe, silhouette: boolean) => void
 }
 // For a single organ whose clock is driven by the study around it.
-export const idleClock = (): Study => ({ seek() {} })
+export const idleClock = (border = false): Study => ({ border, seek() {} })
 
 // Ages on the garden clock. A globe's age comes from the saved water-driven
 // cycle. Only the small meadow flowers use a repeating, staggered calendar.

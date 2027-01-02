@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { daylight, type GardenHour } from './gardenHour.ts'
+import { daylight, type GardenLight } from './gardenHour.ts'
+import { weatherShader } from './gardenWeather.ts'
 import { restingTilt } from './gardenCamera.ts'
 
 // Openings in the overhead foliage projected along the sun onto the garden's
@@ -57,16 +58,31 @@ export function gardenAir(sun: T.DirectionalLight) {
   const light = new T.Vector3()
   const mist = new T.Vector4(...daylight.Morning.haze)
   const shafts = new T.Vector4(...daylight.Morning.shafts)
+  const weather = new T.Vector4(0, 0, 0, 0)
+  const dusk = { value: 0 }, darkness = { value: 0 }, sunlight = { value: 1 }
+  const seconds = { value: 0 }
   return {
     uniforms: {
+      weather: { value: weather }, dusk, darkness, sunlight, seconds,
       mist: { value: mist }, shafts: { value: shafts },
       clipToBed: { value: origin }, sight: { value: direction },
       bedToShadow: { value: projection }, sunSlope: { value: slope },
       gaps: { value: gaps }, shadowDepth: shadows,
     },
-    setHour(hour: GardenHour) {
-      mist.fromArray(daylight[hour].haze)
-      shafts.fromArray(daylight[hour].shafts)
+    setLight({ from, to, t, night, conditions }: GardenLight) {
+      const a = daylight[from], b = daylight[to]
+      weather.copy(conditions)
+      darkness.value = night
+      dusk.value = T.MathUtils.lerp(Number(from === 'Blue hour'), Number(to === 'Blue hour'), t)
+      const cloud = Math.max(0, weather.x), heat = Math.max(0, -weather.x)
+      mist.fromArray(a.haze).lerp(new T.Vector4(...b.haze), t)
+      const density = mist.w
+      mist.lerp(new T.Vector4(.64, .75, .81, 0), cloud)
+      mist.multiplyScalar(1 - .73*night - .29*dusk.value - .27*weather.z)
+      mist.w = density*(1-.79*heat) + .043*cloud + .38*weather.y
+      shafts.fromArray(a.shafts).lerp(new T.Vector4(...b.shafts), t)
+      shafts.w *= (1 - cloud)**2 * (1 - .83*heat)
+      sunlight.value = Math.min(1, shafts.w / .29)
     },
     update(camera: T.OrthographicCamera) {
       origin.multiplyMatrices(inverse, camera.matrixWorld).multiply(camera.projectionMatrixInverse)
@@ -88,6 +104,8 @@ export const mistShader = `
   uniform vec2 sunSlope;
   uniform sampler2D gaps, shadowDepth;
 
+  ${weatherShader}
+
   float canopy(vec3 p) {
     vec2 opening = p.xz - p.y * sunSlope;
     return texture2D(gaps, opening / vec2(18.,10.) + vec2(.5,.7)).r;
@@ -98,9 +116,20 @@ export const mistShader = `
   vec4 gardenMist(vec4 colour, vec2 uv, float depth, float span) {
     vec3 eye = (clipToBed * vec4(uv*2.-1., -1., 1.)).xyz;
     // With only diffuse skylight, even dark greens reflect a little blue.
-    if (shafts.a == 0.) {
+    if (dusk > 0.) {
       float luminance = dot(colour.rgb, vec3(.213, .715, .072));
-      colour.rgb = mix(colour.rgb, vec3(.63, .85, 1.42)*luminance, .32);
+      colour.rgb = mix(colour.rgb, vec3(.63, .85, 1.42)*luminance, .32*dusk);
+    }
+    if (depth < 1. && colour.a > 0.) {
+      float cloud = max(0.,weather.x);
+      float heat = max(0.,-weather.x);
+      float grey = dot(colour.rgb, vec3(.213,.715,.072));
+      colour.rgb = mix(colour.rgb, grey*vec3(.86,.99,1.08), cloud*.29);
+      colour.rgb *= 1. - .21*weather.z + .1*heat;
+      if (weather.w > 0.) {
+        vec3 hit = eye + sight * (depth * span);
+        colour.rgb = beads(colour.rgb, hit, units.x);
+      }
     }
     // Continue the light through the same openings onto leaf and stone.
     if (shafts.a > 0. && depth < 1. && colour.a > 0.) {
@@ -108,7 +137,7 @@ export const mistShader = `
       vec3 projected = (bedToShadow * vec4(hit,1.)).xyz;
       float blocker = unpackRGBAToDepth(texture2D(shadowDepth, projected.xy));
       float pool = canopy(hit) * smoothstep(-.006, -.0009, blocker - projected.z);
-      colour.rgb += pool * vec3(.38, .32, .19) * colour.rgb * (1.-colour.rgb);
+      colour.rgb += sunlight * pool * vec3(.38, .32, .19) * colour.rgb * (1.-colour.rgb);
     }
     float start = max(0., (eye.z - .85) / -sight.z);
     float farEdge = (eye.z + 4.8) / -sight.z;

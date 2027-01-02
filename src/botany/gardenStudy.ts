@@ -12,13 +12,14 @@ export function planting(seed: number) {
   const nextSeed = () => Math.floor(rand() * 4294967296)
   const first = seed ? offspring(moonveil, nextSeed()) : moonveil
   return {
-    first,
+    seed, first,
     second: seed ? offspring(first, nextSeed()) : secondMoonveil,
     fern: seed ? offspring(silverfrond, nextSeed()) : silverfrond,
     offset: seed ? (rand() - 0.5) * 0.44 : 0,
     meadowSeed: nextSeed(),
     globeBirths: [1, 48, 23, 68, 11, 51, 22, 38].map(day => day + rand() * 6),
     flushes: [9 + rand() * 4, 45 + rand() * 5, 85 + rand() * 7],
+    borderSeed: nextSeed(),
   }
 }
 export type Planting = ReturnType<typeof planting>

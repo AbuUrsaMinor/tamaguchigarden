@@ -2,11 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { OrthographicCamera, Texture, Vector3 } from 'three'
 import { borderWidth, boulders, onStone } from '../src/botany/border.ts'
+import { borderSites } from '../src/botany/borderPlants.ts'
 import { aimGarden, gardenFrame, gardenGesture, gardenHeight, gardenTilt, restingTilt, skyAspect } from '../src/rendering/gardenCamera.ts'
 import { forestFloor, ground } from '../src/botany/forestFloor.ts'
 import { whispergrass } from '../src/botany/undergrowth.ts'
 import { fortnight } from '../src/botany/fortnight.ts'
 import { planting } from '../src/botany/gardenStudy.ts'
+import { stock } from '../src/botany/stock.ts'
+import { founder, recipes } from '../src/botany/program.ts'
 import { disposeMeshes } from '../src/rendering/living.ts'
 
 test('the border spans about three phone widths, with soil and sky at both pan limits', () => {
@@ -80,6 +83,64 @@ test('both ends have rooted grasses, a later fern in the west and a flowering tr
   assert.deepEqual(blossoms.instanceMatrix.array.slice(0, blossoms.count*16), late)
   disposeMeshes(group)
   disposeMeshes(grass)
+})
+
+test('each step between garden numbers moves every stock stem to a repeatable, clear site', () => {
+  const first = borderSites(planting(0))
+  let previous = first
+  for (let seed = 1; seed <= 100; seed++) {
+    const sites = borderSites(planting(seed))
+    assert.deepEqual(sites, borderSites(planting(seed)))
+    assert.equal(sites.length, first.length)
+    for (const { species, x, z } of sites) {
+      const last = previous.find(site => site.species === species)
+      assert.ok(Math.hypot(x - last.x, z - last.z) > 0.6, species)
+      assert.ok(Math.abs(x) < borderWidth / 2 && !onStone(x, z), species)
+      for (const other of sites) {
+        if (other.species !== species) assert.ok(Math.hypot(x - other.x, z - other.z) > 0.5, species)
+      }
+    }
+    previous = sites
+  }
+  assert.deepEqual(borderSites(planting(0)), first)
+})
+
+test('numbered gardens root every stock stem in soil and replay the edited plant', () => {
+  const Tulip = founder('Tulip')
+  Tulip.axis.repeat.density = 100
+  const { group, seek } = fortnight(new Texture(), { value: 1 }, planting(7), { Tulip })
+  const sites = group.getObjectByName('Border plants').children
+  for (const site of borderSites(planting(7))) {
+    const { position } = sites.find(o => o.name === site.species)
+    assert.deepEqual([position.x, position.z], [site.x, site.z])
+  }
+  const stems = stock.filter(item => item.model === 'Stem study')
+  assert.deepEqual(sites.map(site => site.name).sort(), stems.map(item => item.species).sort())
+  for (const { name, position: { x, y, z } } of sites) {
+    assert.ok(Math.abs(x) < borderWidth / 2 && !onStone(x, z), name)
+    assert.ok(Math.abs(ground(x, z) - y) < 0.06, name)
+  }
+  seek(0)
+  assert.ok(sites.every(site => !site.visible))
+  seek(43)
+  const bud = group.getObjectByName('Tulip').getObjectByName('Closed bud')
+  assert.equal(bud.children.filter(p => p.name.startsWith('Petal ')).length, recipes.Tulip.limit)
+  const sample = () => {
+    group.updateMatrixWorld(true)
+    return sites.map(site => {
+      const poses = []
+      site.traverseVisible(o => { if (o.isMesh) poses.push(o.matrixWorld.toArray()) })
+      assert.ok(poses.length, site.name)
+      return poses
+    })
+  }
+  const bloom = sample()
+  seek(114)
+  assert.notDeepEqual(sample(), bloom)
+  seek(0)
+  seek(43)
+  assert.deepEqual(sample(), bloom)
+  disposeMeshes(group)
 })
 
 test('garden drags distinguish finger drift from intentional pans and tilts', () => {

@@ -28,7 +28,7 @@ export function compoundLeaf(g: LeafRecipe, veins: T.Texture, light: T.IUniform<
   const path = new T.CubicBezierCurve3(new V(-0.15, 0, 0), new V(0.17, axis*0.4, -0.07),
     new V(-0.13, axis*0.65, 0.1), new V(0, axis, 0))
   const petiole = tintStalk(tissue(moonveil, 'stem', veins, light), g.surface)
-  const stem = new T.Mesh(stalk(path, 0.041, 0.22), outlineMaterial(petiole, silhouette))
+  const stem = new T.Mesh(stalk(path, 0.041, 0.22, [], 1, clock.border ? 12 : 44), outlineMaterial(petiole, silhouette))
   group.add(stem)
   const parts = Array.from({ length: 2*pairs + 1 }, (_, index) => {
     const rank = Math.floor(index / 2)
@@ -36,7 +36,7 @@ export function compoundLeaf(g: LeafRecipe, veins: T.Texture, light: T.IUniform<
     // Reserve half a step for the terminal blade, regardless of pair count.
     const station = pairs === 1 || !side ? 1 : 0.18 + rank*0.82/(pairs - 0.5)
     const joint = path.getPoint(station)
-    const study: Study = { seek() {} }
+    const study: Study = { border: clock.border, seek() {} }
     const leaflet = bladeStudy(g, veins, light, study, index, rows)
     const size = pairs === 1 ? 1 : 0.89 + 0.1*sin(PI*rank/pairs)
     leaflet.scale.setScalar(size)

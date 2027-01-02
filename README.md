@@ -1,10 +1,27 @@
 # Tamaguchi Garden
 
-The laboratory opens with two choices. **Plants** lets you study one specimen. **Garden** shows how plants grow together. Experiments stay in memory and leave your living garden untouched.
+**Plants** lets you study one specimen. **Garden** shows how plants grow together. These experiments stay in memory. In [**Sandbox**](https://abuursaminor.github.io/tamaguchigarden/?sandbox) you plant and expand your own garden, saved separately in this browser.
 
 [Open the living garden](https://abuursaminor.github.io/tamaguchigarden/?living) · [Visit the laboratory](https://abuursaminor.github.io/tamaguchigarden/)
 
 **Continuing development?** Start with the [session handoff](docs/handoff.md) for the latest decisions, visual references and open questions. See the [project plan](docs/plan.md) for milestones and the [engineering guide](docs/engineering.md) for testing, storage and publishing.
+
+## Sandbox
+
+Open [Sandbox](https://abuursaminor.github.io/tamaguchigarden/?sandbox) or choose **Sandbox** beside **Plants** and **Garden**. Compare [the new flowerbed, three planted seeds and the ten-day preview](docs/sandbox-first.webp).
+
+- Begin with the flowerbed or tap **Choose landscape** in the seed tray before your first edit. Pick **Flowerbed**, **Lawn**, **Pond** or **Woodland**. **Try another** previews a different arrangement. **Start here** saves your choice.
+- Close the tray and tap **Expand**. Choose **Left** or **Right**, then a landscape. The preview shows the join. **Add left** or **Add right** saves it and returns the camera to its previous position. Close to cancel. Swipe sideways or use the arrows around the landscape name to explore.
+- To make [one pond across three screens](docs/pond-wide.png), start with a pond. Add lawn on the left, then two ponds and a woodland on the right. [Compare the shorelines](docs/pond-views.webp). Water fills the foreground. [Sow on the far bank](docs/pond-planting.webp) between the rocks and grasses. Plants from the old near bank keep their positions on small islets.
+- Pan across [the three banks](docs/pond-transitions.webp). Rushes grow where lawn slopes into the pond, exposed roots reach out from the woodland, and gravel lines the flowerbed.
+- Tap open water to [send a ripple through the reflections](docs/pond-ripple.webp). Tilt the view to see how the reflected bank changes. The surface stays still when reduced motion is enabled.
+- Open the [seed tray](docs/seed-tray.webp) and browse **Flowers**, **Ground cover** and **Stems**. All 24 gallery plants are available. Cream and pink daisies each have a packet. Choose a plant to see its growth time and a suggested landscape. You can try it on open soil in any landscape.
+- Tap inside the dotted edge to preview the root and its footprint. Tap again to move it. **Suggest** finds open soil. If the site is blocked, **Use gold spot** moves the preview to a nearby opening. **Plant** confirms the location.
+- The bed follows local calendar days. **Preview** shows the next ten days. Drag the slider back to watch the leaves unfold. **Today** returns to the saved bed. Dewcaps mature in three days, daisies bloom in five and lilacs in ten. Plants hold at maturity. [Compare three mixed beds](docs/seed-gardens.webp).
+- Tap a seed, leaf, stem or flower to inspect it. [Tap through overlapping plants](docs/sandbox-pick.webp) or use the arrows. The gold ring marks the selected root. In **Today**, **Remove** takes out that plant. **Undo** restores the last removal, even after reloading, until the next planting or removal.
+- Drag vertically to tilt. Pinch or scroll to zoom. Double-click or press **Home** to reset the camera. **Plants** returns to the lab.
+
+Every packet is unlimited. Saves stay in this browser on this site. Clearing site data removes them. Raised beds, spreading and sharing are in the [sandbox plan](docs/sandbox.md).
 
 ## Plants
 
@@ -78,7 +95,7 @@ Open any plant or flower close-up and tap **DNA**. During playback this pauses a
 - **Fractal +** repeats the current shape at a smaller scale. Try it twice on [Sapling](docs/dna-sapling.png) and compare [one extra fork](docs/dna-forks.png) with [two](docs/dna-forks-twice.png).
 - **Breed** opens [the family comparison](#breed-plants).
 - **Graft** copies instructions from the selected plant, including its current edits. **Pattern** transfers relative density, opening pace and shape. **Shape** carries its outline and any smaller copies. **Edge only** replaces the outer contour rule. **Side branch** puts the donor shape beneath the host shape. Each plant interprets that pattern in its own anatomy.
-- **Reset** clears the growth program edits and the current form’s trait adjustments. **Done** brings back playback. The whole plant and its flower share a program. The numbered garden uses edits for the nine species it grows. Moonveil and Silverfrond variant sliders apply to the selected gallery form. The portrait grid always shows founders.
+- **Reset** clears the growth program edits and the current form’s trait adjustments. **Done** brings back playback. The whole plant and its flower share a program. The numbered garden uses program edits for all 24 plants. Moonveil and Silverfrond variant sliders apply to the selected gallery form. The portrait grid always shows founders.
 
 **Try Rose.** Tap **Mutate**, then **Done → Flower → DNA**. The first mutation takes Rose from 32 to 42 petals. Compare [the cane before and after the change and its flower](docs/stock-dna.webp). **Undo** in either view updates both.
 
@@ -105,14 +122,18 @@ Each species keeps its own family history in this tab. The same parents give the
 
 Choose **Garden** or open the [published garden study](https://abuursaminor.github.io/tamaguchigarden/?garden). One continuous border spans about three phone screens. Tap **Bloom** and [compare the fern bank, Moonveil and meadow](docs/garden-morning.webp). At **Blossom**, look for the flowering sapling on the right. All three views share one reversible 120-day season, about two minutes at normal speed.
 
+Every numbered garden grows **all 24 gallery plants**. At [Bloom](docs/garden-stock-bloom.webp) look for the lilac on the left and a yellow dandelion to the right of Moonveil. At [Seeds](docs/garden-stock.webp) the dandelion has a white seed head and the clematis and roses have opened. Each plant has its own timetable. The 15 new plants hold their mature forms through the end of the season.
+
+Try **Plants → Tulip → DNA**, change the petal count in **Traits**, then return to **Garden** at **Bloom**. Choosing an offspring in **Breed** also changes the specimen for this session. Replaying a season repeats the same growth. The second Moonveil is determined when the planting is created. For generations that continue between visits, see the separate `?living` garden.
+
 At **Bloom**, look above the white daisies for sunlight crossing the mist. [Compare the clear view, mist and filtered sunlight](docs/garden-mist.webp) from left to right. Tilt down towards the fern to see [how the moss and leaf shadows have changed](docs/garden-contacts.webp). The [three views of Moonveil](docs/garden-light.webp) show the previous light, the new cast shadows and the final version with ambient occlusion, from left to right.
 
 - Swipe horizontally to travel along the bed. The camera turns gently towards the middle as you approach either end. The pale mark below the header shows your position. A horizontal trackpad scroll also moves along the bed.
 - [Drag down to look into the planting, or up for a lower view](docs/garden-angles.webp). Each drag follows the direction you start in. Pinch or use the mouse wheel to zoom. Move two fingers together to reposition a close view.
 - With the garden canvas focused, use the left and right arrow keys to travel and the up and down arrows to tilt. **Home** or a double-click resets the camera.
 - Pause or drag the slider to inspect any age. Tap **Soil**, **Shoots**, **Bloom**, **Seeds** or **Blossom** to jump. Rewind returns to day zero. Tap **1×** to cycle through 2×, 4× and ½×.
-- Tap the light button to cycle through Morning, Golden hour and Blue hour at the same age.
-- Use the arrows around **No. 1** to change the planting. Pause first to compare two gardens at the same age. Returning to a number reproduces its plants.
+- Tap or drag the [24-hour dial](docs/garden-clock.webp) beside the playback controls. Midnight is at the top. Use the arrow keys to step an hour at a time. Tap the cloud beside the garden number for [Dew, Rain, Fog](docs/garden-weather.webp), [Overcast, Clear or Scorcher](docs/garden-sun.webp).
+- Use the arrows around **No. 1** to change the planting. Pause first to compare two gardens at the same age. Compare [the left bank](docs/garden-bank.webp) or [the right side](docs/garden-layouts.webp) in Nos. 1, 2 and 3 at **Seeds**. The 15 new plants change places between numbers. Returning to a number restores its layout.
 - Visit **Plants** to inspect a species. Return to **Garden** to find the same planting paused on the same day, with your position, tilt and zoom preserved.
 
 ## Earlier plant editor

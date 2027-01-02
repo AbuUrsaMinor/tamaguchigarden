@@ -4,6 +4,7 @@ import { DirectionalLight, OrthographicCamera, Vector3, VSMShadowMap, WebGLRende
 import { borderWidth } from '../src/botany/border.ts'
 import { aimGarden, restingTilt } from '../src/rendering/gardenCamera.ts'
 import { gardenAir } from '../src/rendering/gardenMist.ts'
+import { daylight, dialHour, gardenClimate, sunlight } from '../src/rendering/gardenHour.ts'
 import { gardenSun } from '../src/rendering/gardenLight.ts'
 
 test('one sunlight projection covers the full border from the soil to the canopy', () => {
@@ -75,4 +76,43 @@ test('mist rays reach the same plant and shadow coordinates after pan, tilt and 
   }
   air.dispose()
   sun.shadow.dispose()
+})
+
+test('the 24-hour dial has midnight at the top and keeps the original daylight stops', () => {
+  for (let h = 0; h < 24; h++) {
+    const angle = h * Math.PI / 12
+    assert.equal(dialHour(Math.sin(angle), -Math.cos(angle)), h)
+  }
+  for (const [hour, name] of [[8, 'Morning'], [18, 'Golden hour'], [20, 'Blue hour']]) {
+    const state = sunlight(hour)
+    assert.equal(state.from, name)
+    assert.equal(state.t, 0)
+    assert.deepEqual(state.position.toArray(), daylight[name].position)
+  }
+  assert.deepEqual(sunlight(24), sunlight(0))
+  assert.deepEqual(sunlight(-1), sunlight(23))
+})
+
+test('dragging across midnight stays dark and a new weather choice continues from the displayed frame', () => {
+  const sky = gardenClimate()
+  sky.set({ hour: 23, weather: 'Clear' }, 0, false)
+  assert.deepEqual(sky.sample(0, false).position, sunlight(23).position)
+  sky.set({ hour: 1, weather: 'Rain' }, 0, false)
+  const middle = sky.sample(200, false)
+  assert.ok(middle.night > .95)
+  const rain = middle.conditions.z
+  assert.ok(rain > 0 && rain < 1)
+  sky.set({ hour: 0, weather: 'Fog' }, 200, false)
+  const resumed = sky.sample(200, false)
+  assert.ok(resumed.position.distanceTo(middle.position) < 1e-8)
+  assert.equal(resumed.conditions.z, rain)
+  const fog = sky.sample(1200, false)
+  assert.equal(fog.conditions.y, 1)
+  assert.equal(fog.conditions.z, 0)
+  assert.equal(sky.moving, false)
+  sky.set({ hour: 8, weather: 'Dew' }, 1200, true)
+  const dew = sky.sample(1200, true)
+  assert.equal(dew.conditions.w, 1)
+  assert.deepEqual(dew.position, sunlight(8).position)
+  assert.equal(sky.moving, false)
 })

@@ -27,9 +27,9 @@ type FlowerForm = {
 }
 
 const flowers: readonly FlowerForm[] = [
-  { name: 'Tulip', grow: tulipFlower, centre: 0.42, scale: 3 },
+  { name: 'Tulip', grow: form => tulipFlower(form), centre: 0.42, scale: 3 },
   { name: 'Delicate', grow: delicateFlower, centre: 0.44, scale: 3, hangs: true },
-  { name: 'Posy', grow: posyFlower, centre: 0.24, scale: 1.8 },
+  { name: 'Posy', grow: form => posyFlower(form), centre: 0.24, scale: 1.8 },
   { name: 'Forget-me-not', grow: form => forgetMeNotFlower(undefined, form), centre: 0.24, scale: 1.8 },
   { name: 'Daisy', grow: daisyFlower, centre: 0.12, scale: 2.07 },
   { name: 'Rose', grow: form => roseFlower(undefined, form), centre: 0.15, scale: 2.15, tilt: 0.55,

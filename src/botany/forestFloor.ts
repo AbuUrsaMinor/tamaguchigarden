@@ -72,7 +72,7 @@ function substrate(wood: boolean, farBank = false) {
   return mat
 }
 
-function stone(x: number, y: number, z: number, w: number, h: number, d: number, detail: number) {
+export function stone(x: number, y: number, z: number, w: number, h: number, d: number, detail: number) {
   const geo = new T.SphereGeometry(1, detail, detail / 2)
   const { position } = geo.attributes
   const p = new V()
@@ -86,7 +86,7 @@ function stone(x: number, y: number, z: number, w: number, h: number, d: number,
   return geo
 }
 
-function root(points: number[][], width: number) {
+export function root(points: number[][], width: number) {
   const path = new T.CatmullRomCurve3(points.map(([x, y, z]) => new V(x, y, z)))
   const geo = new T.TubeGeometry(path, 168, width, 52)
   const { position, normal, uv } = geo.attributes
@@ -194,22 +194,34 @@ function mossGrowth(rock: T.BufferGeometry, bare: T.BufferAttribute, carpet: T.I
   }
 }
 
+export type Surface = 'soil' | 'rock' | 'root'
+export type Terrain = {
+  foreground?: (x: number, z: number) => number
+  build: (patch: (geo: T.BufferGeometry, kind: Surface, density: number) => void) => void
+  tint: (point: T.Vector3, colour: T.Color) => void
+}
+
 // Moss follows the displaced stone, wood and soil. Keep the samples and
 // their neighbours fixed when comparing different habits in the laboratory.
-export function forestFloor(rockOnly = false, program?: Program, border = false) {
+export function forestFloor(rockOnly = false, program?: Program, border: boolean | Terrain = false) {
+  const terrain = typeof border === 'object' ? border : undefined
   const group = new T.Group()
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const wood = substrate(true), mineral = substrate(false)
   const patches: ((form: MossForm) => void)[] = []
   const moss = express('Velvetmoss', program)
-  const carpet = new T.InstancedMesh(shoots(moss, rockOnly), material, border ? 14000 : 7800)
+  const carpet = new T.InstancedMesh(shoots(moss, rockOnly), material, terrain ? 3200 : border ? 14000 : 7800)
   carpet.name = 'Velvetmoss'
   const tuft = new T.Object3D()
   let used = 0
   const prepareGrowth: (() => (age: number) => void)[] = []
   // Beyond the clearing the light falls off with depth, not screen position.
-  const distanceFromLight = (p: T.Vector3) => Math.hypot(border ? 0 : p.x * 0.72, p.z - 0.66)
-  function patch(geo: T.BufferGeometry, kind: 'soil' | 'rock' | 'root', density: number, growthOrigin?: T.Vector3) {
+  const distanceFromLight = (p: T.Vector3) => {
+    // At pond ends the ground continues alongside the water into the foreground.
+    const z = terrain?.foreground && p.z>2.25 ? p.z-(p.z-2.25)*.63*terrain.foreground(p.x,p.z) : p.z
+    return Math.hypot(border ? 0 : p.x * .72,z-.66)
+  }
+  function patch(geo: T.BufferGeometry, kind: Surface, density: number, growthOrigin?: T.Vector3) {
     const { position } = geo.attributes
     geo.computeVertexNormals()
     const normals = geo.attributes.normal.clone()
@@ -225,6 +237,7 @@ export function forestFloor(rockOnly = false, program?: Program, border = false)
       const fine = grain(p, 29), mottling = grain(p, 6)
       const c = kind === 'root' ? new T.Color().fromBufferAttribute(barkColour, i)
         : (kind === 'soil' ? earth : granite).clone()
+      if (kind === 'soil') terrain?.tint(p, c)
       const light = 0.66 + 0.26 * mottling + 0.21 * fine + 0.21 * grain(p, 2.6)
       if (kind === 'rock') {
         c.lerp(new T.Color(0x969980), smoothstep(mottling + 0.58 * fine, 0.31, 1))
@@ -259,7 +272,11 @@ export function forestFloor(rockOnly = false, program?: Program, border = false)
         const height = cover * (form === 'Cushions' ? 0.093 : form === 'Tufts' ? 0.037 : 0.016)
           * (kind === 'rock' ? 1 : 0.39)
         n.fromBufferAttribute(normals, i)
-        p.fromBufferAttribute(base, i).addScaledVector(n, height)
+        // Adjacent soil meshes calculate their normals independently.
+        // Keep their shared vertices fixed even where moss grows over them.
+        p.fromBufferAttribute(base, i)
+        const rim = terrain && kind === 'soil' && (geo.attributes.uv.getX(i) === 0 || geo.attributes.uv.getX(i) === 1)
+        if (!rim) p.addScaledVector(n, height)
         position.setXYZ(i, p.x, p.y, p.z)
         const distance = distanceFromLight(p)
         const value = (0.69 + 0.23 * cluster + 0.33 * rand()) * (1 - 0.92 * smoothstep(distance, 1.74, 4))
@@ -287,8 +304,9 @@ export function forestFloor(rockOnly = false, program?: Program, border = false)
     })
   }
   const anchor = boulders[0]
-  patch(stone(anchor.x, -1.04, anchor.z, anchor.w, anchor.h, anchor.d, 128), 'rock', 0.78, new V())
-  if (border) {
+  if (terrain) terrain.build(patch)
+  else patch(stone(anchor.x, -1.04, anchor.z, anchor.w, anchor.h, anchor.d, 128), 'rock', 0.78, new V())
+  if (border && !terrain) {
     for (const { x, z, w, h, d } of boulders.slice(1)) {
       const y = ground(x, z) - 0.05
       patch(stone(x, y, z, w, h, d, w > 0.8 ? 84 : 56), 'rock', x < 0 ? 0.72 : 0.37,
@@ -302,7 +320,7 @@ export function forestFloor(rockOnly = false, program?: Program, border = false)
       [-2.76, -0.92, 0.42]], 0.29), 'root', 0.42)
     patch(root([[-2.08, -1.41, 0.88], [-1.76, -0.91, 1.51], [-0.86, -1.1, 1.97],
       [0.19, -1.16, 1.98], [0.87, -1.44, 2.72]], 0.24), 'root', 0.31)
-  } else if (!rockOnly) {
+  } else if (!rockOnly && !terrain) {
     patch(root([[2.32, 6, -2.1], [2.4, 2.5, -1.51], [2.02, 0.27, -0.8], [1.52, -0.85, 0.86],
       [1.06, -1.1, 1.77], [0.19, -1.15, 1.98], [-1.46, -1.17, 2.48], [-2.21, -2.29, 3.13]], 0.58), 'root', 0.55)
     patch(root([[1.58, -0.81, 0.62], [1.38, -1.01, 1.69], [1.26, -1.14, 2.38],
@@ -310,7 +328,7 @@ export function forestFloor(rockOnly = false, program?: Program, border = false)
     patch(root([[-5.4, 5.2, -2.3], [-3.88, 1.33, -1.9], [-2.2, -0.53, -0.2], [-1.6, -0.94, 1.04],
       [-1.1, -1.12, 1.77], [0.2, -1.19, 2.35]], 0.49), 'root', 0.4)
   }
-  if (!rockOnly) {
+  if (!rockOnly && !terrain) {
     const rand = randomSequence(971)
     for (let i = 0; i < (border ? 76 : 23); i++) {
       const x = (rand() - 0.5) * (border ? 12 : 7), z = (rand() - 0.5) * 5.2

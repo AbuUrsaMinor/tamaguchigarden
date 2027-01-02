@@ -238,7 +238,9 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
 
   for (const [x, y, z, r, c] of [
     [-1.23, 1.82, -1.02, 0.37, 0xb43083], [-0.42, 2.02, -1.43, 0.29, 0xad469c],
-    [-1.57, 1.28, -0.77, 0.214, 0x97246c], [1.42, 1.93, -1.42, 0.248, 0xc2468f],
+    [-1.57, 1.28, -0.77, 0.214, 0x97246c],
+    // Leave room for the clematis above the late flowers in the wider bed.
+    [plot ? 0.58 : 1.42, 1.93, plot ? -2.05 : -1.42, 0.248, 0xc2468f],
     [3.13, 1.5, -1.49, 0.36, 0x9e3788], [3.84, 1.12, -1.28, 0.29, 0xc04581],
     [-2.65, 1.04, -1.64, 0.21, 0x97378c], [-4.02, 1.55, -1.47, 0.28, 0x9d3789],
   ]) sprig(x, z, y, r, c, true)
@@ -250,7 +252,7 @@ export function meadow(clock?: MeadowStep[], sample?: 'Rosette', plot?: Planting
     [1.24,-0.14,0.17,0.54,0.079,8,cream], [-1.5,0.49,-0.17,0.5,0.085,7,cornflower],
     [-1.26,2.88,-1.29,0.8,0.118,10,cream], [-0.84,3.24,-1.62,0.6,0.098,8,honey],
     [1.31,2.98,-1.19,0.65,0.094,12,cornflower], [0.63,3.44,-1.84,0.66,0.11,7,rose],
-    [-2.55,-0.22,0.48,0.76,0.15,13,rose], [2.94,-0.85,0.59,0.61,0.13,14,honey],
+    [-2.55,-0.22,0.48,0.76,0.15,13,rose], [2.94,-0.85,plot ? 0.22 : 0.59,0.61,0.13,14,honey],
     [3.04,0.17,0.26,0.91,0.125,14,cream],
     // The wider border redistributes the outer drifts while keeping the
     // site counts and random draws of the original clearing.
